@@ -1,0 +1,953 @@
+# -*- coding: utf-8 -*-
+"""
+PHYSIQUE - personnages en "ragdoll actif" facon Totally Accurate Battle Simulator.
+
+Chaque personnage est un squelette de 15 points relies par des contraintes de
+distance (integration de Verlet, tout est vectorise avec numpy). Des "muscles"
+tirent chaque point vers une pose cible animee : quand les muscles sont forts le
+perso marche (en se dandinant), quand ils lachent (KO) il s'effondre comme une
+poupee de chiffon, puis il se releve.
+"""
+import math
+import numpy as np
+
+# --- les 15 points du squelette
+(BASSIN, TORSE, TETE, EPG, EPD, COUDEG, COUDED, MAING, MAIND,
+ HANCHEG, HANCHED, GENOUG, GENOUD, PIEDG, PIEDD) = range(15)
+NP = 15
+
+# pose de repos d'origine (taille 1, le perso regarde vers +z, pieds au sol en y=0).
+# Toutes les poses du jeu sont ecrites dans ce gabarit (petit perso a grosse tete), puis RECIBLEES
+# automatiquement sur le vrai squelette (REPOS, proportions d'adulte) : meme angle pour chaque os,
+# pieds au sol, mains a la bouche quand on boit, mains sur le guidon a velo...
+REPOS_ANCIEN = [
+    (0.0, .62, -.02),                   # bassin
+    (0.0, 1.04, .03),                   # torse
+    (0.0, 1.43, .02),                   # tete
+    (-.27, 1.0, 0.0), (.27, 1.0, 0.0),  # epaules
+    (-.31, .76, .01), (.31, .76, .01),  # coudes
+    (-.32, .53, .04), (.32, .53, .04),  # mains
+    (-.12, .58, 0.0), (.12, .58, 0.0),  # hanches
+    (-.12, .33, .03), (.12, .33, .03),  # genoux
+    (-.12, .08, 0.0), (.12, .08, 0.0),  # pieds
+]
+REPOS = [
+    (0.0, .90, -.02),                   # bassin
+    (0.0, 1.22, .02),                   # torse (poitrine)
+    (0.0, 1.60, .02),                   # tete (centre)
+    (-.2, 1.36, -.01), (.2, 1.36, -.01),  # epaules
+    (-.24, 1.08, .0), (.24, 1.08, .0),  # coudes
+    (-.26, .83, .04), (.26, .83, .04),  # mains
+    (-.1, .86, 0.0), (.1, .86, 0.0),    # hanches
+    (-.1, .47, .03), (.1, .47, .03),    # genoux
+    (-.1, .08, 0.0), (.1, .08, 0.0),    # pieds
+]
+RAYON = [.15, .15, .17, .07, .07, .055, .055, .055, .055, .08, .08, .065, .065, .06, .06]
+MASSE = [3.0, 3.0, 1.6, 1.0, 1.0, .6, .6, .4, .4, 1.0, 1.0, .7, .7, .6, .6]
+MUSCLE = [.5, .42, .34, .4, .4, .3, .3, .3, .3, .45, .45, .3, .3, .55, .55]
+
+# os dans l'ordre parent -> enfant (pour le reciblage des poses)
+OS = [(BASSIN, TORSE), (TORSE, TETE), (TORSE, EPG), (TORSE, EPD), (EPG, COUDEG), (COUDEG, MAING),
+      (EPD, COUDED), (COUDED, MAIND), (BASSIN, HANCHEG), (BASSIN, HANCHED), (HANCHEG, GENOUG),
+      (GENOUG, PIEDG), (HANCHED, GENOUD), (GENOUD, PIEDD)]
+
+
+def _rot_entre(a, b):
+    """matrice de la plus petite rotation qui amene la direction a sur la direction b."""
+    a = np.asarray(a, float) / np.linalg.norm(a)
+    b = np.asarray(b, float) / np.linalg.norm(b)
+    v = np.cross(a, b)
+    c = float(np.dot(a, b))
+    if np.linalg.norm(v) < 1e-9:
+        return np.eye(3)
+    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + K + K @ K * (1.0 / (1.0 + c))
+
+
+_RA, _RN = np.array(REPOS_ANCIEN), np.array(REPOS)
+OS_M = np.zeros((len(OS), 3, 3))
+for _k, (_a, _b) in enumerate(OS):
+    _va, _vn = _RA[_b] - _RA[_a], _RN[_b] - _RN[_a]
+    OS_M[_k] = _rot_entre(_va, _vn) * (np.linalg.norm(_vn) / np.linalg.norm(_va))
+OS_PAR = np.array([a for a, b in OS], dtype=np.int64)
+OS_ENF = np.array([b for a, b in OS], dtype=np.int64)
+DELTA_BASSIN = float(_RN[BASSIN][1] - _RA[BASSIN][1])
+L_BRAS_N = float(np.linalg.norm(_RN[COUDEG] - _RN[EPG]))
+L_AVB_N = float(np.linalg.norm(_RN[MAING] - _RN[COUDEG]))
+L_CUISSE_N = float(np.linalg.norm(_RN[GENOUG] - _RN[HANCHEG]))
+L_TIBIA_N = float(np.linalg.norm(_RN[PIEDG] - _RN[GENOUG]))
+K_TETE = .72          # la main pres du visage reste a la meme place par rapport a la (nouvelle) tete
+ASSIS = ('assis', 'velo', 'velo_cabre', 'velo_superman', 'moby')
+GUIDON = ('velo', 'velo_cabre', 'moby', 'trott')
+VISAGE = ('boire', 'culsec', 'fume', 'telephone', 'gratte', 'selfie')
+_ECH = DELTA_BASSIN    # (pour les tests)
+
+_TRONC = [BASSIN, TORSE, EPG, EPD, HANCHEG, HANCHED]
+LIENS = []          # (a, b, raideur, mini?, longueur fixe ou None)
+for _i in range(len(_TRONC)):
+    for _j in range(_i + 1, len(_TRONC)):
+        LIENS.append((_TRONC[_i], _TRONC[_j], 1.0, False, None))
+LIENS += [
+    (TORSE, TETE, 1.0, False, None), (EPG, TETE, .35, False, None), (EPD, TETE, .35, False, None),
+    (EPG, COUDEG, 1.0, False, None), (COUDEG, MAING, 1.0, False, None),
+    (EPD, COUDED, 1.0, False, None), (COUDED, MAIND, 1.0, False, None),
+    (HANCHEG, GENOUG, 1.0, False, None), (GENOUG, PIEDG, 1.0, False, None),
+    (HANCHED, GENOUD, 1.0, False, None), (GENOUD, PIEDD, 1.0, False, None),
+    # distances minimales : empechent le corps de se replier n'importe comment
+    (EPG, MAING, 1.0, True, .2), (EPD, MAIND, 1.0, True, .2),
+    (HANCHEG, PIEDG, 1.0, True, .3), (HANCHED, PIEDD, 1.0, True, .3),
+    (PIEDG, PIEDD, 1.0, True, .12), (GENOUG, GENOUD, 1.0, True, .11),
+    (MAING, TORSE, 1.0, True, .16), (MAIND, TORSE, 1.0, True, .16),
+    (MAING, BASSIN, 1.0, True, .15), (MAIND, BASSIN, 1.0, True, .15),
+    (TETE, BASSIN, 1.0, True, .56), (MAING, MAIND, 1.0, True, .08),
+]
+
+
+def _colorier(liens):
+    """repartit les contraintes en lots sans point commun (resolution vectorisee)."""
+    lots = []
+    for k, (a, b, *_r) in enumerate(liens):
+        for lot in lots:
+            if a not in lot[0] and b not in lot[0]:
+                lot[0].update((a, b))
+                lot[1].append(k)
+                break
+        else:
+            lots.append([{a, b}, [k]])
+    return [lot[1] for lot in lots]
+
+
+class Corps:
+    """un personnage physique (la partie 'poupee de chiffon')."""
+
+    def __init__(self, monde, k, taille, lourd):
+        self.monde = monde
+        self.k = k
+        self.o = k * NP
+        self.taille = taille
+        self.lourd = lourd
+
+    # vues numpy sur les points de ce corps
+    @property
+    def X(self):
+        return self.monde.X[self.o:self.o + NP]
+
+    def point(self, i):
+        return self.monde.X[self.o + i]
+
+    def vitesse(self, i=BASSIN):
+        m = self.monde
+        return (m.X[self.o + i] - m.Xp[self.o + i]) / m.dt_prev
+
+    def placer(self, pos, yaw=0.0):
+        """teleporte le corps debout a pos."""
+        loc = np.array(REPOS) * self.taille
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+        w = loc @ R.T + np.array([pos[0], 0, pos[2]])
+        self.monde.X[self.o:self.o + NP] = w
+        self.monde.Xp[self.o:self.o + NP] = w
+        self.monde.T[self.o:self.o + NP] = w
+
+    def impulsion(self, v, points=None):
+        """ajoute une vitesse (m/s) a tout le corps ou a certains points."""
+        m = self.monde
+        v = np.asarray(v, dtype=np.float64) * m.dt_prev
+        if points is None:
+            m.Xp[self.o:self.o + NP] -= v
+        else:
+            for i in points:
+                m.Xp[self.o + i] -= v
+
+    @property
+    def force(self):
+        return self.monde.S[self.k]
+
+    @force.setter
+    def force(self, v):
+        self.monde.S[self.k] = v
+
+
+class Monde:
+    def __init__(self):
+        self.corps = []
+        self.g = 24.0
+        self.iters = 4
+        self.dt_prev = 1 / 60
+        self.boites = None      # (B, 5) : x0, x1, z0, z1, haut
+        self.ronds = None       # (C, 4) : x, z, rayon, haut
+        self.bornes = (-70, 70, -34.6, 57.4)
+
+    def ajouter(self, taille=1.0, lourd=1.0):
+        c = Corps(self, len(self.corps), taille, lourd)
+        self.corps.append(c)
+        return c
+
+    def finaliser(self):
+        M = len(self.corps)
+        N = M * NP
+        self.N = N
+        tailles = np.array([c.taille for c in self.corps])
+        self.X = np.zeros((N, 3))
+        self.Xp = np.zeros((N, 3))
+        self.T = np.zeros((N, 3))
+        self.S = np.ones(M)
+        self.char = np.repeat(np.arange(M), NP)
+        self.K = np.tile(np.array(MUSCLE), M)
+        self.rad = np.tile(np.array(RAYON), M) * tailles[self.char]
+        invm = 1.0 / (np.tile(np.array(MASSE), M) * np.array([c.lourd for c in self.corps])[self.char])
+        self.invm = invm
+        rep = np.array(REPOS)
+        self.lots = []
+        for lot in _colorier(LIENS):
+            ci, cj, rest, raid, mini = [], [], [], [], []
+            for k in lot:
+                a, b, rd, mn, L = LIENS[k]
+                base = L if L is not None else float(np.linalg.norm(rep[a] - rep[b]))
+                for c in self.corps:
+                    ci.append(c.o + a)
+                    cj.append(c.o + b)
+                    rest.append(base * c.taille)
+                    raid.append(rd)
+                    mini.append(mn)
+            ci, cj = np.array(ci), np.array(cj)
+            raid = np.array(raid)
+            wi = invm[ci] / (invm[ci] + invm[cj]) * raid
+            wj = invm[cj] / (invm[ci] + invm[cj]) * raid
+            mini = np.array(mini)
+            self.lots.append((ci, cj, np.array(rest), wi[:, None], wj[:, None], mini if mini.any() else None))
+        # version a plat des contraintes (pour la version compilee numba)
+        self.flat = None
+        try:
+            import physique_rapide as PR
+            if PR.DISPO:
+                self.flat = (np.concatenate([l[0] for l in self.lots]).astype(np.int64),
+                             np.concatenate([l[1] for l in self.lots]).astype(np.int64),
+                             np.concatenate([l[2] for l in self.lots]).astype(np.float64),
+                             np.concatenate([l[3][:, 0] for l in self.lots]).astype(np.float64),
+                             np.concatenate([l[4][:, 0] for l in self.lots]).astype(np.float64),
+                             np.concatenate([(l[5] if l[5] is not None else np.zeros(len(l[0]), bool))
+                                             for l in self.lots]).astype(np.bool_))
+                PR.contraintes(self.X, *self.flat, self.iters, self.rad)      # compile une fois
+                self._PR = PR
+        except Exception as e:
+            print('physique compilee indisponible (numba) :', e)
+            self.flat = None
+        for c in self.corps:
+            c.placer((0, 0, 0))
+
+    # ------------------------------------------------------------------
+    def pas(self, dt):
+        dt = min(max(dt, 1 / 400), 1 / 30)
+        X, Xp = self.X, self.Xp
+        r = dt / self.dt_prev
+        S = self.S[self.char]
+        amort = (0.997 - 0.13 * S) ** (dt * 60)
+        v = (X - Xp) * (r * amort)[:, None]
+        Xp[:] = X
+        X += v
+        X[:, 1] -= self.g * dt * (dt + self.dt_prev) * .5
+        k = np.clip(self.K * S, 0, .92)
+        a = 1 - (1 - k) ** (dt * 60)
+        X += (self.T - X) * a[:, None]
+        if self.flat is not None:
+            self._PR.contraintes(X, *self.flat, self.iters, self.rad)
+        for _ in range(self.iters if self.flat is None else 0):
+            for ci, cj, rest, wi, wj, mini in self.lots:
+                d = X[cj] - X[ci]
+                L = np.sqrt((d * d).sum(1))
+                diff = (L - rest) / np.maximum(L, 1e-6)
+                if mini is not None:
+                    diff[mini] = np.minimum(diff[mini], 0.0)
+                corr = d * diff[:, None]
+                X[ci] += corr * wi
+                X[cj] -= corr * wj
+            low = X[:, 1] < self.rad
+            X[low, 1] = self.rad[low]
+        self._decor()
+        self._sol(dt)
+        x0, x1, z0, z1 = self.bornes
+        np.clip(X[:, 0], x0, x1, out=X[:, 0])
+        np.clip(X[:, 2], z0, z1, out=X[:, 2])
+        self.dt_prev = dt
+
+    def _sol(self, dt):
+        X, Xp = self.X, self.Xp
+        low = X[:, 1] <= self.rad + 1e-4
+        if not low.any():
+            return
+        idx = np.nonzero(low)[0]
+        X[idx, 1] = self.rad[idx]
+        Xp[idx, 1] = np.minimum(Xp[idx, 1], X[idx, 1])
+        f = 1 - (1 - .22) ** (dt * 60)
+        Xp[idx, 0] += (X[idx, 0] - Xp[idx, 0]) * f
+        Xp[idx, 2] += (X[idx, 2] - Xp[idx, 2]) * f
+
+    def libres(self):
+        """indices des points des corps "mous" (KO ou en train de tomber)."""
+        return np.nonzero((self.S < .97)[self.char])[0]
+
+    def _decor(self):
+        idx = self.libres()
+        if len(idx) == 0:
+            return
+        X, Xp = self.X, self.Xp
+        r = self.rad[idx]
+        if self.boites is not None and len(self.boites):
+            B = self.boites
+            P = X[idx]
+            x, y, z = P[:, 0:1], P[:, 1:2], P[:, 2:3]
+            rr = r[:, None]
+            ins = (x > B[:, 0] - rr) & (x < B[:, 1] + rr) & (z > B[:, 2] - rr) & (z < B[:, 3] + rr) & (y < B[:, 4] + rr)
+            if ins.any():
+                pi, bi = np.nonzero(ins)
+                xs, ys, zs, rs = x[pi, 0], y[pi, 0], z[pi, 0], r[pi]
+                pen = np.stack([xs - (B[bi, 0] - rs), (B[bi, 1] + rs) - xs,
+                                zs - (B[bi, 2] - rs), (B[bi, 3] + rs) - zs,
+                                (B[bi, 4] + rs) - ys], 1)
+                kk = np.argmin(pen, 1)
+                m = pen[np.arange(len(pi)), kk]
+                d = np.zeros((len(pi), 3))
+                d[kk == 0, 0] = -m[kk == 0]
+                d[kk == 1, 0] = m[kk == 1]
+                d[kk == 2, 2] = -m[kk == 2]
+                d[kk == 3, 2] = m[kk == 3]
+                d[kk == 4, 1] = m[kk == 4]
+                gi = idx[pi]
+                np.add.at(X, gi, d)
+                # rebond amorti : on supprime la vitesse qui rentre dans le mur
+                ax = np.where(kk < 2, 0, np.where(kk < 4, 2, 1))
+                Xp[gi, ax] = X[gi, ax] + (Xp[gi, ax] - X[gi, ax]) * -.25
+        if self.ronds is not None and len(self.ronds):
+            C = self.ronds
+            P = X[idx]
+            dx = P[:, 0:1] - C[:, 0]
+            dz = P[:, 2:3] - C[:, 1]
+            rr = r[:, None] + C[:, 2]
+            d2 = dx * dx + dz * dz
+            ins = (d2 < rr * rr) & (P[:, 1:2] < C[:, 3])
+            if ins.any():
+                pi, ci = np.nonzero(ins)
+                dd = np.sqrt(np.maximum(d2[pi, ci], 1e-8))
+                push = (rr[pi, ci] - dd) / dd
+                gi = idx[pi]
+                np.add.at(X, (gi, 0), dx[pi, ci] * push)
+                np.add.at(X, (gi, 2), dz[pi, ci] * push)
+
+    def chocs(self, acteurs, seuil=3.5):
+        """points mous rapides qui percutent des persos debout -> [(acteur, vitesse)].
+        acteurs : liste de (corps, x, z, rayon, hauteur)."""
+        idx = self.libres()
+        if len(idx) == 0 or not acteurs:
+            return []
+        V = (self.X[idx] - self.Xp[idx]) / self.dt_prev
+        sp2 = (V * V).sum(1)
+        fast = sp2 > seuil * seuil
+        if not fast.any():
+            return []
+        idx, V, sp2 = idx[fast], V[fast], sp2[fast]
+        P = self.X[idx]
+        A = np.array([(a[1], a[2], a[3], a[4], a[0].k) for a in acteurs])
+        dx = P[:, 0:1] - A[:, 0]
+        dz = P[:, 2:3] - A[:, 1]
+        hit = (dx * dx + dz * dz < (A[:, 2] + .12) ** 2) & (P[:, 1:2] < A[:, 3]) & \
+              (self.char[idx][:, None] != A[:, 4])
+        if not hit.any():
+            return []
+        out = []
+        for j in np.nonzero(hit.any(0))[0]:
+            rows = np.nonzero(hit[:, j])[0]
+            best = rows[np.argmax(sp2[rows])]
+            out.append((acteurs[j][0], V[best].copy()))
+        return out
+
+
+# ---------------------------------------------------------------------------
+#  POSES (en coordonnees locales : le perso regarde vers +z)
+# ---------------------------------------------------------------------------
+def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None, gt=0.0, graine=0.0):
+    """les 15 points cibles dans le gabarit d'origine (REPOS_ANCIEN)."""
+    P = [list(p) for p in REPOS_ANCIEN]
+    if etat == 'assis':
+        P[BASSIN] = [0, .6, -.05]
+        P[TORSE] = [0, 1.0, -.06]
+        P[TETE] = [0, 1.39, -.03]
+        P[EPG], P[EPD] = [-.27, .97, -.08], [.27, .97, -.08]
+        P[HANCHEG], P[HANCHED] = [-.12, .57, 0], [.12, .57, 0]
+        P[GENOUG], P[GENOUD] = [-.13, .58, .27], [.13, .58, .27]
+        P[PIEDG], P[PIEDD] = [-.14, .08, .5], [.14, .08, .5]
+        P[COUDEG], P[COUDED] = [-.3, .75, .05], [.3, .75, .05]
+        P[MAING], P[MAIND] = [-.18, .66, .24], [.18, .66, .24]
+        P[TETE][1] += math.sin(t * 1.3) * .01
+    elif etat == 'vomi':
+        P[BASSIN] = [0, .58, -.12]
+        P[TORSE] = [0, .86, .22]
+        P[TETE] = [0, .92, .5 + math.sin(t * 9) * .03]
+        P[EPG], P[EPD] = [-.27, .86, .18], [.27, .86, .18]
+        P[COUDEG], P[COUDED] = [-.3, .62, .24], [.3, .62, .24]
+        P[MAING], P[MAIND] = [-.17, .42, .26], [.17, .42, .26]
+        P[HANCHEG], P[HANCHED] = [-.13, .55, -.1], [.13, .55, -.1]
+        P[GENOUG], P[GENOUD] = [-.15, .33, .08], [.15, .33, .08]
+        P[PIEDG], P[PIEDD] = [-.17, .08, -.02], [.17, .08, -.02]
+    elif etat in ('velo', 'velo_cabre', 'velo_superman'):
+        lean = -.12 if etat == 'velo_cabre' else .08
+        P[BASSIN] = [0, .8, -.18]
+        P[TORSE] = [0, 1.18, -.08 + lean]
+        P[TETE] = [0, 1.55, .02 + lean * 1.3]
+        P[EPG], P[EPD] = [-.26, 1.14, -.08 + lean], [.26, 1.14, -.08 + lean]
+        P[HANCHEG], P[HANCHED] = [-.12, .77, -.18], [.12, .77, -.18]
+        if etat == 'velo_superman':
+            P[COUDEG], P[COUDED] = [-.5, 1.2, -.05], [.5, 1.2, -.05]
+            P[MAING], P[MAIND] = [-.75, 1.25, 0], [.75, 1.25, 0]
+        else:
+            P[COUDEG], P[COUDED] = [-.3, 1.02, .12], [.3, 1.02, .12]
+            P[MAING], P[MAIND] = [-.24, 1.0, .36], [.24, 1.0, .36]
+        for side, (kn, ft) in ((-1, (GENOUG, PIEDG)), (1, (GENOUD, PIEDD))):
+            ph = phase + (0 if side < 0 else math.pi)
+            fy, fz = .3 + math.sin(ph) * .14, .02 + math.cos(ph) * .14
+            P[ft] = [side * .13, fy, fz]
+            P[kn] = [side * .14, (fy + .77) / 2 + .1, (fz - .18) / 2 + .2]
+    elif etat == 'trott':
+        # debout sur la trottinette, mains sur le guidon, un pied devant l'autre
+        sw = math.sin(t * 1.3) * .02
+        P[BASSIN] = [0, .8, -.06]
+        P[TORSE] = [sw, 1.17, .02]
+        P[TETE] = [sw, 1.53, .08]
+        P[EPG], P[EPD] = [-.25, 1.13, .02], [.25, 1.13, .02]
+        P[COUDEG], P[COUDED] = [-.3, 1.0, .2], [.3, 1.0, .2]
+        P[MAING], P[MAIND] = [-.24, .96, .42], [.24, .96, .42]
+        P[HANCHEG], P[HANCHED] = [-.11, .77, -.04], [.11, .77, -.08]
+        P[GENOUG], P[GENOUD] = [-.1, .42, .1], [.1, .42, -.14]
+        P[PIEDG], P[PIEDD] = [-.05, .06, .14], [.05, .06, -.2]
+    elif etat == 'moby':
+        # assis sur la mobylette, pieds sur les cale-pieds, coudes ecartes facon caid
+        P[BASSIN] = [0, .82, -.22]
+        P[TORSE] = [0, 1.2, -.12]
+        P[TETE] = [0, 1.56, -.04]
+        P[EPG], P[EPD] = [-.26, 1.16, -.12], [.26, 1.16, -.12]
+        P[COUDEG], P[COUDED] = [-.42, 1.06, .12], [.42, 1.06, .12]
+        P[MAING], P[MAIND] = [-.3, 1.0, .42], [.3, 1.0, .42]
+        P[HANCHEG], P[HANCHED] = [-.13, .79, -.22], [.13, .79, -.22]
+        P[GENOUG], P[GENOUD] = [-.2, .68, .14], [.2, .68, .14]
+        P[PIEDG], P[PIEDD] = [-.18, .3, .1], [.18, .3, .1]
+    elif etat == 'skate':
+        sw = math.sin(t * 1.6) * .04
+        P[BASSIN] = [0, .76, 0]
+        P[TORSE] = [sw, 1.12, .05]
+        P[TETE] = [sw * 1.2, 1.48, .1]
+        P[EPG], P[EPD] = [-.24, 1.08, .06], [.24, 1.08, .0]
+        P[COUDEG], P[COUDED] = [-.46, .98, .14], [.44, .96, -.08]
+        P[MAING], P[MAIND] = [-.64, .92 + sw, .2], [.62, .9 - sw, -.14]
+        P[HANCHEG], P[HANCHED] = [-.1, .72, .06], [.1, .72, -.06]
+        P[GENOUG], P[GENOUD] = [-.14, .4, .24], [.14, .4, -.14]
+        P[PIEDG], P[PIEDD] = [-.07, .05, .2], [.07, .05, -.2]
+    elif etat == 'pisse':
+        P[BASSIN][2] += .05
+        P[TORSE][2] -= .04
+        P[TETE] = [0, 1.38, .08]
+        P[COUDEG], P[COUDED] = [-.22, .78, .12], [.22, .78, .12]
+        P[MAING], P[MAIND] = [-.07, .6, .2], [.07, .6, .2]
+    elif etat == 'releve':
+        P[BASSIN] = [0, .36, -.06]
+        P[TORSE] = [0, .76, .14]
+        P[TETE] = [0, 1.12, .24]
+        P[EPG], P[EPD] = [-.27, .74, .12], [.27, .74, .12]
+        P[HANCHEG], P[HANCHED] = [-.13, .34, -.02], [.13, .34, -.02]
+        P[GENOUG], P[GENOUD] = [-.15, .42, .24], [.15, .42, .24]
+        P[PIEDG], P[PIEDD] = [-.15, .08, .02], [.15, .08, .02]
+        P[COUDEG], P[COUDED] = [-.34, .5, .2], [.34, .5, .2]
+        P[MAING], P[MAIND] = [-.3, .3, .3], [.3, .3, .3]
+    elif etat == 'air':
+        P[GENOUG], P[GENOUD] = [-.13, .44, .14], [.13, .44, .14]
+        P[PIEDG], P[PIEDD] = [-.13, .22, -.04], [.13, .22, -.04]
+        P[COUDEG], P[COUDED] = [-.4, 1.12, 0], [.4, 1.12, 0]
+        P[MAING], P[MAIND] = [-.46, 1.32, .02], [.46, 1.32, .02]
+    elif etat.startswith('danse:'):
+        return pose_danse(etat[6:], t, graine, IVRE[0])
+    elif etat == 'danse':
+        b = abs(math.sin(t * 5 + graine)) * .08
+        sw = math.sin(t * 2.5 + graine) * .06
+        for i in range(NP):
+            P[i][1] += b
+            if i in (BASSIN, TORSE, HANCHEG, HANCHED):
+                P[i][0] += sw
+        P[TETE][0] += sw * .5 + math.sin(t * 5 + graine) * .03
+        up = math.sin(t * 10 + graine)
+        if int(graine * 7) % 2 == 0:
+            P[MAING] = [-.4, 1.32 + up * .08, .05]
+            P[COUDEG] = [-.38, 1.12, 0]
+            P[MAIND] = [.38, 1.05 - up * .1, .18]
+            P[COUDED] = [.36, .92, .06]
+        else:
+            P[MAING] = [-.35 + up * .05, 1.38, .1]
+            P[MAIND] = [.35 - up * .05, 1.38, .1]
+            P[COUDEG], P[COUDED] = [-.36, 1.15, .02], [.36, 1.15, .02]
+        st = math.sin(t * 5 + graine)
+        P[PIEDG][1] = .08 + max(0, st) * .1 + b
+        P[PIEDD][1] = .08 + max(0, -st) * .1 + b
+        P[PIEDG][1] -= b
+        P[PIEDD][1] -= b
+    else:
+        # debout : repos / marche / course
+        s = min(vit / 4.0, 1.7)
+        if s > .05:
+            amp = .26 * s
+            for side, (hp, kn, ft) in ((-1, (HANCHEG, GENOUG, PIEDG)), (1, (HANCHED, GENOUD, PIEDD))):
+                ph = phase + (0 if side < 0 else math.pi)
+                sw = math.sin(ph)
+                lift = max(0.0, math.cos(ph)) * (.11 + .06 * course) * min(1.0, s * 1.4)
+                P[ft] = [side * .12, .08 + lift, sw * amp]
+                P[kn] = [side * .12, .33 + lift * .6, sw * amp * .5 + .05 + lift * .5]
+            bob = abs(math.cos(phase)) * .035 * s
+            for i in (BASSIN, TORSE, TETE, EPG, EPD, HANCHEG, HANCHED, COUDEG, COUDED, MAING, MAIND):
+                P[i][1] += bob - .02 * s
+            lean = .05 * s + .1 * course
+            P[TORSE][2] += lean
+            P[TETE][2] += lean * 1.3
+            P[EPG][2] += lean * .8
+            P[EPD][2] += lean * .8
+            sway = math.sin(phase) * .025
+            P[BASSIN][0] += sway
+            P[TORSE][0] -= sway * .5
+            rot = math.sin(phase) * .035 * min(1.0, s)
+            P[EPG][2] += rot
+            P[EPD][2] -= rot
+            P[HANCHEG][2] -= rot * .6
+            P[HANCHED][2] += rot * .6
+            P[TETE][1] -= bob * .4
+            if course > .3:
+                # course : les bras battent dans tous les sens (facon TABS)
+                fl = math.sin(phase * 2) * .06
+                for side, (el, hd) in ((-1, (COUDEG, MAING)), (1, (COUDED, MAIND))):
+                    sw = math.sin(phase + (math.pi if side < 0 else 0))
+                    P[el] = [side * .38, .9 + fl, sw * .16]
+                    P[hd] = [side * .42, .82 + sw * .12, sw * .34 + .05]
+            else:
+                for side, (el, hd) in ((-1, (COUDEG, MAING)), (1, (COUDED, MAIND))):
+                    sw = math.sin(phase + (math.pi if side < 0 else 0))
+                    P[el][2] += sw * .1 * s
+                    P[hd][2] += sw * .22 * s
+                    P[hd][1] += abs(sw) * .04 * s
+        else:
+            br = math.sin(t * 1.6 + graine) * .007
+            for i in (TORSE, TETE, EPG, EPD):
+                P[i][1] += br
+            P[EPG][1] += br * .6
+            P[EPD][1] += br * .6
+            # le poids passe d'une jambe sur l'autre (hanche qui sort, genou qui plie, epaules qui compensent)
+            w = math.sin(t * .31 + graine * 3.7)
+            w = max(-1.0, min(1.0, w * 1.6))
+            P[BASSIN][0] += .03 * w
+            P[HANCHEG][0] += .03 * w
+            P[HANCHED][0] += .03 * w
+            P[HANCHED][1] += .012 * w
+            P[HANCHEG][1] -= .012 * w
+            kn, ft = (GENOUG, PIEDG) if w > 0 else (GENOUD, PIEDD)
+            P[kn][2] += .045 * abs(w)
+            P[kn][1] -= .012 * abs(w)
+            P[ft][2] -= .02 * abs(w)
+            P[TORSE][0] -= .012 * w
+            P[EPG][1] -= .01 * w
+            P[EPD][1] += .01 * w
+            # la tete regarde autour (lentement, jamais pareil)
+            P[TETE][0] += math.sin(t * .23 + graine) * .035 + math.sin(t * .71 + graine * 2) * .01
+            P[TETE][2] += math.sin(t * .17 + graine * 1.3) * .012
+            P[MAING][2] += math.sin(t * .8 + graine) * .02
+            P[MAIND][2] -= math.sin(t * .8 + graine) * .02
+            P[COUDEG][2] -= .02
+            P[COUDED][2] -= .02
+            P[MAING][2] += .03
+            P[MAIND][2] += .03
+    # --- gestes des bras (par dessus la pose)
+    if porte:
+        P[COUDEG], P[COUDED] = [-.25, .86, .17], [.25, .86, .17]
+        P[MAING], P[MAIND] = [-.1, .85, .34], [.1, .85, .34]
+    if geste == 'pousse':
+        k = min(1.0, gt / .12)
+        P[COUDEG] = [-.25, .98, .2 + .1 * k]
+        P[COUDED] = [.25, .98, .2 + .1 * k]
+        P[MAING] = [-.15, 1.0, .3 + .25 * k]
+        P[MAIND] = [.15, 1.0, .3 + .25 * k]
+        P[TORSE][2] += .08 * k
+        P[TETE][2] += .1 * k
+    elif geste == 'lance':
+        k = min(1.0, gt / .1)
+        P[COUDED] = [.25, 1.15, .1 + .15 * k]
+        P[MAIND] = [.2, 1.25, .2 + .35 * k]
+    elif geste == 'sursaut':
+        fl = math.sin(gt * 30) * .08
+        P[COUDEG], P[COUDED] = [-.42, 1.15, 0], [.42, 1.15, 0]
+        P[MAING], P[MAIND] = [-.5, 1.4 + fl, .02], [.5, 1.4 - fl, .02]
+    elif geste == 'bras_croises':
+        P[COUDEG], P[COUDED] = [-.3, .88, .12], [.3, .88, .12]
+        P[MAING], P[MAIND] = [.12, .92, .22], [-.12, .95, .2]
+    elif geste == 'parle':
+        # on parle avec les mains : une main, l'autre ou les deux selon la personne ; la tete hoche
+        a = math.sin(t * 6.3 + graine)
+        b = math.sin(t * 2.7 + graine * 2)
+        qui = int(graine * 10) % 3
+        P[COUDED] = [.34, .86, .1]
+        P[MAIND] = [.24 + .05 * b, .98 + .05 * a, .3 + .03 * b]
+        if qui >= 1:
+            P[COUDEG] = [-.34, .86, .1]
+            P[MAING] = [-.24 - .05 * b, .96 - .04 * a, .28 - .02 * b]
+        P[TETE][1] += .012 * math.sin(t * 4.1 + graine)
+        P[TETE][0] += .02 * b
+        P[TORSE][2] += .015
+    elif geste == 'comptoir':
+        P[COUDEG], P[COUDED] = [-.3, .82, .14], [.3, .82, .14]
+        P[MAING], P[MAIND] = [-.2, .86, .32], [.2, .86, .32]
+    elif geste == 'platines':
+        bob = math.sin(t * 9) * .03
+        P[COUDEG], P[COUDED] = [-.3, .9, .16], [.3, .9, .16]
+        P[MAING] = [-.2, .98 + bob, .34]
+        P[MAIND] = [.2, .98 + math.cos(t * 7) * .04, .34]
+        P[TETE][1] += bob
+        P[TETE][2] += .04 + bob
+    elif geste == 'tient':
+        P[COUDED] = [.3, .82, .14]
+        P[MAIND] = [.24, .86, .3]
+    elif geste in ('boire', 'culsec'):
+        k = min(1.0, gt / .25)
+        k = k * k * (3 - 2 * k)
+        tilt = .1 if geste == 'boire' else .2
+        # coude bien leve sur le cote : on voit la bouteille meme de dos
+        P[COUDED] = [.3 + .1 * k, .82 + .34 * k, .2 - .04 * k]
+        P[MAIND] = [.1 + .06 * k, .86 + .48 * k, .26 + .02 * k]
+        g2 = max(0.0, min(1.0, (gt - .25) / .7))            # on penche la tete de plus en plus en buvant
+        P[TETE][2] -= (tilt + .05 * g2) * k
+        P[TETE][1] += (.01 + .006 * math.sin(gt * 9)) * k      # deglutition
+        P[TORSE][2] -= tilt * .5 * k
+        P[COUDEG] = [-.33, .78, .0]
+        P[MAING] = [-.36, .6, .06]
+        if geste == 'culsec':
+            P[MAING] = [-.38, .9 + math.sin(t * 8) * .05, .1]
+            P[COUDEG] = [-.36, .84, .02]
+    elif geste == 'telephone':
+        P[COUDED] = [.3, 1.0, .1]
+        P[MAIND] = [.2, 1.32, .12]
+        P[TETE][0] += .04
+        P[TETE][2] -= .01
+        P[COUDEG] = [-.4, .78, -.06]                          # l'autre main sur la hanche
+        P[MAING] = [-.22, .6, -.03]
+    elif geste == 'mobile':
+        P[COUDEG], P[COUDED] = [-.32, .86, .1], [.32, .86, .1]
+        P[MAING], P[MAIND] = [-.14, .96, .32], [.14, .96, .32]
+        P[MAIND][1] += math.sin(t * 5 + graine) * .01            # le pouce qui scrolle
+        P[TETE][2] += .06
+        P[TETE][1] -= .04
+    elif geste == 'attrape':
+        k = math.sin(min(1.0, gt / .45) * math.pi)
+        P[COUDED] = [.28, .95 + .1 * k, .2 + .2 * k]
+        P[MAIND] = [.18, 1.0 + .15 * k, .32 + .35 * k]
+        P[TORSE][2] += .08 * k
+    elif geste == 'payer':
+        k = math.sin(min(1.0, gt / .5) * math.pi)
+        P[COUDED] = [.27, .9, .22]
+        P[MAIND] = [.12, .98, .34 + .22 * k]
+    elif geste == 'menottes':
+        P[COUDEG], P[COUDED] = [-.3, .82, -.12], [.3, .82, -.12]
+        P[MAING], P[MAIND] = [-.06, .66, -.24], [.06, .66, -.24]
+    elif geste == 'coup':
+        k = math.sin(min(1.0, gt / .32) * math.pi)
+        P[COUDED] = [.27, 1.04, .14 + .2 * k]
+        P[MAIND] = [.16 - .06 * k, 1.12, .3 + .42 * k]
+        P[COUDEG] = [-.3, .98, .15]
+        P[MAING] = [-.2, 1.1, .3]
+        P[TORSE][2] += .07 * k
+        P[TORSE][0] -= .04 * k
+    elif geste == 'calin':
+        P[COUDEG], P[COUDED] = [-.4, 1.0, .25], [.4, 1.0, .25]
+        P[MAING], P[MAIND] = [-.14, 1.02, .5], [.14, 1.02, .5]
+        P[TORSE][2] += .06
+    elif geste == 'fume':
+        # la clope monte a la bouche, on tire (la poitrine se gonfle), elle redescend
+        u = gt % 2.2
+        k = min(1.0, u / .35) if u < 1.0 else max(0.0, 1.0 - (u - 1.0) / .4)
+        k = k * k * (3 - 2 * k)
+        P[COUDED] = [.33, .86 + .2 * k, .1 + .06 * k]
+        P[MAIND] = [.22 - .1 * k, .8 + .52 * k, .22 + .06 * k]
+        if .35 < u < 1.0:
+            for i in (TORSE, EPG, EPD):
+                P[i][1] += .012
+        P[TETE][2] += .01 * k
+    elif geste == 'roule':
+        b = math.sin(t * 5) * .012
+        P[COUDEG], P[COUDED] = [-.3, .8, .14], [.3, .8, .14]
+        P[MAING], P[MAIND] = [-.08, .74 + b, .3], [.08, .74 - b, .3]
+        P[TETE][2] += .07
+        P[TETE][1] -= .05
+        P[TORSE][2] += .04
+    elif geste == 'poches':
+        P[COUDEG], P[COUDED] = [-.35, .78, -.07], [.35, .78, -.07]
+        P[MAING], P[MAIND] = [-.21, .6, .05], [.21, .6, .05]
+    elif geste == 'gratte':
+        P[COUDED] = [.36, 1.22, .08]
+        P[MAIND] = [.08 + math.sin(t * 15) * .02, 1.6, -.02]
+        P[TETE][0] -= .02
+    elif geste == 'montre':
+        P[COUDEG] = [-.32, .9, .14]
+        P[MAING] = [-.05, .96, .3]
+        P[TETE][2] += .05
+        P[TETE][1] -= .03
+    elif geste == 'selfie':
+        P[COUDED] = [.32, 1.2, .25]
+        P[MAIND] = [.24, 1.42, .52]
+        P[COUDEG] = [-.3, 1.0, .1]
+        P[MAING] = [-.14, 1.3, .16]                            # le V de la victoire pres du visage
+        P[TETE][0] += .04
+        P[TETE][2] += .02
+    elif geste == 'hausse':
+        for i in (EPG, EPD):
+            P[i][1] += .05
+        P[COUDEG], P[COUDED] = [-.36, .8, .05], [.36, .8, .05]
+        P[MAING], P[MAIND] = [-.42, .86, .22], [.42, .86, .22]
+        P[TETE][0] += .02
+    elif geste == 'rire':
+        b = abs(math.sin(t * 9))
+        P[TORSE][2] -= .03 + .02 * b
+        P[TETE][2] -= .06
+        P[TETE][1] += .01 * b
+        P[COUDEG] = [-.3, .8, .12]
+        P[MAING] = [-.08, .74, .24]                            # main sur le ventre
+    elif geste == 'danse_ivre':
+        w = math.sin(t * 4)
+        P[MAING] = [-.45 + .1 * w, 1.1 + .25 * math.sin(t * 6), .1]
+        P[MAIND] = [.45 + .1 * w, 1.1 + .25 * math.sin(t * 6 + 2), .1]
+        P[COUDEG], P[COUDED] = [-.4, 1.05, .05], [.4, 1.05, .05]
+        P[TETE][0] += w * .08
+        P[TORSE][0] += w * .05
+    elif geste == 'mou':
+        pass
+    return P
+
+
+# ---------------------------------------------------------------------------
+#  DANSES (10 styles inspires de vraies danses). ivre : 0 -> 1, plus on est bourre,
+#  plus la danse part n'importe comment (bras dans tous les sens, rythme en vrac, ca tangue).
+# ---------------------------------------------------------------------------
+DANSES = [
+    ('tecktonik', 'Tecktonik'), ('shuffle', 'Shuffle'), ('jumpstyle', 'Jumpstyle'), ('hakken', 'Hakken'),
+    ('disco', 'Disco'), ('robot', 'Robot'), ('pogo', 'Pogo'), ('macarena', 'Macarena'),
+    ('canard', 'Danse des canards'), ('vogue', 'Voguing'),
+]
+NOMS_DANSES = dict(DANSES)
+IVRE = [0.0]         # rempli par le jeu juste avant de calculer la pose de quelqu'un qui danse
+
+
+_BRAS_D = (EPD, COUDED, MAIND)
+_BRAS_G = (EPG, COUDEG, MAING)
+
+
+def pose(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None, gt=0.0, graine=0.0, gd=None):
+    """renvoie les 15 points cibles (taille 1), reciblees sur le vrai squelette (tableau numpy 15x3).
+    geste se terminant par '_g' = le meme geste avec la main gauche. gd = duree du geste : le geste
+    arrive et repart en douceur (pas de bras qui saute)."""
+    miroir = geste is not None and geste.endswith('_g')
+    g = geste[:-2] if miroir else geste
+    P = _pose_brute(etat, t, phase, vit, course, porte, g, gt, graine)
+    fade = 1.0
+    if g is not None and gd:
+        fade = min(1.0, gt / .22, max(0.0, (gd - gt) / .3))
+        fade = fade * fade * (3 - 2 * fade)
+    if g is not None and (miroir or fade < 1.0):
+        B = _pose_brute(etat, t, phase, vit, course, porte, None, gt, graine)
+        if miroir:
+            for a, b in zip(_BRAS_D, _BRAS_G):
+                pa, pb = P[a], P[b]
+                P[b] = [-pa[0], pa[1], pa[2]]
+                P[a] = [-pb[0], pb[1], pb[2]]
+            P[TETE][0] = 2 * B[TETE][0] - P[TETE][0]
+        if fade < 1.0:
+            P = [[b[0] + (p[0] - b[0]) * fade, b[1] + (p[1] - b[1]) * fade, b[2] + (p[2] - b[2]) * fade]
+                 for p, b in zip(P, B)]
+    P = np.array(P, dtype=np.float64)
+    mode = 1 if etat in ASSIS else 0
+    guidon = etat in GUIDON
+    vis = (g in VISAGE) and not guidon and fade > .25
+    return recibler(P, mode, guidon, vis and not miroir, vis and miroir)
+
+
+def recibler(P, mode=0, guidon=False, visage_d=False, visage_g=False):
+    out = np.empty_like(P)
+    if _PR is not None:
+        _PR.recibler(P, out, OS_M, OS_PAR, OS_ENF, DELTA_BASSIN, L_BRAS_N, L_AVB_N, L_CUISSE_N, L_TIBIA_N,
+                     K_TETE, mode, guidon, visage_d, visage_g)
+        return out
+    return _recibler_py(P, mode, guidon, visage_d, visage_g)
+
+
+def _ik(A, T, pole, l1, l2):
+    d = T - A
+    L = float(np.linalg.norm(d))
+    L = min(max(L, abs(l1 - l2) + 1e-4), l1 + l2 - 1e-4)
+    n = d / max(1e-9, float(np.linalg.norm(d)))
+    a = (l1 * l1 - l2 * l2 + L * L) / (2 * L)
+    h = math.sqrt(max(0.0, l1 * l1 - a * a))
+    p = pole - A
+    p = p - n * float(np.dot(p, n))
+    pn = float(np.linalg.norm(p))
+    p = p / pn if pn > 1e-9 else np.array([0.0, 0.0, 1.0])
+    return A + n * a + p * h, A + n * L
+
+
+def _recibler_py(P, mode, guidon, visage_d, visage_g):
+    out = np.empty_like(P)
+    out[BASSIN] = P[BASSIN]
+    if mode == 0:
+        out[BASSIN, 1] += DELTA_BASSIN
+    for k in range(len(OS)):
+        a, b = OS_PAR[k], OS_ENF[k]
+        out[b] = out[a] + OS_M[k] @ (P[b] - P[a])
+    if mode == 0:
+        f_old = min(P[PIEDG, 1], P[PIEDD, 1])
+        if f_old < .16:
+            out[:, 1] += f_old - min(out[PIEDG, 1], out[PIEDD, 1])
+    else:
+        for h, g, f in ((HANCHEG, GENOUG, PIEDG), (HANCHED, GENOUD, PIEDD)):
+            out[g], out[f] = _ik(out[h], P[f], out[g], L_CUISSE_N, L_TIBIA_N)
+    for side, (e, c, m) in ((0, (EPG, COUDEG, MAING)), (1, (EPD, COUDED, MAIND))):
+        if guidon:
+            out[c], out[m] = _ik(out[e], P[m], out[c], L_BRAS_N, L_AVB_N)
+        elif (visage_d and side == 1) or (visage_g and side == 0):
+            T = out[TETE] + (P[m] - P[TETE]) * K_TETE
+            out[c], out[m] = _ik(out[e], T, out[c], L_BRAS_N, L_AVB_N)
+    return out
+
+
+try:
+    import physique_rapide as _PR_mod
+    _PR = _PR_mod if _PR_mod.DISPO else None
+except Exception:
+    _PR = None
+
+
+def _bras(P, side, main, coude):
+    i_m, i_c = (MAING, COUDEG) if side < 0 else (MAIND, COUDED)
+    P[i_m] = list(main)
+    P[i_c] = list(coude)
+
+
+def pose_danse(style, t, g=0.0, ivre=0.0):
+    P = [list(p) for p in REPOS_ANCIEN]
+    # rythme qui se decale quand on est bourre
+    t2 = t + ivre * (math.sin(t * .7 + g) * .35 + math.sin(t * 1.9 + g * 2) * .15)
+    bpm = {'hakken': 180, 'jumpstyle': 150, 'tecktonik': 132, 'shuffle': 128, 'pogo': 160, 'robot': 110,
+           'macarena': 103, 'disco': 116, 'canard': 120, 'vogue': 124}.get(style, 125)
+    b = t2 * bpm / 60.0 * math.pi * 2          # un tour par temps
+    s1, c1 = math.sin(b), math.cos(b)
+    s2 = math.sin(b / 2)
+    up = 0.0                                    # rebond vertical de tout le corps
+    if style == 'tecktonik':
+        # bras qui tracent des cercles devant le visage, l'un apres l'autre
+        for side, ph in ((-1, 0.0), (1, math.pi)):
+            a = b / 2 + ph
+            _bras(P, side, (side * (.14 + .2 * math.cos(a)), 1.25 + .2 * math.sin(a), .32),
+                  (side * .36, 1.08 + .08 * math.sin(a), .16))
+        up = abs(s1) * .04
+        P[PIEDG][2] += .06 * s2
+        P[PIEDD][2] -= .06 * s2
+    elif style == 'shuffle':
+        # pieds qui glissent en dedans / dehors, genoux qui montent (running man + T-step)
+        k = s2
+        P[PIEDG] = [-.12 - .1 * k, .08 + max(0, s1) * .12, .1 * c1]
+        P[PIEDD] = [.12 + .1 * k, .08 + max(0, -s1) * .12, -.1 * c1]
+        P[GENOUG] = [-.13 - .06 * k, .36 + max(0, s1) * .14, .12]
+        P[GENOUD] = [.13 + .06 * k, .36 + max(0, -s1) * .14, .12]
+        _bras(P, -1, (-.32, .78 + .1 * s1, .2), (-.33, .82, .05))
+        _bras(P, 1, (.32, .78 - .1 * s1, .2), (.33, .82, .05))
+        up = abs(s1) * .03
+    elif style == 'jumpstyle':
+        # coups de pied devant en alternance + gros sauts, bras qui pompent vers le bas
+        k = math.sin(b / 2)
+        up = max(0.0, s1) * .14
+        P[PIEDG] = [-.12, .08 + max(0, k) * .3, max(0, k) * .45]
+        P[PIEDD] = [.12, .08 + max(0, -k) * .3, max(0, -k) * .45]
+        P[GENOUG] = [-.13, .36 + max(0, k) * .22, .1 + max(0, k) * .25]
+        P[GENOUD] = [.13, .36 + max(0, -k) * .22, .1 + max(0, -k) * .25]
+        _bras(P, -1, (-.24, .9 - .25 * abs(s1), .3), (-.33, .86, .1))
+        _bras(P, 1, (.24, .9 - .25 * abs(s1), .3), (.33, .86, .1))
+    elif style == 'hakken':
+        # pieds qui martelent tres vite, poings qui frappent l'air
+        P[PIEDG] = [-.12 + .05 * s1, .08 + max(0, s1) * .18, .12 * c1]
+        P[PIEDD] = [.12 + .05 * s1, .08 + max(0, -s1) * .18, -.12 * c1]
+        P[GENOUG][1] += max(0, s1) * .12
+        P[GENOUD][1] += max(0, -s1) * .12
+        _bras(P, -1, (-.2, 1.1 + .25 * max(0, s1), .3), (-.32, 1.0, .1))
+        _bras(P, 1, (.2, 1.1 + .25 * max(0, -s1), .3), (.32, 1.0, .1))
+        up = abs(c1) * .03
+    elif style == 'disco':
+        # le doigt vers le ciel, puis en bas de l'autre cote (Saturday Night Fever)
+        k = 1 if math.sin(b / 4) > 0 else -1
+        _bras(P, 1, (.42 if k > 0 else -.15, 1.65 if k > 0 else .5, .1), (.34, 1.25 if k > 0 else .78, .05))
+        _bras(P, -1, (-.25, .7, .15), (-.33, .78, .05))
+        P[BASSIN][0] += .06 * s1
+        P[TORSE][0] -= .03 * s1
+        up = abs(s1) * .02
+    elif style == 'robot':
+        # mouvements saccades : on ne change de position qu'a chaque temps
+        step = int(b / math.pi) % 4
+        poses = [((-.3, 1.0, .3), (-.3, 1.0, .05), (.3, .76, .02), (.3, .76, .02)),
+                 ((-.3, 1.24, .02), (-.33, 1.0, .02), (.3, 1.0, .3), (.3, 1.0, .05)),
+                 ((-.05, 1.0, .3), (-.3, 1.0, .1), (.05, 1.0, .3), (.3, 1.0, .1)),
+                 ((-.3, .76, .02), (-.3, .76, .02), (.3, 1.24, .02), (.33, 1.0, .02))]
+        mg, cg, md, cd = poses[step]
+        _bras(P, -1, mg, cg)
+        _bras(P, 1, md, cd)
+        P[TETE][0] += (.05, -.05, 0, 0)[step]
+    elif style == 'pogo':
+        # sauts sur place, bras en l'air qui battent
+        up = max(0.0, s1) * .2
+        _bras(P, -1, (-.3 - .1 * c1, 1.6, .05), (-.36, 1.25, 0))
+        _bras(P, 1, (.3 + .1 * c1, 1.6, .05), (.36, 1.25, 0))
+        P[PIEDG][1] += max(0, s1) * .05
+        P[PIEDD][1] += max(0, s1) * .05
+    elif style == 'macarena':
+        # sequence de 8 temps : bras devant, paumes, epaules, nuque, hanches...
+        step = int(b / math.pi) % 8
+        main = [((-.2, 1.0, .45), (.2, 1.0, .45)), ((-.2, 1.0, .45), (.2, 1.0, .45)),
+                ((.2, 1.05, .1), (-.2, 1.05, .1)), ((-.12, 1.5, -.12), (.12, 1.5, -.12)),
+                ((-.15, .66, .1), (.15, .66, .1)), ((-.15, .62, -.1), (.15, .62, -.1)),
+                ((-.15, .62, -.1), (.15, .62, -.1)), ((-.3, .9, .2), (.3, .9, .2))][step]
+        _bras(P, -1, main[0], (-.33, .98, .1))
+        _bras(P, 1, main[1], (.33, .98, .1))
+        P[BASSIN][0] += .05 * s1 if step >= 4 else 0
+    elif style == 'canard':
+        # mains en bec qui claquent, coudes qui battent, petite flexion
+        bec = .04 * (1 + s1)
+        _bras(P, -1, (-.15, 1.15, .22 + bec), (-.38 - .08 * abs(s1), 1.0, -.05))
+        _bras(P, 1, (.15, 1.15, .22 + bec), (.38 + .08 * abs(s1), 1.0, -.05))
+        k = (step := int(b / math.pi) % 8) >= 4
+        up = -.08 if k else 0.0
+        P[BASSIN][0] += .04 * s1 if k else 0
+    elif style == 'vogue':
+        # les mains encadrent le visage, poses nettes, hanches qui roulent
+        step = int(b / math.pi) % 4
+        f = [((-.12, 1.5, .2), (.12, 1.5, .2)), ((-.2, 1.3, .25), (.35, 1.62, .0)),
+             ((-.35, 1.62, 0.0), (.2, 1.3, .25)), ((-.1, 1.36, .3), (.1, 1.56, .3))][step]
+        _bras(P, -1, f[0], (-.3, 1.2, .1))
+        _bras(P, 1, f[1], (.3, 1.2, .1))
+        P[BASSIN][0] += .05 * s1
+    # rebond commun
+    for i in range(NP):
+        P[i][1] += up
+    if up > 0:
+        for i in (PIEDG, PIEDD):
+            P[i][1] = max(P[i][1], .08 + up * .8)
+    # BOURRE : ca part dans tous les sens
+    if ivre > .02:
+        n = lambda a, b_: math.sin(t * a + g * b_) * .6 + math.sin(t * a * 2.3 + g * b_ * 1.7) * .4
+        for i, (amp, fa) in ((MAING, (.22, 2.1)), (MAIND, (.22, 2.4)), (COUDEG, (.12, 1.7)), (COUDED, (.12, 1.9)),
+                             (PIEDG, (.08, 1.3)), (PIEDD, (.08, 1.5)), (TETE, (.07, .9)), (TORSE, (.05, .7))):
+            P[i][0] += n(fa, i + 1) * amp * ivre
+            P[i][2] += n(fa * 1.13, i + 3) * amp * ivre
+            if i in (MAING, MAIND):
+                P[i][1] += n(fa * 1.4, i + 5) * amp * ivre
+        lean = n(.5, 9) * .1 * ivre
+        for i in (TORSE, TETE, EPG, EPD, COUDEG, COUDED, MAING, MAIND):
+            P[i][0] += lean * (P[i][1] - .6)
+        if ivre > .6 and math.sin(t * .37 + g) > .7:
+            # moment de grace : les deux bras en l'air n'importe comment
+            _bras(P, -1, (-.45 + .1 * s1, 1.55, .1 * c1), (-.4, 1.2, 0))
+            _bras(P, 1, (.45 - .1 * s1, 1.5, -.1 * c1), (.4, 1.2, 0))
+    return P

@@ -1,3 +1,10 @@
 __pycache__/
 *.pyc
 shot_*.png
+reglages.json
+perf.txt
+voix_cache/
+musique_cache/
+musique/*
+!musique/LISEZ-MOI.txt
+trophees.json

@@ -1,0 +1,10 @@
+Mets ici tes propres morceaux (MP3, OGG, WAV, FLAC, M4A).
+
+Ils passeront dans la boîte de nuit du jeu, à la place des morceaux du jeu :
+- à fond quand tu es dedans,
+- étouffés (juste les basses) quand tu es dans la rue, comme à travers les murs.
+
+La première fois, le jeu fabrique la version étouffée de chaque morceau dans le dossier musique_cache
+(quelques secondes par morceau, en arrière-plan). Ensuite c'est instantané.
+
+Si ce dossier ne contient aucun morceau, le jeu passe ses 5 morceaux pop originaux.

@@ -1,0 +1,963 @@
+# -*- coding: utf-8 -*-
+"""
+BOISSONS - le catalogue du Pakpak (epicerie de nuit) et les modeles 3D des produits.
+
+Les produits s'inspirent de ce qu'on trouve vraiment dans une epicerie de nuit,
+avec des noms parodiques (Heinikan, Ricardo, Jack Danyel's...) et des degres
+proches des vrais. La gamme Vody reprend la photo envoyee.
+
+Chaque produit a un "dessin" : une forme de contenant (profil tourne pour les
+canettes et bouteilles, boites pour le reste) + une liste de decors (bandes,
+etiquette avant, embleme, lignes de texte, capsule...). Le meme dessin sert :
+  - au modele 3D (rayons, main du joueur, objets lances) ;
+  - a l'icone 2D du catalogue (dessinee avec PIL) -> le catalogue colle aux rayons.
+
+L'abus d'alcool est dangereux pour la sante, a consommer avec moderation.
+"""
+import math
+import numpy as np
+from formes import MB, dark, mix, rgb
+import formes as F
+
+CATEGORIES = [
+    ('bieres', 'Bières'),
+    ('fortes', 'Bières fortes'),
+    ('vody', 'Vody'),
+    ('premix', 'Prémix & cocktails'),
+    ('vins', 'Vins & bulles'),
+    ('aperos', 'Apéritifs & liqueurs'),
+    ('spiritueux', 'Spiritueux'),
+    ('softs', 'Softs & café'),
+    ('snacks', 'Snacks & divers'),
+]
+
+
+class Produit:
+    def __init__(self, key, nom, cat, cl, degre, prix, forme, c1, c2='#f4f2f8', c3=None, desc='',
+                 deco=None, cap=None, manger=False, special=None):
+        self.key, self.nom, self.cat = key, nom, cat
+        self.cl, self.degre, self.prix = cl, degre, prix
+        self.forme, self.c1, self.c2 = forme, c1, c2
+        self.c3 = c3 or '#%02x%02x%02x' % tuple(int(v * 255) for v in dark(c1, .7))
+        self.desc = desc
+        self.deco = deco
+        self.cap = cap
+        self.manger = manger
+        self.special = special
+
+    @property
+    def alcool(self):
+        return self.degre > 0.05
+
+    def grammes(self, cl=None):
+        """grammes d'alcool pur dans cl centilitres (densite de l'ethanol : 0,8)."""
+        cl = self.cl if cl is None else cl
+        return cl * 10 * self.degre / 100 * .8
+
+    def gorgee_cl(self):
+        if self.manger:
+            return self.cl / 4
+        if self.degre >= 30:
+            return 4.0
+        if self.degre >= 15:
+            return 6.0
+        if self.cl >= 70:
+            return 12.0
+        return max(5.0, self.cl / 5)
+
+    def label(self):
+        if self.manger or self.special:
+            return self.nom
+        return '%s  ·  %g cl  ·  %s%%' % (self.nom, self.cl, ('%g' % self.degre).replace('.', ','))
+
+
+P = Produit
+OR = '#e0b44c'
+BL = '#f6f3ea'
+NO = '#1c1b24'
+VERT_B = '#2f6a3a'      # verre vert biere
+BRUN = '#6a3a1a'        # verre brun
+CLAIR = '#e6eedf'       # verre clair (+ biere blonde)
+BLONDE = '#f2d27a'
+
+# decors : ('b', f0, f1, col) bande  /  ('e', f0, f1, col) etiquette avant  /  ('d'|'s'|'l'|'t'|'h'|'r', f, taille, col)
+# embleme avant (disque, etoile, losange, triangle, hexagone, anneau)  /  ('w', f, largeur, col, n) lignes de texte
+# ('x', f0, f1, col) bande diagonale avant  /  ('v', f0, f1, col) bande verticale avant  /  ('o', col) collerette
+# ('c',) quartier de citron  /  ('m', col) sombrero  /  ('p', f, col) trois pois
+PRODUITS = [
+    # ============================= BIERES =============================
+    P('blonde', 'Kronenbräu', 'bieres', 33, 4.2, 1.90, 'canette', BL, '#d6262f', '#1f3f8f',
+      'La blonde des soirées sans budget. En promo, évidemment.',
+      [('b', .28, .6, '#d6262f'), ('d', .44, .55, OR), ('w', .44, .5, BL, 1), ('b', .66, .7, '#1f3f8f')]),
+    P('heinikan', 'Heinikan', 'bieres', 33, 5.0, 2.80, 'bouteille33', VERT_B, BL, '#d6262f',
+      'Bouteille verte, étoile rouge. Le classique de toutes les soirées.',
+      [('e', .2, .48, BL), ('s', .38, .4, '#d6262f'), ('w', .27, .7, '#2f6a3a', 2), ('e', .6, .66, BL)], cap='#2f6a3a'),
+    P('heinikan50', 'Heinikan (50 cl)', 'bieres', 50, 5.0, 3.50, 'canette50', '#2f7a3a', BL, '#d6262f',
+      'La même, en plus grand. Pour ceux qui ont soif.',
+      [('b', .3, .58, BL), ('s', .48, .3, '#d6262f'), ('w', .38, .55, '#2f6a3a', 2), ('b', .62, .66, '#c0c4cc')]),
+    P('blanche', '1666 Blanche', 'bieres', 33, 5.0, 2.90, 'bouteille33', '#cfe0f0', '#2f5fae', BL,
+      'Bière blanche aux notes d\'agrumes. Bleue comme un lundi.',
+      [('e', .18, .5, '#2f5fae'), ('r', .38, .45, BL), ('w', .25, .6, BL, 1), ('o', '#2f5fae')], cap='#2f5fae'),
+    P('desperados', 'Desperadoss', 'bieres', 33, 5.9, 3.20, 'bouteille33', '#d9e6c8', BL, '#c82a2a',
+      'Bière aromatisée tequila. Le choix des désespérés.',
+      [('e', .2, .5, BL), ('d', .4, .45, '#c82a2a'), ('w', .27, .7, NO, 2), ('o', '#2f8f4f')], cap='#2f8f4f'),
+    P('corona', 'Coronna Extra', 'bieres', 35.5, 4.5, 3.40, 'bouteille33', BLONDE, BL, '#1f4fa8',
+      'Avec son quartier de citron coincé dans le goulot.',
+      [('e', .22, .5, BL), ('t', .4, .4, OR), ('w', .28, .7, '#1f4fa8', 2), ('c',)], cap='#e6e6ea'),
+    P('leffe', 'Laffe Blonde', 'bieres', 33, 6.6, 3.20, 'bouteille33_trapue', BRUN, '#efe3c8', '#a8183a',
+      'Bière d\'abbaye. L\'abbé n\'est pas au courant.',
+      [('e', .16, .5, '#efe3c8'), ('h', .36, .5, '#a8183a'), ('d', .36, .25, OR), ('o', OR)], cap=OR),
+    P('grimbergen', 'Grimbergé Double', 'bieres', 33, 6.5, 3.30, 'bouteille33_trapue', BRUN, '#5a1220', OR,
+      'Le phénix renaît de ses cendres. Toi, demain matin, moins sûr.',
+      [('e', .16, .5, '#5a1220'), ('s', .36, .45, OR), ('w', .22, .6, OR, 1), ('o', '#5a1220')], cap=OR),
+    P('stella', 'Stela Artoise (25 cl)', 'bieres', 25, 5.2, 2.40, 'bouteille25', '#3f6a3a', BL, '#c82a2a',
+      'La petite blonde belge qui se boit en trois gorgées.',
+      [('e', .18, .52, BL), ('l', .36, .45, '#c82a2a'), ('w', .25, .5, OR, 1), ('o', OR)], cap='#c82a2a'),
+    P('pelforth', 'Pelfort Brune', 'bieres', 33, 5.8, 2.90, 'bouteille33', '#4a2414', '#c82a2a', OR,
+      'Une brune au goût caramel, avec un pélican dessus.',
+      [('e', .2, .5, '#c82a2a'), ('d', .38, .42, OR), ('w', .27, .6, BL, 1)], cap=OR),
+    P('skol', 'Skøl Lemon Vodka', 'bieres', 33, 6.0, 3.20, 'bouteille33', CLAIR, '#ffd23a', NO,
+      'Bière aromatisée citron-vodka. Vikings du dimanche.',
+      [('e', .2, .5, '#ffd23a'), ('t', .38, .45, NO), ('w', .26, .6, NO, 2)], cap='#ffd23a'),
+    P('ipa', 'Brew Dogue Punk IPA', 'bieres', 33, 5.4, 3.60, 'canette', '#2aa7d8', BL, NO,
+      'IPA anarchiste. Elle a des tatouages.',
+      [('x', .25, .55, BL), ('w', .65, .6, NO, 2), ('b', .14, .18, NO)]),
+    P('cidre', 'Cidre Breizh Brut', 'bieres', 33, 4.5, 3.10, 'bouteille33', '#2f4a1a', '#ff8a2a', BL,
+      'De la pomme bretonne qui pétille.',
+      [('e', .2, .5, '#ff8a2a'), ('h', .38, .42, BL), ('w', .25, .6, '#2f4a1a', 1)], cap='#ff8a2a'),
+    P('panache', 'Panaché Twist', 'bieres', 33, 0.9, 1.70, 'canette', '#ffe36a', '#3fb7a0', BL,
+      'Presque de la limonade. Presque.',
+      [('b', .3, .55, '#3fb7a0'), ('p', .43, BL), ('b', .62, .66, '#ff8a2a')]),
+    P('sansalc', 'Heinikan 0.0', 'bieres', 33, 0.0, 2.20, 'canette', '#2f7a3a', '#3fa7e8', BL,
+      '0,0 %. Le goût sans les regrets.',
+      [('b', .3, .6, '#3fa7e8'), ('s', .46, .45, '#d6262f'), ('w', .36, .55, BL, 1)]),
+    # ============================= BIERES FORTES =============================
+    P('costaude', 'Bavarossa 8.6 Original', 'fortes', 50, 7.9, 2.90, 'canette50', '#d2d5de', '#c82a2a', NO,
+      'La reine des bancs publics. 8.6 sur la canette, 7,9 % dedans.',
+      [('b', .25, .62, '#c82a2a'), ('w', .42, .6, BL, 2), ('d', .52, .3, BL), ('b', .68, .72, NO)]),
+    P('bavarossa_red', 'Bavarossa 8.6 Red', 'fortes', 50, 7.9, 3.10, 'canette50', '#7a1020', OR, NO,
+      'La même en rouge foncé. Plus de caractère, dit-on.',
+      [('b', .3, .58, NO), ('w', .44, .55, OR, 2), ('b', .64, .68, OR)]),
+    P('maximatrix', 'Amstertam Maximatrix', 'fortes', 50, 11.6, 3.40, 'canette50', NO, '#d6262f', OR,
+      '11,6 %. Le nom dit tout. Ta soirée aussi.',
+      [('x', .3, .6, '#d6262f'), ('w', .7, .55, OR, 2), ('b', .18, .22, OR)]),
+    P('navigator', 'Amstertam Navigatør', 'fortes', 50, 8.4, 3.30, 'canette50', '#1a2a5a', OR, BL,
+      'Pour naviguer entre deux trottoirs.',
+      [('b', .35, .55, OR), ('l', .45, .35, '#1a2a5a'), ('w', .66, .5, BL, 2)]),
+    P('tenants', 'Tenant\'s Super', 'fortes', 50, 9.0, 3.40, 'canette50', BL, '#c82a2a', OR,
+      'Un grand T rouge, un grand tournis.',
+      [('v', .3, .7, '#c82a2a'), ('b', .22, .26, OR), ('w', .76, .5, '#c82a2a', 1)]),
+    P('faxo', 'Faxø Strong 10 %', 'fortes', 50, 10.0, 3.50, 'canette50', '#b8bcc8', '#c82a2a', NO,
+      'Viking en canette. Le casque à cornes est offert (dans ta tête).',
+      [('b', .3, .5, '#c82a2a'), ('t', .4, .4, BL), ('w', .6, .6, NO, 2)]),
+    P('kasteel', 'Kastelle Triple', 'fortes', 33, 11.0, 4.20, 'bouteille33_trapue', '#1a1410', OR, '#5a1220',
+      'Triple belge, 11 %. Un château fort dans une bouteille.',
+      [('e', .16, .52, OR), ('h', .34, .45, '#5a1220'), ('w', .22, .55, NO, 1), ('o', OR)], cap=OR),
+    P('delirium', 'Délire Tremblant', 'fortes', 33, 8.5, 4.50, 'bouteille33', '#f2f0ea', '#2f6fc8', '#ff8fc0',
+      'La bouteille blanche avec l\'éléphant rose. Tu le verras bientôt en vrai.',
+      [('e', .18, .52, '#2f6fc8'), ('d', .36, .4, '#ff8fc0'), ('o', '#2f6fc8')], cap='#2f6fc8'),
+    P('trolls', 'La Cuvée du Troll', 'fortes', 33, 7.0, 3.90, 'bouteille33_trapue', BRUN, '#8fd14f', '#5a2a1a',
+      'Brassée par un troll. Il a l\'air sympa sur l\'étiquette.',
+      [('e', .16, .5, '#8fd14f'), ('d', .34, .45, '#5a2a1a'), ('w', .22, .55, '#5a2a1a', 1)], cap='#8fd14f'),
+    # ============================= VODY =============================
+    P('vody_lemon', 'Vody Lemon', 'vody', 33, 5.5, 2.50, 'canette_slim', '#f7e04a', '#f2b632', '#7a9a2a',
+      'Citron pétillant + vodka. Le jaune du frigo.',
+      [('b', .3, .58, '#f2b632'), ('d', .44, .55, BL), ('d', .44, .35, '#f7e04a'), ('w', .7, .55, '#7a9a2a', 1)]),
+    P('vody_fruity', 'Vody Fruity Fun', 'vody', 33, 5.5, 2.50, 'canette_slim', '#ff5f8f', '#ff9a3a', '#ffd166',
+      'Fruits rouges et bonne humeur garantie.',
+      [('x', .3, .58, '#ff9a3a'), ('s', .46, .45, '#ffd166'), ('w', .72, .55, BL, 1)]),
+    P('vody_peche', 'Vody Iced-Tea Pêche', 'vody', 33, 7.0, 2.80, 'canette_slim', '#ff9a3a', '#3a1a2a', '#ffd166',
+      'Thé glacé pêche + vodka. Trop facile à boire.',
+      [('b', .32, .6, '#3a1a2a'), ('d', .46, .5, '#ffd166'), ('w', .72, .55, '#3a1a2a', 1)]),
+    P('vody_rouge', 'Vody Fruits Rouges', 'vody', 33, 7.0, 2.80, 'canette_slim', '#e8436a', '#3a1a2a', '#8fd14f',
+      'La rose du bas du frigo.',
+      [('b', .32, .6, '#3a1a2a'), ('p', .46, '#e8436a'), ('l', .7, .35, '#8fd14f')]),
+    P('vody_mojito', 'Vody Mojito', 'vody', 33, 6.0, 2.70, 'canette_slim', '#8fe36a', '#2f8f4f', BL,
+      'Menthe, citron vert, et vodka.',
+      [('v', .25, .65, '#2f8f4f'), ('d', .45, .35, BL), ('w', .76, .5, '#2f8f4f', 1)]),
+    P('vody_passion', 'Vody Passion', 'vody', 33, 6.0, 2.70, 'canette_slim', '#ffb03a', '#b8327a', '#ffd166',
+      'Fruit de la passion. Passion tout court.',
+      [('x', .28, .6, '#b8327a'), ('h', .46, .42, '#ffd166'), ('w', .74, .5, '#b8327a', 1)]),
+    P('vody_tropical', 'Vody Mix Tropical (70 cl)', 'vody', 70, 18.0, 8.50, 'bouteille_pet', '#3fd0b0', '#ffd166',
+      '#ff5f8f', 'La grande bouteille. À partager (normalement).',
+      [('e', .2, .55, '#ffd166'), ('s', .38, .45, '#ff5f8f'), ('w', .26, .6, '#1a5a4a', 2)], cap='#ff5f8f'),
+    P('vody_18', 'Vody Strong 18 %', 'vody', 33, 18.0, 3.90, 'canette_slim', '#5a2a8a', '#ff5fd0', '#ffd166',
+      'La violette. 18 %. Une canette = quasiment quatre bières.',
+      [('b', .28, .6, NO), ('t', .44, .5, '#ff5fd0'), ('w', .72, .55, '#ffd166', 2), ('b', .14, .17, '#ff5fd0')]),
+    P('vody_22', 'Vody Black 22 %', 'vody', 33, 22.0, 4.50, 'canette_slim', NO, '#d6262f', OR,
+      'La noire. 22 %. Le gérant fait le signe de croix quand tu la prends.',
+      [('x', .26, .62, '#d6262f'), ('s', .45, .42, OR), ('w', .74, .55, OR, 2), ('b', .12, .15, OR)]),
+    # ============================= PREMIX =============================
+    P('smirnoff_ice', 'Smirnov Ice', 'premix', 27.5, 4.0, 3.20, 'bouteille33', CLAIR, '#d6262f', '#c0c4cc',
+      'Vodka citronnée en bouteille. L\'apéro de 2004.',
+      [('e', .2, .52, '#c0c4cc'), ('b', .36, .42, '#d6262f'), ('w', .27, .55, NO, 1), ('o', '#d6262f')], cap='#c0c4cc'),
+    P('eristoff_ice', 'Eristov Ice', 'premix', 27.5, 4.0, 3.10, 'bouteille33', '#dfe6ee', NO, '#2f6fc8',
+      'Avec un loup sur l\'étiquette. Ouh-ouh.',
+      [('e', .2, .52, NO), ('t', .38, .45, '#2f6fc8'), ('w', .27, .6, BL, 1)], cap=NO),
+    P('fruits_vin', 'Fruits & Vin Pamplemousse', 'premix', 75, 6.0, 4.90, 'provence', '#ff9aa8', '#ffd23a', '#ff5f3a',
+      'La boisson officielle des apéros de juin.',
+      [('e', .16, .48, '#ffd23a'), ('d', .32, .42, '#ff5f3a'), ('w', .22, .6, '#ff5f3a', 2)], cap='#ffd23a'),
+    P('spritz', 'Apéroll Spritz (prêt-à-boire)', 'premix', 25, 9.0, 3.40, 'canette25', '#ff7a1a', BL, '#2f8f4f',
+      'Orange fluo. Comme les vacances, en canette.',
+      [('b', .3, .6, BL), ('d', .45, .5, '#ff7a1a'), ('w', .7, .5, BL, 1)]),
+    P('jack_cola', 'Jock & Cola', 'premix', 33, 5.0, 3.40, 'canette', NO, BL, '#c82a2a',
+      'Whisky-cola en canette. Deux en un, comme un shampoing.',
+      [('b', .32, .6, BL), ('w', .44, .6, NO, 3), ('b', .66, .69, '#c82a2a')]),
+    P('malibu_cola', 'Malibou Cola', 'premix', 25, 5.0, 3.20, 'canette25', BL, '#ff5f3a', '#2f8f4f',
+      'Coco + cola. La plage dans ta main gauche.',
+      [('b', .28, .45, '#ff5f3a'), ('t', .52, .45, '#2f8f4f'), ('w', .72, .5, NO, 1)]),
+    P('gin_tonic', 'Gordan\'s Gin Tonic', 'premix', 25, 5.0, 3.40, 'canette25', BL, '#ffd23a', '#2f8f4f',
+      'Chic, mais en canette.',
+      [('b', .3, .58, '#2f8f4f'), ('d', .44, .4, '#ffd23a'), ('w', .7, .5, '#2f8f4f', 1)]),
+    P('mojito', 'Bacardo Mojito', 'premix', 25, 5.0, 3.20, 'canette25', '#8fe36a', BL, NO,
+      'Mojito en canette. La chauve-souris est offerte.',
+      [('b', .3, .58, BL), ('t', .44, .45, NO), ('w', .7, .5, '#2f8f4f', 1)]),
+    P('sangria', 'Sangria Don Simone', 'premix', 100, 7.0, 3.90, 'brique', '#a8183a', '#ffd23a', '#2f8f4f',
+      'Un litre de fête espagnole en brique.',
+      [('e', .3, .62, '#ffd23a'), ('d', .46, .5, '#a8183a'), ('w', .76, .7, BL, 1)]),
+    P('mike_ice', 'Kronenbräu Rosé Litchi', 'premix', 33, 3.0, 2.60, 'canette_slim', '#ffb6c8', '#d6262f', BL,
+      'Bière rosée au litchi. Ça existe vraiment (presque).',
+      [('b', .3, .58, BL), ('d', .44, .45, '#d6262f'), ('w', .7, .5, '#d6262f', 1)]),
+    # ============================= VINS =============================
+    P('carton', 'Grand Carton Rouge (1 L)', 'vins', 100, 11.0, 3.50, 'brique', '#6a1028', '#efe3c8', OR,
+      'Grand cru de la brique. Millésime : cette semaine.',
+      [('e', .3, .66, '#efe3c8'), ('h', .48, .4, '#6a1028'), ('w', .74, .7, OR, 1)]),
+    P('cubi', 'Cubi Rosé Fraîcheur (3 L)', 'vins', 300, 11.5, 15.90, 'cubi', '#ffb6c8', BL, '#d6262f',
+      'Trois litres de rosé avec un robinet. Le cubi, c\'est la vie.',
+      [('e', .25, .7, BL), ('d', .48, .35, '#ff8fb0'), ('w', .3, .7, '#d6262f', 2)]),
+    P('rhone', 'Côtes-du-Rhône Les Copains', 'vins', 75, 13.5, 7.90, 'bouteille75', '#2a0c18', '#efe3c8', '#7a1028',
+      'Notes de fruits noirs et de mauvaises idées.',
+      [('e', .14, .45, '#efe3c8'), ('w', .3, .65, '#7a1028', 3), ('o', '#7a1028')]),
+    P('bordeaux', 'Château Lafitte-Pas-Cher', 'vins', 75, 13.0, 9.90, 'bouteille75', '#1a0a12', BL, OR,
+      'Un grand château, un petit prix. Cherchez l\'erreur.',
+      [('e', .14, .45, BL), ('t', .34, .4, OR), ('w', .22, .6, NO, 2), ('o', OR)]),
+    P('rose', 'Rosé Pétale de Provence', 'vins', 75, 12.5, 8.50, 'provence', '#ffb6c8', BL, '#d98aa0',
+      'Rosé de Provence (de loin). Bouteille qui fait des courbes.',
+      [('e', .14, .38, BL), ('d', .26, .35, '#d98aa0'), ('o', '#e8e2f0')]),
+    P('muscadet', 'Muscadet Sèvre-et-Moins', 'vins', 75, 12.0, 6.90, 'bourgogne', '#c8c870', '#efe3c8', '#2f5fae',
+      'Blanc sec, copains en option.',
+      [('e', .14, .42, '#efe3c8'), ('l', .3, .35, '#2f5fae'), ('w', .2, .6, '#2f5fae', 1), ('o', '#2f5fae')]),
+    P('mousseux', 'Kritaire Brut de Brut', 'vins', 75, 11.0, 7.90, 'champagne', '#1a2a1a', OR, NO,
+      'Ça pétille, c\'est déjà ça.',
+      [('e', .14, .4, OR), ('w', .26, .6, NO, 2), ('o', OR)]),
+    P('champagne', 'Moëtte & Chaudron Brut', 'vins', 75, 12.0, 39.90, 'champagne', '#101810', BL, OR,
+      'Pour fêter un truc. N\'importe quoi. Vraiment n\'importe quoi.',
+      [('e', .14, .38, BL), ('d', .26, .35, '#c82a2a'), ('w', .2, .55, OR, 1), ('o', OR)]),
+    P('lambrusco', 'Lambrusco Rosso Amabile', 'vins', 75, 8.0, 5.90, 'bouteille75', '#2a0c18', '#d6262f', BL,
+      'Rouge pétillant italien. Sucré comme une sérénade.',
+      [('e', .14, .42, BL), ('b', .28, .32, '#d6262f'), ('w', .2, .6, '#2f8f4f', 1), ('o', '#d6262f')]),
+    # ============================= APERITIFS & LIQUEURS =============================
+    P('pastis', 'Ricardo', 'aperos', 70, 45.0, 24.90, 'bouteille70', '#e8d870', '#ffd23a', '#2f5fae',
+      'Un jaune, sans eau. Courageux.',
+      [('e', .16, .52, '#2f5fae'), ('d', .34, .45, '#ffd23a'), ('b', .34, .36, '#d6262f'), ('w', .2, .6, BL, 1)],
+      cap='#2f5fae'),
+    P('pastis_mini', 'Ricardo (20 cl)', 'aperos', 20, 45.0, 8.90, 'mignonnette', '#e8d870', '#ffd23a', '#2f5fae',
+      'La version de poche.',
+      [('e', .16, .52, '#2f5fae'), ('d', .34, .45, '#ffd23a'), ('w', .2, .6, BL, 1)], cap='#2f5fae'),
+    P('pastis52', 'Pastis 52', 'aperos', 70, 45.0, 22.90, 'bouteille70', '#e8d870', '#ffd23a', '#d6262f',
+      'Un de plus que l\'autre. Logique.',
+      [('e', .16, .52, '#ffd23a'), ('d', .34, .42, '#d6262f'), ('w', .22, .6, '#2f5fae', 2)], cap='#ffd23a'),
+    P('vermouth', 'Martino Rosso', 'aperos', 75, 14.4, 12.90, 'bouteille_haute', '#8a1020', BL, '#d6262f',
+      'L\'apéro des gens qui ont un salon.',
+      [('e', .2, .5, BL), ('b', .34, .38, '#d6262f'), ('w', .26, .55, NO, 2)], cap='#d6262f'),
+    P('menthe', 'Got 27', 'aperos', 70, 17.9, 17.90, 'carree', '#2fd07a', BL, '#2f8f4f',
+      'Verte. Très verte. Trop verte.',
+      [('e', .2, .55, BL), ('d', .4, .4, '#2f8f4f'), ('w', .26, .6, '#2f8f4f', 1)], cap=BL),
+    P('cerf', 'Jägermaster', 'aperos', 70, 35.0, 24.90, 'carree', '#1a3a1a', '#ff8a2a', NO,
+      'Liqueur aux 56 herbes. Le cerf te regarde.',
+      [('e', .22, .6, '#ff8a2a'), ('r', .42, .45, NO), ('t', .42, .3, NO), ('w', .27, .6, NO, 1)], cap='#ff8a2a'),
+    P('irlande', 'Beilis Irish Cream', 'aperos', 70, 17.0, 18.90, 'bouteille70', '#3a2418', '#efe3c8', '#a8183a',
+      'Douce. Traîtresse. Comme une tante irlandaise.',
+      [('e', .18, .55, '#efe3c8'), ('b', .4, .42, '#a8183a'), ('w', .25, .6, '#3a2418', 2)], cap='#3a2418'),
+    P('coco', 'Malibou Coco', 'aperos', 70, 21.0, 17.90, 'bouteille70', BL, '#ff8a2a', NO,
+      'Blanche comme une noix de coco, avec un coucher de soleil dessus.',
+      [('d', .42, .55, '#ff8a2a'), ('t', .4, .35, NO), ('w', .22, .6, NO, 2)], cap=NO),
+    P('porto', 'Porto Crouz Tawny', 'aperos', 75, 19.0, 12.90, 'bouteille75', '#2a0c08', NO, OR,
+      'Comme chez mamie, en plus fort.',
+      [('e', .14, .45, NO), ('h', .3, .35, OR), ('w', .2, .6, OR, 1), ('o', NO)]),
+    P('suze', 'Suzette Gentiane', 'aperos', 70, 15.0, 15.90, 'bouteille70', '#f2d23a', BL, '#2f5fae',
+      'Jaune et amère. L\'apéritif des grands-pères.',
+      [('e', .18, .52, BL), ('l', .35, .4, '#2f5fae'), ('w', .24, .6, '#2f5fae', 1)], cap='#2f5fae'),
+    P('pikon', 'Pikon Bière', 'aperos', 70, 18.0, 14.90, 'bouteille70', '#a8541a', BL, '#d6262f',
+      'Un trait dans la bière, et la bière devient dangereuse.',
+      [('e', .18, .52, BL), ('d', .35, .4, '#d6262f'), ('w', .24, .6, NO, 2)], cap='#d6262f'),
+    # ============================= SPIRITUEUX =============================
+    P('vodka', 'Poliakoff Vodka', 'spiritueux', 70, 37.5, 15.90, 'bouteille_haute', '#e6eef8', '#d6262f', BL,
+      'La vodka des fins de mois.',
+      [('e', .2, .5, BL), ('b', .3, .36, '#d6262f'), ('w', .42, .55, NO, 1)], cap='#d6262f'),
+    P('vodka_flasque', 'Poliakoff (flasque 20 cl)', 'spiritueux', 20, 37.5, 6.90, 'flasque', '#e6eef8', '#d6262f', BL,
+      'Se glisse dans une poche. Hmm.',
+      [('e', .25, .65, BL), ('b', .4, .46, '#d6262f')], cap='#d6262f'),
+    P('smirnoff', 'Smirnov Red Label', 'spiritueux', 70, 37.5, 21.90, 'bouteille_haute', '#e6eef8', '#d6262f', OR,
+      'Étiquette rouge, aigle doré, mal de crâne gris.',
+      [('e', .18, .52, '#d6262f'), ('s', .36, .35, OR), ('w', .24, .55, BL, 2)], cap='#d6262f'),
+    P('vodka_premium', 'Absolüt Vodka', 'spiritueux', 70, 40.0, 24.90, 'apothicaire', '#dfeaf6', '#2f5fae', BL,
+      'Bouteille de pharmacien, écriture bleue. Très design.',
+      [('w', .42, .6, '#2f5fae', 3), ('d', .65, .25, '#2f5fae')], cap='#c0c4cc'),
+    P('greygoose', 'Grey Gooze', 'spiritueux', 70, 40.0, 44.90, 'bouteille_haute', '#cdd8e6', '#2f5fae', BL,
+      'Givrée, avec des oies. Pour frimer au carré VIP.',
+      [('e', .18, .52, '#e6eef8'), ('t', .32, .35, '#2f5fae'), ('t', .44, .25, '#2f5fae'), ('w', .25, .55, '#2f5fae', 1)],
+      cap='#2f5fae'),
+    P('whisky', 'Label 6 Scotch', 'spiritueux', 70, 40.0, 17.90, 'bouteille70', '#b8641a', NO, '#d6262f',
+      'Écossais, d\'après l\'étiquette.',
+      [('e', .18, .5, NO), ('b', .34, .38, '#d6262f'), ('w', .24, .6, OR, 2)], cap=NO),
+    P('ballantines', 'Balantyne\'s Finest', 'spiritueux', 70, 40.0, 21.90, 'carree', '#b8641a', '#d6262f', BL,
+      'Bouteille carrée, blason rouge. Fine, comme son nom l\'indique.',
+      [('e', .2, .55, BL), ('h', .4, .4, '#d6262f'), ('w', .27, .6, NO, 1)], cap='#d6262f'),
+    P('bourbon', 'Jack Danyel\'s n°8', 'spiritueux', 70, 40.0, 32.90, 'carree', '#8a4a1a', NO, BL,
+      'Old n°8. Un de plus que l\'original, donc meilleur.',
+      [('e', .2, .58, NO), ('r', .42, .35, BL), ('w', .27, .6, BL, 2)], cap=NO),
+    P('jameson', 'Jamesonn Irish', 'spiritueux', 70, 40.0, 28.90, 'bouteille70', '#2f5a2a', '#efe3c8', '#2f6a2a',
+      'Irlandais, triple distillé, simple à boire.',
+      [('e', .18, .52, '#efe3c8'), ('d', .36, .35, '#2f6a2a'), ('w', .24, .6, '#2f6a2a', 2)], cap='#2f6a2a'),
+    P('rhum_blanc', 'Bacardo Carta Blanca', 'spiritueux', 70, 37.5, 18.90, 'bouteille70', '#eef2f6', BL, '#d6262f',
+      'Pour les mojitos (ou pas).',
+      [('e', .2, .55, BL), ('t', .38, .4, NO), ('b', .26, .28, '#d6262f'), ('w', .48, .5, NO, 1)], cap=NO),
+    P('rhum_ambre', 'Capitaine Morgane Spiced', 'spiritueux', 70, 35.0, 21.90, 'bouteille70', '#a8541a', '#efe3c8',
+      '#d6262f', 'Le rhum des pirates du dimanche.',
+      [('e', .18, .55, '#efe3c8'), ('d', .38, .4, '#d6262f'), ('w', .24, .6, NO, 2)], cap=NO),
+    P('havana', 'Havanna Club 3 ans', 'spiritueux', 70, 40.0, 23.90, 'bouteille70', '#f2e6c0', '#d6262f', OR,
+      'Cubain, trois ans d\'âge. Plus âgé que ta dernière relation.',
+      [('e', .18, .52, '#d6262f'), ('d', .36, .38, OR), ('w', .24, .6, BL, 1)], cap=OR),
+    P('gin', 'Gordan\'s London Dry', 'spiritueux', 70, 37.5, 21.90, 'bouteille_haute', '#4a8a3a', '#ffd23a', '#d6262f',
+      'Gin à la tête de sanglier.',
+      [('e', .18, .5, '#ffd23a'), ('d', .32, .35, '#d6262f'), ('w', .24, .55, NO, 2)], cap='#d6262f'),
+    P('bombay', 'Bombai Saphir', 'spiritueux', 70, 40.0, 29.90, 'plate', '#2f6fd8', BL, OR,
+      'Bleu saphir. La bouteille la plus jolie du magasin.',
+      [('e', .2, .55, BL), ('l', .38, .4, '#2f6fd8'), ('w', .26, .6, OR, 1)], cap='#c0c4cc'),
+    P('tequila', 'Tequila Sierro Silver', 'spiritueux', 70, 38.0, 24.90, 'bouteille70', '#eef2f6', '#d6262f', '#ffd23a',
+      'Le bouchon est un sombrero. Sel, citron, regrets.',
+      [('e', .18, .52, '#d6262f'), ('t', .36, .4, '#ffd23a'), ('w', .24, .6, BL, 1), ('m', '#d6262f')]),
+    P('absinthe', 'Absinthe La Fée Verte', 'spiritueux', 50, 68.0, 34.90, 'bouteille70', '#5fe36a', NO, OR,
+      '68 %. Les fées existent, tu vas voir.',
+      [('e', .18, .52, NO), ('s', .36, .4, OR), ('w', .24, .6, '#5fe36a', 1)], cap=NO),
+    P('calva', 'Calvados Pays d\'Auge', 'spiritueux', 70, 40.0, 26.90, 'bourgogne', '#c88a3a', '#2f6a2a', OR,
+      'La pomme, mais en beaucoup trop.',
+      [('e', .14, .42, '#efe3c8'), ('d', .28, .3, '#2f6a2a'), ('o', '#2f6a2a')]),
+    # ============================= SOFTS =============================
+    P('cafe', 'Café (machine)', 'softs', 20, 0.0, 1.50, 'gobelet', '#f6f2ea', '#a0663a', '#3a2a30',
+      'Le videur adore.', [('b', .3, .6, '#a0663a')]),
+    P('eau', 'Cristaline (50 cl)', 'softs', 50, 0.0, 0.90, 'bouteille_eau', '#d6ecff', '#2f7fd8', BL,
+      'Bois de l\'eau entre deux verres. Sérieusement.',
+      [('b', .32, .52, '#2f7fd8'), ('w', .42, .6, BL, 1)], cap='#2f7fd8'),
+    P('cola', 'Coca-Colo', 'softs', 33, 0.0, 1.80, 'canette', '#d6262f', BL, '#d6262f',
+      'Du sucre et des bulles. Recette secrète (du sucre).',
+      [('x', .38, .46, BL), ('w', .56, .6, BL, 1)]),
+    P('cola_zero', 'Coca-Colo Zéro', 'softs', 33, 0.0, 1.80, 'canette', NO, '#d6262f', BL,
+      'Zéro sucre, zéro excuse.',
+      [('x', .38, .46, '#d6262f'), ('w', .56, .6, BL, 1)]),
+    P('energie', 'Rad Bull', 'softs', 25, 0.0, 2.50, 'canette_slim', '#c8ccd8', '#1f3f8f', '#d6262f',
+      'Ça donne des ailes. Et des palpitations.',
+      [('b', .3, .62, '#1f3f8f'), ('d', .46, .42, '#ffd23a'), ('t', .46, .3, '#d6262f')]),
+    P('monster', 'Monstre Energy', 'softs', 50, 0.0, 2.90, 'canette50', NO, '#5fe36a', NO,
+      'Trois griffures vertes. Taurine et mauvaises décisions.',
+      [('v', .3, .7, '#5fe36a'), ('w', .2, .5, '#5fe36a', 1)]),
+    P('oasis', 'Oaziz Tropical', 'softs', 50, 0.0, 2.20, 'bouteille_pet50', '#ff8a2a', '#2f8f4f', '#ffd23a',
+      'Des fruits qui font des blagues.',
+      [('b', .3, .55, '#2f8f4f'), ('d', .42, .4, '#ffd23a'), ('w', .62, .5, BL, 1)], cap='#2f8f4f'),
+    P('icetea', 'Liptun Ice Tea Pêche', 'softs', 50, 0.0, 2.20, 'bouteille_pet50', '#d98a2a', '#ffd23a', '#d6262f',
+      'Thé glacé pêche, sans vodka (pour une fois).',
+      [('b', .3, .56, '#ffd23a'), ('d', .43, .38, '#d6262f'), ('w', .62, .5, BL, 1)], cap='#ffd23a'),
+    P('orangina', 'Orangine', 'softs', 25, 0.0, 2.20, 'boule', '#ff9a2a', '#2f5fae', BL,
+      'Secoue-moi, secoue-moi.',
+      [('b', .3, .5, '#2f5fae'), ('p', .4, BL)], cap='#2f5fae'),
+    P('perrier', 'Pierrier', 'softs', 33, 0.0, 1.90, 'bouteille33', '#3f9a4a', '#ffd23a', BL,
+      'Eau gazeuse. Ça fait roter avec élégance.',
+      [('e', .2, .45, '#ffd23a'), ('w', .3, .6, '#2f8f4f', 1)], cap='#3f9a4a'),
+    P('orange', 'Jus d\'orange', 'softs', 33, 0.0, 1.90, 'brique_petite', '#ff9a2a', '#2f8f4f', BL,
+      'Vitamines !', [('e', .3, .65, BL), ('d', .48, .4, '#ff9a2a')]),
+    # ============================= SNACKS & DIVERS =============================
+    P('chips', 'Lai\'s Nature', 'snacks', 1, 0.0, 2.50, 'sachet', '#ffd23a', '#d6262f', BL,
+      'Cale l\'estomac (moins de nausée).', [('d', .55, .5, '#d6262f'), ('b', .52, .58, BL), ('w', .25, .6, '#d6262f', 1)],
+      manger=True),
+    P('chips_paprika', 'Lai\'s Paprika', 'snacks', 1, 0.0, 2.50, 'sachet', '#d6262f', '#ffd23a', BL,
+      'Cale l\'estomac, en plus rouge.', [('d', .55, .5, '#ffd23a'), ('b', .52, .58, '#d6262f'), ('w', .25, .6, BL, 1)],
+      manger=True),
+    P('pringles', 'Pringel\'s Original', 'snacks', 1, 0.0, 3.90, 'tube', '#d6262f', '#efe3c8', NO,
+      'Une fois que ça fait pop... Cale l\'estomac.', [('d', .55, .5, '#efe3c8'), ('d', .55, .2, NO)], manger=True),
+    P('cacahuetes', 'Bénénuts Cacahuètes', 'snacks', 1, 0.0, 2.80, 'sachet', '#2f5fae', '#ffd23a', '#d6262f',
+      'Cacahuètes grillées. Cale l\'estomac.', [('l', .5, .5, '#ffd23a'), ('w', .25, .6, BL, 2)], manger=True),
+    P('bonbons', 'Harribo Croco', 'snacks', 1, 0.0, 1.90, 'sachet_petit', '#2f8f4f', '#ff5f8f', '#ffd23a',
+      'Des crocodiles en gélatine.', [('d', .55, .5, '#ffd23a'), ('t', .55, .3, '#2f8f4f')], manger=True),
+    P('tagada', 'Harribo Fraises Tagada', 'snacks', 1, 0.0, 1.90, 'sachet_petit', '#ff5f8f', '#d6262f', BL,
+      'Des fraises qui n\'ont jamais vu de fraise.', [('d', .55, .45, '#d6262f'), ('p', .3, BL)], manger=True),
+    P('kinder', 'Kindre Buono', 'snacks', 1, 0.0, 1.60, 'barre', BL, '#d6262f', '#5a3a1a',
+      'Deux barres chocolatées. Cale un peu.', [('v', .2, .8, '#d6262f')], manger=True),
+    P('sandwich', 'Sandwich triangle', 'snacks', 1, 0.0, 3.90, 'triangle', '#efe3c8', '#3fa7a0', BL,
+      'Jambon-beurre emballé depuis on ne sait quand. Cale bien.', [], manger=True),
+    P('briquet', 'Briquet Bik', 'snacks', 1, 0.0, 1.50, 'briquet', '#ff5f3a', '#c0c4cc', NO,
+      'Pour allumer les clopes ramassées par terre. Ou se faire des amis.', [], special='briquet'),
+]
+# ---------------------------------------------------------------------------
+#  TABAC (vendu "sous le comptoir" par le gerant : le Pakpak n'est pas un tabac...)
+#  En France les paquets sont NEUTRES : meme couleur vert-brun, grande photo d'avertissement,
+#  nom de la marque en petit. Chaque marque garde son format, sa photo et son prix.
+#  aura = prestige de la marque (plus c'est cher et chic, plus ca donne d'aura quand on sait fumer).
+# ---------------------------------------------------------------------------
+NEUTRE = '#4a412a'
+
+
+def _paquet(key, nom, prix, aura, forme, photo, sujet, n=20, desc=''):
+    deco = [('e', .42, .97, photo), sujet, ('b', .32, .4, '#f4f2ea'), ('w', .365, .72, NO, 1),
+            ('e', .05, .2, '#e2ddcf'), ('w', .13, .5, '#3a3428', 1), ('b', .82, .83, '#3a3220')]
+    p = P(key, nom, 'tabac', n, 0.0, prix, forme, NEUTRE, '#e2ddcf', '#3a3220', desc, deco, special='paquet')
+    p.aura = aura
+    return p
+
+
+TABAC = [
+    _paquet('wynfeld', 'Wynfeld Rouge', 11.50, .35, 'paquet', '#8a5a5a', ('d', .7, .5, '#d9a3a0'),
+            desc="La moins chère. Ça se sent dans la gorge, et dans l'aura."),
+    _paquet('philippe', 'Philippe Moris Bleu', 12.00, .45, 'paquet', '#6a6a7a', ('l', .7, .55, '#c9c6dc'),
+            desc="Le classique des pauses de 10 h."),
+    _paquet('gauloizes', 'Gauloizes Blondes', 12.20, .55, 'paquet', '#7a5a4a', ('h', .7, .5, '#e8c0a0'),
+            desc="Très française. Le casque gaulois a disparu avec le paquet neutre."),
+    _paquet('camelle', 'Camelle Filtres', 12.50, .65, 'paquet', '#5a4a6a', ('t', .68, .55, '#d8b080'),
+            desc="Un chameau invisible veille sur toi (il est interdit sur le paquet)."),
+    _paquet('lucky', 'Lucky Striqe', 12.60, .7, 'paquet', '#8a4a4a', ('d', .7, .45, '#f0d0c0'),
+            desc="Le rond rouge, version paquet neutre. La chance, elle, n'est pas fournie."),
+    _paquet('marlbourg', 'Marlbourg Rouge', 13.00, .85, 'paquet', '#6a3a3a', ('s', .7, .5, '#e8a0a0'),
+            desc="La clope des cow-boys. Il n'y a pas de cheval dans la rue, mais tu y crois."),
+    _paquet('vog', 'Vog Slims', 13.50, 1.0, 'paquet_slim', '#7a6a8a', ('d', .72, .4, '#f0c8e0'),
+            desc="Fines et longues. Très chic, très « soirée ». Gros bonus d'aura."),
+    _paquet('davidof', 'Davidof Classic', 14.20, 1.2, 'paquet', '#4a5a6a', ('l', .7, .5, '#d0d8e0'),
+            desc="Pour les gens qui disent « l'apéro dînatoire »."),
+    _paquet('dunhil', 'Dunhil International', 15.50, 1.45, 'paquet_long', '#3a3a4a', ('h', .72, .45, '#e0d0b0'),
+            desc="Le haut de gamme. Fumer ça, c'est presque un rang social."),
+    _paquet('puebla', 'Tabac à rouler Puebla', 13.90, .5, 'blague', '#5a6a4a', ('d', .66, .5, '#c8d8a0'), n=25,
+            desc="Pour rouler ses clopes. Les hipsters et les punks valident."),
+    _paquet('cigarillos', 'Cigarillos Café Crémo', 9.50, 1.3, 'boite_ciga', '#6a4a3a', ('r', .7, .45, '#e8d0a8'), n=10,
+            desc="Petits cigares parfumés. L'aura du vieux beau de Saint-Trop'."),
+]
+PRODUITS.extend(TABAC)
+CATEGORIES.append(('tabac', 'Tabac (sous le comptoir)'))
+
+# objets hors magasin (pas dans une categorie du Pakpak)
+CLOPE = P('clope', 'Mégot', 'divers', 1, 0.0, 0.0, 'clope', '#f2efe6', '#e09a4a', '#4a4a4a',
+          'Une demi-clope ramassée par terre. Il faut du feu.', [], special='clope')
+CLOPE.aura = .25
+CIGARETTE = P('cigarette', 'Cigarette', 'divers', 1, 0.0, 0.0, 'clope_neuve', '#f6f4ee', '#e09a4a', '#4a4a4a',
+              'Une clope entière. Il faut du feu.', [], special='clope')
+CIGARETTE.aura = .5
+PRODUITS.append(CLOPE)
+PRODUITS.append(CIGARETTE)
+MARQUE_ARCH = {'cadre': 'davidof', 'vieux_beau': 'cigarillos', 'influenceur': 'vog', 'etudiant': 'wynfeld',
+               'punk': 'puebla', 'hipster': 'puebla', 'teufeur': 'marlbourg', 'gothique': 'camelle',
+               'mamie': 'gauloizes', 'touriste': 'lucky', 'skateur': 'philippe', 'bobo': 'puebla', 'sportif': 'wynfeld'}
+PAR_KEY = {p.key: p for p in PRODUITS}
+assert len(PAR_KEY) == len(PRODUITS)
+
+
+def par_cat(cats):
+    return [p for p in PRODUITS if p.cat in cats]
+
+
+# ---------------------------------------------------------------------------
+#  FORMES DES CONTENANTS (~1,6x la taille reelle ; base en y = 0)
+# ---------------------------------------------------------------------------
+_ALU = '#d6d4e4'
+# profils tournes : liste de (y, rayon) du bas vers le haut ; 'bouchon' = y a partir duquel c'est la capsule
+PROFILS = {
+    'canette': dict(p=[(0, .043), (.008, .05), (.152, .05), (.17, .041)], alu=True),
+    'canette_slim': dict(p=[(0, .031), (.007, .036), (.186, .036), (.2, .031)], alu=True),
+    'canette25': dict(p=[(0, .034), (.007, .039), (.17, .039), (.185, .033)], alu=True),
+    'canette50': dict(p=[(0, .045), (.008, .052), (.226, .052), (.245, .043)], alu=True),
+    'bouteille33': dict(p=[(0, .043), (.006, .046), (.15, .046), (.19, .024), (.205, .018), (.262, .018),
+                           (.268, .021), (.28, .021)], bouchon=.262),
+    'bouteille33_trapue': dict(p=[(0, .048), (.006, .052), (.12, .052), (.165, .024), (.225, .019),
+                                  (.23, .022), (.243, .022)], bouchon=.225),
+    'bouteille25': dict(p=[(0, .04), (.006, .043), (.11, .043), (.15, .021), (.195, .017), (.2, .02), (.212, .02)],
+                        bouchon=.195),
+    'boule': dict(p=[(0, .03), (.015, .045), (.06, .055), (.11, .046), (.15, .022), (.19, .016), (.195, .018),
+                     (.207, .018)], bouchon=.19),
+    'bouteille75': dict(p=[(0, .05), (.008, .056), (.27, .056), (.305, .032), (.33, .022), (.43, .022)],
+                        bouchon=.43, collerette=.37),
+    'bourgogne': dict(p=[(0, .054), (.008, .06), (.19, .06), (.29, .03), (.32, .022), (.43, .022)],
+                      bouchon=.43, collerette=.37),
+    'provence': dict(p=[(0, .046), (.01, .052), (.06, .058), (.2, .05), (.255, .04), (.3, .024), (.33, .021),
+                        (.4, .021), (.405, .025), (.42, .025)], bouchon=.4, collerette=.36),
+    'champagne': dict(p=[(0, .055), (.01, .062), (.22, .062), (.31, .028), (.34, .025), (.44, .028), (.45, .022)],
+                      bouchon=.45, collerette=.35),
+    'bouteille70': dict(p=[(0, .054), (.008, .06), (.24, .06), (.28, .03), (.3, .021), (.345, .021), (.35, .025),
+                           (.385, .025)], bouchon=.345),
+    'bouteille_haute': dict(p=[(0, .046), (.008, .052), (.3, .052), (.33, .03), (.35, .02), (.395, .02),
+                               (.4, .024), (.44, .024)], bouchon=.395),
+    'apothicaire': dict(p=[(0, .058), (.008, .064), (.22, .064), (.25, .05), (.265, .025), (.27, .027),
+                           (.31, .027)], bouchon=.268),
+    'mignonnette': dict(p=[(y * .62, r * .62) for y, r in [(0, .054), (.008, .06), (.24, .06), (.28, .03),
+                                                           (.3, .021), (.345, .021), (.35, .025), (.385, .025)]],
+                        bouchon=.345 * .62),
+    'bouteille_pet': dict(p=[(0, .05), (.01, .056), (.24, .056), (.3, .03), (.33, .02), (.335, .023),
+                             (.36, .023)], bouchon=.333),
+    'bouteille_pet50': dict(p=[(0, .04), (.01, .045), (.18, .045), (.22, .025), (.25, .016), (.253, .019),
+                               (.275, .019)], bouchon=.252),
+    'bouteille_eau': dict(p=[(0, .04), (.01, .045), (.2, .045), (.24, .022), (.26, .016), (.263, .019),
+                             (.285, .019)], bouchon=.262),
+    'gobelet': dict(p=[(0, .05), (.15, .064)]),
+    'tube': dict(p=[(0, .045), (.26, .045)], bouchon=.26),
+}
+# formes en boite : (largeur, hauteur, profondeur) du corps
+BOITES = {
+    'carree': (.11, .24, .11), 'plate': (.13, .27, .065), 'flasque': (.11, .2, .045),
+    'brique': (.1, .21, .07), 'brique_petite': (.07, .12, .05), 'cubi': (.26, .2, .16),
+    'sachet': (.2, .25, .07), 'sachet_petit': (.13, .16, .05), 'triangle': (.16, .14, .05),
+    'barre': (.2, .05, .04), 'briquet': (.04, .1, .02), 'clope': (.03, .1, .03), 'clope_neuve': (.03, .14, .03),
+    'paquet': (.088, .14, .036), 'paquet_slim': (.066, .152, .03), 'paquet_long': (.088, .165, .036),
+    'blague': (.15, .11, .03), 'boite_ciga': (.12, .14, .022),
+    'joint': (.03, .13, .03), 'royal': (.045, .18, .045), 'pochon': (.07, .085, .015), 'buvard': (.05, .05, .004),
+    'fiole': (.035, .085, .035),
+}
+
+
+def hauteur_forme(f):
+    if f in PROFILS:
+        return PROFILS[f]['p'][-1][0]
+    w, h, d = BOITES.get(f, (.1, .2, .1))
+    if f in ('carree', 'plate'):
+        return h + .12
+    if f == 'flasque':
+        return h + .07
+    return h
+
+
+def rayon_a(f, y):
+    """rayon du profil a la hauteur y (ou demi-profondeur pour les boites)."""
+    if f not in PROFILS:
+        w, h, d = BOITES.get(f, (.1, .2, .1))
+        return d / 2
+    pts = PROFILS[f]['p']
+    for (y0, r0), (y1, r1) in zip(pts[:-1], pts[1:]):
+        if y0 <= y <= y1:
+            t = (y - y0) / max(1e-6, y1 - y0)
+            return r0 + (r1 - r0) * t
+    return pts[-1][1]
+
+
+def demi_largeur(f, y):
+    if f not in PROFILS:
+        w, h, d = BOITES.get(f, (.1, .2, .1))
+        hb = h
+        if f in ('carree', 'plate', 'flasque') and y > hb:
+            return .022
+        return w / 2
+    return rayon_a(f, y)
+
+
+def taille(p):
+    return hauteur_forme(p.forme) + .01
+
+
+def largeur(p):
+    f = p.forme
+    if f in PROFILS:
+        return 2 * max(r for _, r in PROFILS[f]['p']) + .012
+    w, h, d = BOITES.get(f, (.1, .2, .1))
+    return w + .015
+
+
+def profondeur(p):
+    f = p.forme
+    if f in PROFILS:
+        return largeur(p)
+    w, h, d = BOITES.get(f, (.1, .2, .1))
+    return d + .01
+
+
+# ---------------------------------------------------------------------------
+#  MODELE 3D
+# ---------------------------------------------------------------------------
+def _poly(mb, pts, z, col, M, o, Ml=None):
+    """polygone plat (eventail) dans le plan x/y local, a la profondeur z, face vers +z."""
+    pts = [(x, y, z) for x, y in pts]
+    cx = sum(p[0] for p in pts) / len(pts)
+    cy = sum(p[1] for p in pts) / len(pts)
+    V, N = [], []
+    for i in range(len(pts)):
+        a, b = pts[i], pts[(i + 1) % len(pts)]
+        V += [(cx, cy, z), a, b]
+        N += [(0, 0, 1)] * 3
+    V = np.array(V)
+    if Ml is not None:
+        V = V @ Ml.T
+        N = (np.array(N, dtype=float) @ Ml.T)
+    if M is not None:
+        V = V @ M.T
+        N = np.array(N, dtype=float) @ M.T
+    mb.add(V, N, col, None, o)
+
+
+def _embleme(kind, s):
+    """points 2D d'un embleme de rayon s centre en (0, 0)."""
+    if kind == 's':
+        pts = []
+        for i in range(10):
+            a = math.pi / 2 + i * math.pi / 5
+            rr = s if i % 2 == 0 else s * .45
+            pts.append((math.cos(a) * rr, math.sin(a) * rr))
+        return pts
+    n = {'d': 16, 'l': 4, 't': 3, 'h': 6, 'r': 16}[kind]
+    off = math.pi / 2
+    return [(math.cos(off + i * 2 * math.pi / n) * s, math.sin(off + i * 2 * math.pi / n) * s) for i in range(n)]
+
+
+def decos(p):
+    if p.deco is not None:
+        return p.deco
+    f = p.forme
+    if PROFILS.get(f, {}).get('alu'):
+        return [('b', .3, .6, p.c2), ('b', .66, .7, p.c3)]
+    return [('e', .2, .5, p.c2), ('d', .35, .4, p.c3)]
+
+
+def modele(p, mb=None, o=(0.0, 0.0, 0.0), M=None, vide=False, seg=14):
+    """ajoute le produit p dans le mesh builder mb (cree s'il n'existe pas). Face avant = +z local."""
+    mb = mb or MB()
+    o = np.asarray(o, dtype=np.float64)
+
+    def pt(x, y, z):
+        v = np.array([x, y, z], dtype=np.float64)
+        if M is not None:
+            v = M @ v
+        return tuple(o + v)
+
+    def Mc(Ml):
+        if M is None:
+            return Ml
+        return M if Ml is None else M @ Ml
+
+    f = p.forme
+    c1, c2, c3 = p.c1, p.c2, p.c3
+    H = hauteur_forme(f)
+    cap = p.cap or c3
+    front = []      # (y0, y1) -> pour placer les decors avant
+    if f in PROFILS:
+        info = PROFILS[f]
+        pts = info['p']
+        b = info.get('bouchon', 9)
+        alu = info.get('alu')
+        for (y0, r0), (y1, r1) in zip(pts[:-1], pts[1:]):
+            col = c1
+            if alu and (y1 <= .0101 or y0 >= H - .025):
+                col = _ALU
+            if y0 >= b - 1e-6:
+                col = cap
+            if f == 'gobelet':
+                col = c1
+            mb.cyl(pt(0, y0, 0), r0, y1 - y0, col, M=M, seg=seg, r2=r1, top=(y1 >= H - 1e-6),
+                   bottom=(y0 < 1e-6))
+        if alu:
+            mb.box(pt(pts[-1][1] * .3, H + .002, 0), (.025, .006, .018), '#b8b6c8', M)
+        if 'collerette' in info:
+            cy = info['collerette']
+            for d in decos(p):
+                if d[0] == 'o':
+                    mb.cyl(pt(0, cy, 0), rayon_a(f, cy) + .003, b - cy + .004, d[1], M=M, seg=seg, r2=rayon_a(f, b) + .003)
+        if f == 'gobelet':
+            mb.cyl(pt(0, .15, 0), .067, .018, '#3a2a30', M=M, seg=seg)
+        if f == 'tube':
+            mb.cyl(pt(0, .26, 0), .047, .02, p.c2, M=M, seg=seg)
+    else:
+        w, h, d = BOITES.get(f, (.1, .2, .1))
+        if f in ('carree', 'plate'):
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .018, c1, M)
+            mb.cyl(pt(0, h, 0), min(w, d) * .42, .035, c1, M=M, seg=10, r2=.021)
+            mb.cyl(pt(0, h + .035, 0), .02, .045, c1, M=M, seg=10)
+            mb.cyl(pt(0, h + .08, 0), .025, .04, cap, M=M, seg=10)
+        elif f == 'flasque':
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .02, c1, M)
+            mb.cyl(pt(0, h, 0), .018, .04, c1, M=M, seg=8)
+            mb.cyl(pt(0, h + .04, 0), .022, .03, cap, M=M, seg=8)
+        elif f in ('brique', 'brique_petite'):
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .006, c1, M)
+            mb.box(pt(0, h + .01, 0), (w * .9, .02, .01), c1, M)
+            mb.cyl(pt(w * .25, h, 0), .012, .02, BL, M=M, seg=6)
+        elif f == 'cubi':
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .01, c1, M)
+            mb.rbox(pt(0, h - .03, 0), (w * .4, .03, d + .004), .008, dark(c1, .7), M)
+            mb.cyl(pt(-w * .3, .03, d / 2), .02, .04, '#d6262f', M=Mc(F.rot_x(90)), seg=8)
+        elif f in ('sachet', 'sachet_petit'):
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .03, c1, M)
+            mb.box(pt(0, h, 0), (w * 1.02, .02, .03), dark(c1, .85), M)
+            mb.box(pt(0, .005, 0), (w * 1.02, .02, .03), dark(c1, .85), M)
+        elif f == 'triangle':
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .02, '#e9edf3', M)
+            mb.rbox(pt(0, h / 2, 0), (w * .75, h * .7, d + .002), .02, c1, M)
+            mb.box(pt(0, h * .2, 0), (w * 1.02, .015, d + .003), c2, M)
+        elif f == 'barre':
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .012, c1, M)
+            for s_ in (-1, 1):
+                mb.box(pt(s_ * w * .49, h / 2, 0), (.012, h * 1.1, d * 1.05), dark(c1, .85), M)
+        elif f in ('paquet', 'paquet_slim', 'paquet_long', 'boite_ciga'):
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .005, c1, M)
+            mb.box(pt(0, h + .001, 0), (w * .98, .003, d * .98), dark(c1, .8), M)
+            if f == 'boite_ciga':
+                mb.box(pt(0, h * .5, 0), (w + .003, h * .02, d + .003), '#c9c6dc', M)
+        elif f == 'blague':
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .02, c1, M)
+            mb.box(pt(0, h * .85, 0), (w * .95, .01, d * 1.05), dark(c1, .75), M)
+        elif f == 'clope_neuve':
+            mb.cyl(pt(0, 0, 0), .012, .04, '#e09a4a', M=M, seg=8)
+            mb.cyl(pt(0, .04, 0), .011, .095, '#f6f4ee', M=M, seg=8)
+        elif f == 'clope':
+            mb.cyl(pt(0, 0, 0), .012, .035, '#e09a4a', M=M, seg=8)
+            mb.cyl(pt(0, .035, 0), .011, .05, '#f2efe6', M=M, seg=8)
+            mb.cyl(pt(0, .085, 0), .0105, .008, '#4a4a4a', M=M, seg=8)
+        elif f in ('joint', 'royal'):
+            # cone de papier : fin en bas (filtre carton), large en haut, petite torsade
+            r0, r1 = (.006, .013) if f == 'joint' else (.009, .021)
+            mb.cyl(pt(0, 0, 0), r0, h * .18, c2, M=M, seg=8)
+            n_ = 5
+            for k_ in range(n_):
+                y0, y1 = h * (.18 + .7 * k_ / n_), h * (.18 + .7 * (k_ + 1) / n_)
+                rr = r0 + (r1 - r0) * (k_ + 1) / n_
+                mb.cyl(pt(0, y0, 0), rr, y1 - y0, c1, M=M, seg=8)
+            mb.cone(pt(0, h * .88, 0), r1 * .8, h * .12, c1, M=M, seg=6)
+            if f == 'royal':
+                mb.cyl(pt(0, h * .55, 0), r1 * .93, h * .05, c3, M=M, seg=8)
+        elif f == 'pochon':
+            mb.box(pt(0, h / 2, 0), (w, h, d), '#eef2f8', M)
+            mb.box(pt(0, h - .006, 0), (w * 1.02, .012, d * 1.2), '#d6262f', M)
+            mb.box(pt(0, h * .35, 0), (w * .8, h * .5, d * 1.1), c1, M)
+        elif f == 'buvard':
+            mb.box(pt(0, h / 2, 0), (w, h, d), c1, M)
+            mb.cyl(pt(0, h / 2, d / 2), w * .3, .002, c2, M=Mc(F.rot_x(90)), seg=12)
+            mb.box(pt(0, h * .38, d / 2 + .002), (w * .3, .004, .002), c3, M)
+        elif f == 'fiole':
+            mb.cyl(pt(0, 0, 0), w / 2, h * .72, c1, M=M, seg=10)
+            mb.cyl(pt(0, h * .72, 0), w * .3, h * .08, c1, M=M, seg=8)
+            mb.cyl(pt(0, h * .8, 0), w * .38, h * .2, c3, M=M, seg=8)
+        elif f == 'briquet':
+            mb.rbox(pt(0, h * .42, 0), (w, h * .84, d), .008, c1, M)
+            mb.rbox(pt(0, h * .92, 0), (w * .95, h * .16, d * .95), .004, c2, M)
+            mb.cyl(pt(-w * .15, h * .93, 0), .008, .006, '#4a4a5a', M=Mc(F.rot_x(90)), seg=8)
+        else:
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .02, c1, M)
+    # ------- decors
+    for d in decos(p):
+        k = d[0]
+        if k == 'b' and f in PROFILS:
+            y0, y1 = d[1] * H, d[2] * H
+            rr = max(rayon_a(f, y0), rayon_a(f, y1), rayon_a(f, (y0 + y1) / 2)) + .0025
+            mb.cyl(pt(0, y0, 0), rr, y1 - y0, d[3], M=M, seg=seg, top=False)
+        elif k == 'b':
+            w, h, dd = BOITES.get(f, (.1, .2, .1))
+            y0, y1 = d[1] * H, d[2] * H
+            mb.box(pt(0, (y0 + y1) / 2, 0), (w + .004, y1 - y0, dd + .004), d[3], M)
+        elif k in ('e', 'x', 'v'):
+            y0, y1 = d[1] * H, d[2] * H
+            ym = (y0 + y1) / 2
+            if f in PROFILS:
+                R = max(rayon_a(f, y0), rayon_a(f, y1), rayon_a(f, ym)) + .002
+                if k == 'e':
+                    for kk in (-1, 0, 1):
+                        a = math.radians(kk * 34)
+                        wf = 2 * R * math.tan(math.radians(17.5))
+                        Ml = F.rot_y(kk * 34)
+                        c = (math.sin(a) * (R + .001), ym, math.cos(a) * (R + .001))
+                        mb.box(pt(*c), (wf, y1 - y0, .003), d[3], Mc(Ml))
+                else:
+                    sl = .55 * R
+                    if k == 'x':
+                        poly = [(-sl, y0), (sl, y0 + (y1 - y0) * .45), (sl, y1), (-sl, y0 + (y1 - y0) * .55)]
+                    else:
+                        poly = [(-.28 * R, y0), (.28 * R, y0), (.28 * R, y1), (-.28 * R, y1)]
+                    _poly(mb, poly, R + .004, d[3], M, o)
+            else:
+                w, h, dd = BOITES.get(f, (.1, .2, .1))
+                ww = w * (.86 if k == 'e' else .3)
+                if k == 'x':
+                    _poly(mb, [(-w * .45, y0), (w * .45, ym), (w * .45, y1), (-w * .45, ym)], dd / 2 + .003, d[3], M, o)
+                else:
+                    mb.box(pt(0, ym, dd / 2 + .001), (ww, y1 - y0, .004), d[3], M)
+        elif k in ('d', 's', 'l', 't', 'h', 'r'):
+            y = d[1] * H
+            R = rayon_a(f, y)
+            s = d[2] * (R if f in PROFILS else BOITES.get(f, (.1, .2, .1))[0] / 2)
+            pts2 = [(x, yy + y) for x, yy in _embleme(k, s)]
+            if k == 'r':
+                mb.disc(pt(0, y, R + .005), s, d[3], 16, M=Mc(F.rot_x(90)), r_in=s * .65)
+            else:
+                _poly(mb, pts2, R + .005, d[3], M, o)
+        elif k == 'w':
+            y = d[1] * H
+            n = d[4] if len(d) > 4 else 1
+            for i in range(n):
+                yy = y - i * .012
+                R = rayon_a(f, yy)
+                ww = d[2] * (R if f in PROFILS else BOITES.get(f, (.1, .2, .1))[0] / 2) * (1 - i * .2)
+                _poly(mb, [(-ww, yy - .003), (ww, yy - .003), (ww, yy + .003), (-ww, yy + .003)], R + .006, d[3], M, o)
+        elif k == 'p':
+            y = d[1] * H
+            R = rayon_a(f, y)
+            for xx in (-.45, 0, .45):
+                pts2 = [(x + xx * R, yy + y) for x, yy in _embleme('d', R * .16)]
+                _poly(mb, pts2, R * math.cos(xx * .9) + .005, d[2], M, o)
+        elif k == 'c':
+            b = PROFILS.get(f, {}).get('bouchon', H)
+            mb.ell(pt(.012, b + .006, 0), (.022, .012, .016), '#9fd84a', seg=8, rings=4)
+        elif k == 'm':
+            b = PROFILS.get(f, {}).get('bouchon', H)
+            mb.cyl(pt(0, b, 0), .05, .008, d[1], M=M, seg=14, bottom=True)
+            mb.cyl(pt(0, b + .008, 0), .026, .045, d[1], M=M, seg=12, r2=.018)
+    return mb
+
+
+# ---------------------------------------------------------------------------
+#  ICONES 2D (catalogue) : meme dessin vu de face
+# ---------------------------------------------------------------------------
+_ICONES = {}
+
+
+def icone(p, W=56, Hp=112):
+    """image PIL RGBA du produit vu de face (meme forme, memes couleurs que le modele 3D)."""
+    key = (p.key, W, Hp)
+    if key in _ICONES:
+        return _ICONES[key]
+    from PIL import Image, ImageDraw
+    S = 4
+    img = Image.new('RGBA', (W * S, Hp * S), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(img)
+    f = p.forme
+    H = hauteur_forme(f)
+    halfw = largeur(p) / 2
+    ppm = min((Hp - 6) / H, (W - 6) / (2 * halfw)) * S
+    cx, by = W * S / 2, (Hp - 3) * S
+
+    def P2(x, y):
+        return (cx + x * ppm, by - y * ppm)
+
+    def c255(c, a=255):
+        r, g, b = rgb(c)
+        return (int(r * 255), int(g * 255), int(b * 255), a)
+
+    # --- silhouette
+    if f in PROFILS:
+        info = PROFILS[f]
+        pts = info['p']
+        b = info.get('bouchon', 9)
+        for (y0, r0), (y1, r1) in zip(pts[:-1], pts[1:]):
+            col = p.c1
+            if info.get('alu') and (y1 <= .0101 or y0 >= H - .025):
+                col = _ALU
+            if y0 >= b - 1e-6:
+                col = p.cap or p.c3
+            dr.polygon([P2(-r0, y0), P2(r0, y0), P2(r1, y1), P2(-r1, y1)], fill=c255(col))
+        if 'collerette' in info:
+            cy = info['collerette']
+            for d in decos(p):
+                if d[0] == 'o':
+                    r0, r1 = rayon_a(f, cy) + .003, rayon_a(f, b) + .003
+                    dr.polygon([P2(-r0, cy), P2(r0, cy), P2(r1, b + .004), P2(-r1, b + .004)], fill=c255(d[1]))
+        if f == 'gobelet':
+            dr.rectangle([P2(-.067, .168), P2(.067, .15)], fill=c255('#3a2a30'))
+        if f == 'tube':
+            dr.rectangle([P2(-.047, .28), P2(.047, .26)], fill=c255(p.c2))
+    else:
+        w, h, d = BOITES.get(f, (.1, .2, .1))
+        cap = p.cap or p.c3
+        if f in ('carree', 'plate'):
+            dr.rounded_rectangle([P2(-w / 2, h), P2(w / 2, 0)], radius=int(.018 * ppm), fill=c255(p.c1))
+            dr.polygon([P2(-min(w, d) * .42, h), P2(min(w, d) * .42, h), P2(.021, h + .035), P2(-.021, h + .035)],
+                       fill=c255(p.c1))
+            dr.rectangle([P2(-.02, h + .08), P2(.02, h + .035)], fill=c255(p.c1))
+            dr.rectangle([P2(-.025, h + .12), P2(.025, h + .08)], fill=c255(cap))
+        elif f == 'flasque':
+            dr.rounded_rectangle([P2(-w / 2, h), P2(w / 2, 0)], radius=int(.02 * ppm), fill=c255(p.c1))
+            dr.rectangle([P2(-.018, h + .04), P2(.018, h)], fill=c255(p.c1))
+            dr.rectangle([P2(-.022, h + .07), P2(.022, h + .04)], fill=c255(cap))
+        elif f == 'triangle':
+            dr.rounded_rectangle([P2(-w / 2, h), P2(w / 2, 0)], radius=int(.02 * ppm), fill=c255('#e9edf3'))
+            dr.rounded_rectangle([P2(-w * .375, h * .85), P2(w * .375, h * .15)], radius=int(.02 * ppm),
+                                 fill=c255(p.c1))
+            dr.rectangle([P2(-w / 2, h * .23), P2(w / 2, h * .17)], fill=c255(p.c2))
+        elif f in ('joint', 'royal'):
+            r1 = .013 if f == 'joint' else .021
+            dr.polygon([P2(-.006, 0), P2(.006, 0), P2(r1, h * .88), P2(0, h), P2(-r1, h * .88)], fill=c255(p.c1))
+            dr.rectangle([P2(-.007, h * .18), P2(.007, 0)], fill=c255(p.c2))
+        elif f == 'fiole':
+            dr.rounded_rectangle([P2(-w / 2, h * .72), P2(w / 2, 0)], radius=int(.006 * ppm), fill=c255(p.c1))
+            dr.rectangle([P2(-w * .38, h), P2(w * .38, h * .78)], fill=c255(p.c3))
+        elif f == 'pochon':
+            dr.rectangle([P2(-w / 2, h), P2(w / 2, 0)], fill=c255('#eef2f8'))
+            dr.rectangle([P2(-w * .4, h * .6), P2(w * .4, h * .1)], fill=c255(p.c1))
+            dr.rectangle([P2(-w / 2, h), P2(w / 2, h - .012)], fill=c255('#d6262f'))
+        elif f == 'buvard':
+            dr.rectangle([P2(-w / 2, h), P2(w / 2, 0)], fill=c255(p.c1))
+            dr.ellipse([P2(-w * .3, h * .8), P2(w * .3, h * .2)], fill=c255(p.c2))
+        elif f == 'briquet':
+            dr.rounded_rectangle([P2(-w / 2, h * .84), P2(w / 2, 0)], radius=int(.008 * ppm), fill=c255(p.c1))
+            dr.rectangle([P2(-w * .47, h), P2(w * .47, h * .84)], fill=c255(p.c2))
+        else:
+            rad = .03 if f.startswith('sachet') or f == 'blague' else (.004 if 'paquet' in f or f == 'boite_ciga' else .008)
+            dr.rounded_rectangle([P2(-w / 2, h), P2(w / 2, 0)], radius=int(rad * ppm), fill=c255(p.c1))
+            if f.startswith('sachet'):
+                dr.rectangle([P2(-w * .51, h + .01), P2(w * .51, h - .01)], fill=c255(dark(p.c1, .85)))
+                dr.rectangle([P2(-w * .51, .015), P2(w * .51, -.005)], fill=c255(dark(p.c1, .85)))
+            if f == 'barre':
+                dr.rectangle([P2(-w * .5, h * 1.05), P2(-w * .44, -h * .05)], fill=c255(dark(p.c1, .85)))
+                dr.rectangle([P2(w * .44, h * 1.05), P2(w * .5, -h * .05)], fill=c255(dark(p.c1, .85)))
+    # --- decors
+    for d in decos(p):
+        k = d[0]
+        if k == 'b':
+            y0, y1 = d[1] * H, d[2] * H
+            hw = max(demi_largeur(f, y0), demi_largeur(f, y1), demi_largeur(f, (y0 + y1) / 2)) + .002
+            dr.rectangle([P2(-hw, y1), P2(hw, y0)], fill=c255(d[3]))
+        elif k == 'e':
+            y0, y1 = d[1] * H, d[2] * H
+            hw = min(demi_largeur(f, y0), demi_largeur(f, y1)) * (.82 if f in PROFILS else .86)
+            dr.rectangle([P2(-hw, y1), P2(hw, y0)], fill=c255(d[3]))
+        elif k == 'x':
+            y0, y1 = d[1] * H, d[2] * H
+            hw = demi_largeur(f, (y0 + y1) / 2) * (.55 if f in PROFILS else .9)
+            ym = (y0 + y1) / 2
+            dr.polygon([P2(-hw, y0), P2(hw, y0 + (y1 - y0) * .45), P2(hw, y1), P2(-hw, y0 + (y1 - y0) * .55)],
+                       fill=c255(d[3]))
+        elif k == 'v':
+            y0, y1 = d[1] * H, d[2] * H
+            hw = demi_largeur(f, (y0 + y1) / 2) * .28
+            dr.rectangle([P2(-hw, y1), P2(hw, y0)], fill=c255(d[3]))
+        elif k in ('d', 's', 'l', 't', 'h', 'r'):
+            y = d[1] * H
+            R = rayon_a(f, y) if f in PROFILS else BOITES.get(f, (.1, .2, .1))[0] / 2
+            s = d[2] * R
+            pts2 = [P2(x, yy + y) for x, yy in _embleme('d' if k == 'r' else k, s)]
+            if k == 'r':
+                dr.polygon(pts2, outline=c255(d[3]), width=max(2, int(s * ppm * .35)))
+            else:
+                dr.polygon(pts2, fill=c255(d[3]))
+        elif k == 'w':
+            y = d[1] * H
+            n = d[4] if len(d) > 4 else 1
+            for i in range(n):
+                yy = y - i * .012
+                R = rayon_a(f, yy) if f in PROFILS else BOITES.get(f, (.1, .2, .1))[0] / 2
+                ww = d[2] * R * (1 - i * .2)
+                dr.rectangle([P2(-ww, yy + .003), P2(ww, yy - .003)], fill=c255(d[3]))
+        elif k == 'p':
+            y = d[1] * H
+            R = rayon_a(f, y) if f in PROFILS else BOITES.get(f, (.1, .2, .1))[0] / 2
+            for xx in (-.45, 0, .45):
+                dr.polygon([P2(x + xx * R, yy + y) for x, yy in _embleme('d', R * .16)], fill=c255(d[2]))
+        elif k == 'c':
+            b = PROFILS.get(f, {}).get('bouchon', H)
+            dr.ellipse([P2(-.01, b + .02), P2(.034, b - .006)], fill=c255('#9fd84a'))
+        elif k == 'm':
+            b = PROFILS.get(f, {}).get('bouchon', H)
+            dr.rectangle([P2(-.05, b + .008), P2(.05, b)], fill=c255(d[1]))
+            dr.polygon([P2(-.026, b + .008), P2(.026, b + .008), P2(.018, b + .053), P2(-.018, b + .053)],
+                       fill=c255(d[1]))
+    # --- ombrage cylindrique + reflet
+    a = np.asarray(img).astype(np.float32)
+    xs = (np.arange(W * S) - cx) / max(1.0, halfw * ppm)
+    if f in PROFILS:
+        sh = .7 + .38 * np.cos(np.clip(xs * 1.25 + .35, -1.6, 1.6))
+    else:
+        sh = np.where(np.abs(xs) > .92, .78, 1.0) * (1.0 - .08 * xs)
+    a[:, :, :3] *= sh[None, :, None]
+    hl = np.exp(-((xs + .42) / .12) ** 2) * (60 if f in PROFILS else 25)
+    a[:, :, :3] += hl[None, :, None] * (a[:, :, 3:4] > 0)
+    a = np.clip(a, 0, 255).astype(np.uint8)
+    img = Image.fromarray(a, 'RGBA').resize((W, Hp), Image.LANCZOS)
+    _ICONES[key] = img
+    return img

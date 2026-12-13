@@ -1,0 +1,37 @@
+{
+ "minuit_sur_la_ville": {
+  "cle": "minuit_sur_la_ville",
+  "titre": "Minuit sur la ville",
+  "artiste": "Kelyah",
+  "bpm": 126,
+  "duree": 138.64
+ },
+ "coco_plage": {
+  "cle": "coco_plage",
+  "titre": "Coco Plage",
+  "artiste": "Lil Coconut",
+  "bpm": 104,
+  "duree": 149.19
+ },
+ "plafond_de_verre": {
+  "cle": "plafond_de_verre",
+  "titre": "Plafond de verre",
+  "artiste": "Mira Vox",
+  "bpm": 122,
+  "duree": 135.27
+ },
+ "pas_ce_soir": {
+  "cle": "pas_ce_soir",
+  "titre": "Pas ce soir",
+  "artiste": "Dany Velours",
+  "bpm": 94,
+  "duree": 144.48
+ },
+ "encore_une": {
+  "cle": "encore_une",
+  "titre": "Encore une !",
+  "artiste": "DJ Mojito",
+  "bpm": 128,
+  "duree": 121.5
+ }
+}
