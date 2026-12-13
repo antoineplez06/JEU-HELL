@@ -130,6 +130,13 @@ def _nouvelle_feuille():
                 bouche=False, lisse_t=0.0, capuchon=0.0)
 
 
+def _rang(i):
+    try:
+        return G.competences.rang(i)
+    except Exception:
+        return 0
+
+
 def _bac():
     try:
         return G.soiree.IV.bac
@@ -516,6 +523,22 @@ class _Feuille:
                 tgt = np.array((.7, .66, .55)) if m <= 1.8 else np.array((.62, .62, .6))
                 col[i, bande[i], :3] = col[i, bande[i], :3] * (1 - k) + tgt * k
         col[..., 3] = 1.0
+        if c > .5:
+            # un vrai joint : un cône (étroit côté tonc, large côté bout), avec de petits plis de papier
+            k = (c - .5) / .5
+            bt = -1
+            try:
+                if F is not None and F.get('tonc') is not None:
+                    bt = F['tonc']['bout']
+            except Exception:
+                pass
+            sn = (U / (LONG / 2)) * (-bt)                     # +1 au bout ouvert, -1 côté tonc
+            tap = 1 + k * (.15 * sn - .06 + .022 * np.sin(U * 140.0 + V * 30.0))
+            Rc2 = max(R, LARG / max(1e-3, th_max))
+            yc, zc = Rc2, -LARG / 2 * (1 - c)
+            Y = yc + (Y - yc) * tap
+            Z = zc + (Z - zc) * tap
+            Y = Y + (tap - 1) * yc                            # posé sur le plateau, pas enfoncé dedans
         N = np.stack((NX_, NY_, NZ_), -1)
         Pp = np.stack((X + FX0, Y + FY0 + .0004, Z + FZ0), -1)
         blocs = []
@@ -576,13 +599,20 @@ def _construire():
     ETAT['tas_e'] = []
     if ETAT['lights'] is None:
         try:
-            if RD.nb_lights() <= RD.MAX_L - 2:
-                ETAT['lights'] = [RD.add_light((O.x - .3, O.y + .9, O.z + .5), (1.0, .88, .7), 2.8, 1.4),
-                                  RD.add_light((O.x + .5, O.y + .5, O.z - .2), (.55, .65, .9), 2.0, .55)]
-            else:
-                ETAT['lights'] = []
+            ETAT['lights'] = RD.lumieres_atelier()          # partagées avec le mini-jeu de la trace
         except Exception:
             ETAT['lights'] = []
+    _lumieres()
+
+
+def _lumieres():
+    import rendu as RD
+    try:
+        if ETAT['lights']:
+            RD.set_light(ETAT['lights'][0], (O.x - .3, O.y + .9, O.z + .5), (1.0, .88, .7), 2.8, 1.4)
+            RD.set_light(ETAT['lights'][1], (O.x + .5, O.y + .5, O.z - .2), (.55, .65, .9), 2.0, .55)
+    except Exception:
+        pass
 
 
 def _poser(nom, x, z):
@@ -606,6 +636,7 @@ def entrer():
         return False
     if ETAT['root'] is None:
         _construire()
+    _lumieres()
     ETAT['root'].enabled = True
     ETAT['actif'] = True
     ETAT['assis'] = assis
@@ -727,8 +758,20 @@ def _ui(on):
         ETAT['note_ui'].enabled = False
 
 
+def _zone(zone):
+    """la compétence « Doigts d'or » élargit les zones vertes (10 % par rang)."""
+    r = _rang('doigts_or')
+    if not r:
+        return zone
+    a, b = zone
+    m = (b - a) * .05 * r
+    return (a - m, b + m)
+
+
 def _jauge(titre, v, zone, vmax=1.3):
     """une jauge visible pendant l'action : on relâche quand le curseur est dans la zone verte."""
+    if not titre.startswith('Transition'):
+        zone = _zone(zone)
     j = ETAT['jauge']
     j.enabled = True
     haut = F is not None and F.get('bouche')           # joint à la bouche (en bas de l'écran) : la jauge passe en haut
@@ -750,7 +793,7 @@ def _verdict(txt, col='#ffffff'):
 
 
 def _juger(v, zone, noms=("Pas assez", "Parfait !", "Trop")):
-    a, b = zone
+    a, b = _zone(zone)
     if v < a:
         _verdict(noms[0], '#ffd166')
         return 1.0 - (a - v) / max(a, 1e-6)
@@ -873,7 +916,8 @@ def maj(dt):
             _actions(dt, held_keys['r'] or hk.get('r', 0), held_keys['space'] or hk.get('space', 0))
         _verse(dt)
         if QTE['actif']:
-            QTE['pos'] += QTE['sens'] * dt * (.85 + .25 * b)
+            # plus dur : le curseur va vite et change de vitesse (on ne peut pas juste compter)
+            QTE['pos'] += QTE['sens'] * dt * (1.12 + .3 * b) * (1 + .38 * math.sin(ETAT['t'] * 3.1 + QTE.get('ph', 0)))
             if QTE['pos'] > 1 or QTE['pos'] < 0:
                 QTE['sens'] *= -1
                 QTE['pos'] = max(0.0, min(1.0, QTE['pos']))
@@ -1495,10 +1539,11 @@ def _touche_t():
             _verdict("Roule-le d'abord (R)", '#ffd166')
             return
         nv = niveau()
-        w = .1 + .03 * nv + .06 * (F['roule_ok'] or .3) - _bac() * .025 - (0 if ETAT['assis'] else .04)
-        w = max(.05, w)
-        c = rng.uniform(.3, .7)
-        QTE.update(actif=True, pos=0.0, sens=1.0, zone=(c - w / 2, c + w / 2))
+        w = .068 + .018 * nv + .04 * (F['roule_ok'] or .3) - _bac() * .02 - (0 if ETAT['assis'] else .03)
+        w *= 1 + .1 * _rang('doigts_or')
+        w = max(.035, w)
+        c = rng.uniform(.25, .75)
+        QTE.update(actif=True, pos=0.0, sens=1.0, zone=(c - w / 2, c + w / 2), ph=rng.uniform(0, 6.28))
 
 
 def _transition(ok):
@@ -2237,9 +2282,9 @@ def _visuels(dt):
         cap = ETAT['capuchon']
         cap.enabled = F['colle'] is not None and F['capuchon'] > .05
         if cap.enabled:
-            cap.position = Vec3(FX0 + lib * (LONG / 2 + .002), YJ, FZ0)
+            cap.position = Vec3(FX0 + lib * (LONG / 2 + .002), YJ + .0012, FZ0)
             cap.rotation = Vec3(0, 0 if lib > 0 else 180, 0)
-            cap.scale = Vec3(min(1.0, F['capuchon']), 1, 1)
+            cap.scale = Vec3(min(1.0, F['capuchon']), 1.08, 1.08)
         g_ = ETAT.get('tonc_glisse', 0.0)
         if g_ > 0 and ETAT.get('tonc_vis') is not None:
             ETAT['tonc_glisse'] = max(0.0, g_ - dt / .35)
@@ -2393,8 +2438,10 @@ def _place_tonc(e, c):
         return
     b = tc['bout']
     g_ = ETAT.get('tonc_glisse', 0.0)
-    e.position = Vec3(FX0 + b * (LONG / 2 - .011 + .04 * g_), FY0 + .0079 + c * .0023, FZ0 - (1 - c) * .004)
+    kk = max(0.0, (c - .5) / .5)
+    e.position = Vec3(FX0 + b * (LONG / 2 - .011 + .04 * g_), FY0 + .0079 + c * .0023 - kk * .0018, FZ0 - (1 - c) * .004)
     e.rotation = Vec3(0, 90 * b, 0)
+    e.scale = 1 - .15 * kk
 
 
 def _maj_tonc_visuel(c=None):
@@ -2489,6 +2536,8 @@ def _creer_objet(note):
         o.cl = taffes
         # mieux il est roulé, plus il tape : x0,6 pour un joint raté ... x1,4 pour un chef-d'oeuvre
         o.puissance = dose * 2.5 / taffes * (.6 + .8 * note)
+        o.part_shit = 1.2 * F['shit'] / max(1e-6, dose)        # beuh / shit / les deux : des effets différents
+        o.cl0 = taffes
         o.q = q
         o.pur = F['tabac'] < .05
     else:
@@ -2667,7 +2716,7 @@ def _faire_place():
     """poches pleines : on pose à côté de soi le grinder (ou les feuilles, le tabac...) pour garder le joint en main."""
     import math as _m
     mg = G.magasin
-    if len(mg.INV) < 6:
+    if len(mg.INV) < mg.MAX_INV:
         return
     for key in ('grinder', 'feuilles', 'puebla', 'shit', 'beuh'):
         o = next((x for x in mg.INV if x.p is not None and x.p.key == key), None)

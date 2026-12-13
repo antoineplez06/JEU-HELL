@@ -55,6 +55,22 @@ ARBRES = [
         dict(id='charisme', nom='Charisme enfumé', max=2, col=1, ligne=2, req=['aguerri'],
              desc="L'aura monte 25 % plus vite et redescend moins vite, par rang."),
     ]),
+    dict(cle='cannabis', nom='Cannabis', col='#7dd957', noeuds=[
+        dict(id='poumons', nom='Poumons de dragon', max=3, col=0, ligne=0,
+             desc="Toux 25 % moins fréquente par rang, et la crise blanche arrive plus tard (+3 taffes par rang)."),
+        dict(id='doigts_or', nom="Doigts d'or", max=2, col=1, ligne=0,
+             desc="Mini-jeu de roulage : zones vertes et fenêtre de la transition 10 % plus larges par rang."),
+        dict(id='zen', nom='Zen absolu', max=2, col=2, ligne=0,
+             desc="La parano (surtout avec le shit) 35 % plus faible par rang."),
+        dict(id='tete_dure', nom='Tête dure', max=2, col=0, ligne=1, req=['poumons'],
+             desc="Le mal de crâne du shit 35 % plus faible par rang."),
+        dict(id='partage', nom='Faire tourner', max=2, col=1, ligne=1, req=['doigts_or'],
+             desc="Les gens acceptent plus souvent de tirer sur ton joint (+20 % par rang) et t'apprécient plus."),
+        dict(id='fringale', nom='Fringale maîtrisée', max=1, col=2, ligne=1, req=['zen'],
+             desc="Manger ou boire de l'eau fait passer la crise blanche deux fois plus vite."),
+        dict(id='planeur', nom='Planeur', max=1, col=1, ligne=2, req=['partage'],
+             desc="Les bons effets (détente, rires, couleurs, aisance en dialogue) 25 % plus forts."),
+    ]),
     dict(cle='debrouille', nom='Débrouille', col='#7dffb0', noeuds=[
         dict(id='crochetage', nom='Crochetage', max=3, col=0, ligne=0,
              desc="Forcer un antivol, le boîtier d'une trottinette ou la chaîne d'une mobylette. Plus rapide à chaque rang."),
@@ -75,7 +91,7 @@ ARBRES = [
 NOEUDS = {n['id']: n for a in ARBRES for n in a['noeuds']}
 ARBRE_DE = {n['id']: a['cle'] for a in ARBRES for n in a['noeuds']}
 RANGS = {k: 0 for k in NOEUDS}
-PTS = {k: dict(xp=0.0, niv=1, pts=0, total=0.0) for k in ('alcool', 'nicotine', 'debrouille')}
+PTS = {k: dict(xp=0.0, niv=1, pts=0, total=0.0) for k in ('alcool', 'nicotine', 'cannabis', 'debrouille')}
 NIC = dict(conc=0.0, sang=0.0, tete=0.0, aura=0.0, trous=0, etats_vus=set(), nausee=0.0)
 TROUS = []
 
@@ -104,11 +120,11 @@ def gagner_xp(cle, n):
         G.son.jouer('niveau', None, .7, var=0)
         P['niv'] += 1
         P['pts'] += 1
-        nom = {'alcool': 'Alcool', 'nicotine': 'Nicotine', 'debrouille': 'Débrouille'}.get(cle, cle)
+        nom = {'alcool': 'Alcool', 'nicotine': 'Nicotine', 'cannabis': 'Cannabis', 'debrouille': 'Débrouille'}.get(cle, cle)
         import noms_jauges
         G.UI.notif('%s niveau %d : « %s » !  +1 point  [%s]' % (nom, P['niv'], noms_jauges.titre_niveau(cle, P['niv']),
                                                               G.nt('competences')),
-                   color.hex({'alcool': '#ffb03a', 'nicotine': '#7fd0ff'}.get(cle, '#7dffb0')), 5)
+                   color.hex({'alcool': '#ffb03a', 'nicotine': '#7fd0ff', 'cannabis': '#7dd957'}.get(cle, '#7dffb0')), 5)
 
 
 def rang(i):
@@ -191,6 +207,10 @@ def bonus_tchatche():
     e = G.soiree.IV.etat
     if 2 <= e <= 7:
         b += .04 * rang('tchatche_alc')
+    try:
+        b += G.cannabis.bonus_dialogue()          # beuh : plus à l'aise ; parano : beaucoup moins
+    except Exception:
+        pass
     return b
 
 
@@ -266,28 +286,101 @@ def fin_clope():
     gagner_xp('nicotine', 6)
 
 
-def trou_boulette():
-    """une braise tombe sur tes habits : un petit trou brule (pour toujours)."""
+_SURF = {}
+
+
+def _surface_torse(L):
+    """les points du devant du sweat (pas la peau, pas le cou) : (positions, normales), repère du torse."""
+    key = id(L)
+    if key in _SURF:
+        return _SURF[key]
+    import persos as PS
+    import numpy as np
+    mb = PS.torse_mesh(L)
+    V, N, C = mb.arrays()
+    peau = np.array(F_rgb(L['peau']))
+    dc = np.abs(C[:, :3] - peau).sum(1)
+    ok = (N[:, 2] > .55) & (V[:, 1] > .08) & (V[:, 1] < .42) & (dc > .08) & (np.abs(V[:, 0]) < .2)
+    _SURF[key] = (V[ok], N[ok])
+    return _SURF[key]
+
+
+def F_rgb(c):
     import formes as F
+    return F.rgb(c)[:3]
+
+
+def _m_trou(r, rr):
+    """un vrai trou de brûlure : le tissu fondu en bord irrégulier, carbonisé, des fibres, et le noir au milieu.
+    Dans le plan x/y, face vers +z."""
+    import formes as F
+    import numpy as np
+    mb = F.MB()
+    n = 22
+    ph = [rr.uniform(0, 6.3) for _ in range(3)]
+
+    def anneau(rayon, irr, z, col):
+        pts = []
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            w = .6 * math.sin(2 * a + ph[0]) + .4 * math.sin(3 * a + ph[1]) + .25 * math.sin(5 * a + ph[2])
+            k = rayon * (1 + irr * w + rr.uniform(-.05, .05))
+            pts.append((math.cos(a) * k, math.sin(a) * k * .85, z))
+        cx = cy = 0.0
+        V, N = [], []
+        for i in range(n):
+            p, q = pts[i], pts[(i + 1) % n]
+            V += [(cx, cy, z), p, q]
+            N += [(0, 0, 1)] * 3
+        mb.add(np.array(V), np.array(N), col)
+    anneau(r * 1.9, .3, .0, '#5a3a22')             # le tissu roussi autour
+    anneau(r * 1.35, .28, .0007, '#2a1810')        # le bord carbonisé, bosselé
+    anneau(r * 1.08, .22, .0013, '#9a5a22')        # le liseré fondu (orangé)
+    anneau(r * .92, .24, .0019, '#100a06')         # le trou
+    anneau(r * .5, .2, .0023, '#040302')
+    for _ in range(5):                             # des fibres fondues qui dépassent
+        a = rr.uniform(0, 2 * math.pi)
+        x0, y0 = math.cos(a) * r * .95, math.sin(a) * r * .8
+        x1, y1 = math.cos(a) * r * 1.55, math.sin(a) * r * 1.3
+        mb.capsule((x0, y0, .0016), (x1, y1, .0016), .0009, '#2a1a10', seg=4, rings=2)
+    return mb
+
+
+def trou_boulette():
+    """une braise tombe sur tes habits : un petit trou brûlé, collé au sweat (pour toujours)."""
     j = G.joueur
     if NIC['trous'] >= 14:
         return
     NIC['trous'] += 1
-    mb = F.MB()
-    r = rng.uniform(.014, .024)
-    mb.disc((0, 0, 0), r * 1.5, '#5a3a24', 12, M=F.rot_x(90))
-    mb.disc((0, 0, .001), r * 1.15, '#2a1a10', 12, M=F.rot_x(90))
-    mb.disc((0, 0, .002), r * .75, '#0e0a08', 10, M=F.rot_x(90))
+    rr = random.Random(rng.random())
+    r = rr.uniform(.006, .011)
+    mb = _m_trou(r, rr)
     e = Entity(shader=G.RD.MONDE)
-    n = mb.node('trou')
-    n.reparent_to(e)
-    lw = j.L.get('large', 1.0)
+    mb.node('trou').reparent_to(e)
     try:
         e.reparent_to(j.rig.torse)
     except Exception:
         e.parent = j.rig.torse
-    y = rng.uniform(.25, .47)
-    e.setPos(rng.uniform(-.15, .15) * lw, y, .226)
+    try:
+        V, N = _surface_torse(j.L)
+        i = rr.randrange(len(V))
+        p, nrm = V[i], N[i]
+    except Exception:
+        p, nrm = (rr.uniform(-.12, .12), rr.uniform(.12, .38), .2), (0.0, 0.0, 1.0)
+    import numpy as np
+    nrm = np.array(nrm, float)
+    nrm /= max(1e-6, np.linalg.norm(nrm))
+    from panda3d.core import LMatrix4f
+    z = nrm
+    x = np.cross((0.0, 1.0, 0.0), z)
+    if np.linalg.norm(x) < 1e-4:
+        x = np.array([1.0, 0.0, 0.0])
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    a = rr.uniform(0, 2 * math.pi)                                    # tourné au hasard autour de la normale
+    x, y = x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
+    o = np.array(p, float) + z * .0022
+    e.setMat(LMatrix4f(*x, 0, *y, 0, *z, 0, *o, 1))
     TROUS.append(e)
     j.dire(rng.choice(["AÏE ! Un trou de boulette dans mon sweat !", "Nooon, mon sweat préféré !",
                        "Une braise ! Ça brûle !"]), 2.2, '#ffb04d')

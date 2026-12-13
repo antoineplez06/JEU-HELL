@@ -290,7 +290,7 @@ def maj_entrants(dt):
             p.aller_vers(-15.0, 27.0, 1.6, dt, poursuite=True)
         else:
             # il part danser
-            x, z = rng.uniform(-26, -19), rng.uniform(15.5, 28)
+            x, z = rng.uniform(-26.5, -17.5), rng.uniform(19.0, 31.0)
             p.role = 'danseur'
             p.x, p.z = x, z
             p.home = (x, z, rng.uniform(0, 360))
@@ -305,9 +305,9 @@ def debut_vip(vrai):
     import magasin
     import boissons as BO
     F['vip'] = dict(vrai=vrai, t=0.0, phase='install', annonce=False)
-    o = magasin.Objet(BO.PAR_KEY['champagne'], (-29.9, .62, 32.4), paye=True)
+    o = magasin.Objet(BO.PAR_KEY['champagne'], (-28.1, G.D.VIP_H + .46, 11.4), paye=True)
     o.vip = True
-    G.UI.notif('Table VIP : une bouteille de champagne t\'attend au fond de la boîte, sur la banquette.',
+    G.UI.notif('Table VIP : une bouteille de champagne t\'attend en haut du carré VIP (escalier à côté du bar).',
                color.hex('#ffd166'), 5)
 
 
@@ -318,6 +318,7 @@ def ejecter(msg):
     G.teleporter_joueur(-7.8, 27.0)
     j.ko(1.8, (7, 4, 0))
     G.JS['allowed'] = False
+    G.papiers.ETAT['controle_ok'] = False
     G.JS['vip'] = False
     G.club_door[4] = True
     G.maj_boites()
@@ -368,6 +369,7 @@ def maj_vip(dt):
         if not G.JS['in_club']:
             V['phase'] = 'fini'
             G.JS['allowed'] = False
+            G.papiers.ETAT['controle_ok'] = False
             G.club_door[4] = True
             G.maj_boites()
             G.dialogues.ETAT['videur']['banni'] = 120.0

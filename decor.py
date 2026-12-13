@@ -364,20 +364,23 @@ def immeuble(x0, x1, z0, z1, h, col, faces='', ystart=3.7, volet=None, balcon_p=
     trim = mix(col, PAL['creme'], .55) if pierre else mix(col, '#f2e8d4', .7)
     # soubassement : rez-de-chaussee en pierre a refends (bandes horizontales)
     rdc = ystart - 1.0
-    W.box((cx, rdc / 2, cz), (w + .2, rdc, d + .2), dark(trim, .93))
+    # jz : chaque immeuble déborde un peu différemment de ses voisins, pour que les soubassements, bandeaux et
+    # corniches de deux immeubles collés ne soient jamais dans le même plan (sinon ça scintille à la jonction)
+    jz = (abs(hash((round(x0, 1), round(z0, 1), round(h, 1)))) % 51) / 1000.0    # sans toucher au tirage rnd
+    W.box((cx, rdc / 2, cz), (w + .2 + jz, rdc, d + .2 + jz), dark(trim, .93))
     yb = .45
     while yb < rdc - .1:
-        W.box((cx, yb, cz), (w + .24, .035, d + .24), dark(trim, .72))
+        W.box((cx, yb, cz), (w + .26 + jz, .035, d + .26 + jz), dark(trim, .72))
         yb += .55
-    W.box((cx, rdc + .1, cz), (w + .36, .24, d + .36), trim)            # grosse corniche du rez
+    W.box((cx, rdc + .1 + jz * .2, cz), (w + .38 + jz, .24, d + .38 + jz), trim)            # grosse corniche du rez
     # bandeaux d'etage
     yb = ystart - 1.4 + 3.2
     while yb < h - 1.2:
-        W.box((cx, yb, cz), (w + .12, .12, d + .12), trim)
+        W.box((cx, yb, cz), (w + .12 + jz, .12, d + .12 + jz), trim)
         yb += 3.2
     # corniche du haut
-    W.box((cx, h - .12, cz), (w + .5, .3, d + .5), trim)
-    W.box((cx, h + .08, cz), (w + .7, .14, d + .7), dark(trim, .85))
+    W.box((cx, h - .12, cz), (w + .5 + jz, .3, d + .5 + jz), trim)
+    W.box((cx, h + .08, cz), (w + .7 + jz, .14, d + .7 + jz), dark(trim, .85))
     # chaines d'angle (pierres en harpe) sur les facades visibles
     for (ax, az) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
         y = rdc + .3
@@ -550,6 +553,7 @@ def logo_levres(fa, u, y, out):
 
 def lampadaire(x, z, ax=0.0, az=0.0, h=4.4, light=True):
     m = PAL['metal']
+    DATA.setdefault('poteaux', []).append((x, z))
     W.cyl((x, 0, z), .2, .42, m, seg=10)
     W.cyl((x, .42, z), .08, h - .42, m, seg=8, r2=.055)
     W.ell((x, h, z), .09, m, seg=8, rings=4)
@@ -569,6 +573,7 @@ def lampadaire(x, z, ax=0.0, az=0.0, h=4.4, light=True):
 
 
 def arbre(x, z, s=1.0):
+    DATA.setdefault('arbres', []).append((x, z, s))
     W.cyl((x, 0, z), .17 * s, 2.0 * s, PAL['tronc'], seg=8, r2=.11 * s)
     W.capsule((x, 1.4 * s, z), (x + .45 * s, 2.1 * s, z - .1 * s), .07 * s, PAL['tronc'], seg=6, rings=4)
     tint = rnd.uniform(-.06, .06)
@@ -598,11 +603,26 @@ def haie(x0, x1, z0, z1, h=1.15):
 
 
 class Banc:
-    def __init__(self, x, z, rotation, in_park, libre=True):
+    def __init__(self, x, z, rotation, in_park, libre=True, style='parc'):
         self.x, self.z, self.rot, self.in_park = x, z, rotation, in_park
         M = rot_y(rotation)
         o = np.array([x, 0, z])
         bois, metal = PAL['bois'], PAL['metal']
+        if style == 'velours':                     # banquette de boîte (fumoir)
+            W.rbox(o + M @ (0, .22, -.02), (1.95, .44, .62), .08, '#5a1d43', M)
+            W.rbox(o + M @ (0, .5, 0), (1.9, .14, .56), .07, '#8f3a75', M)
+            W.rbox(o + M @ (0, .82, -.27), (1.9, .62, .16), .07, '#7a2c63', M)
+            for lx in (-.5, .5):
+                W.ell(o + M @ (lx, .85, -.18), (.02, .02, .015), '#3a1030', M, 6, 3)
+            if rotation % 180 == 0:
+                solid(x - 1.0, x + 1.0, z - .35, z + .35, .55)
+            else:
+                solid(x - .35, x + .35, z - 1.0, z + 1.0, .55)
+            f = math.radians(rotation)
+            self.fwd = (math.sin(f), 0.0, math.cos(f))
+            if libre:
+                BANCS.append(self)
+            return
         for i in range(3):
             W.rbox(o + M @ (0, .5, -.17 + i * .17), (1.95, .07, .15), .03, bois, M)
         for i in range(2):
@@ -805,23 +825,62 @@ def voiture_mesh(col):
 # ---------------------------------------------------------------------------
 #  BATIMENTS OU L'ON PEUT ENTRER
 # ---------------------------------------------------------------------------
-def habillage_club():
-    """Le Velours de l'interieur : murs capitonnes, neons, enseigne derriere le DJ, ponts lumineux,
-    facade LED de la cabine, coin VIP, miroir et tireuses du bar. Tout est fusionne dans W/G (0 objet en plus)."""
-    VEL, VEL2, BOIS, METAL = '#5c1d43', '#4a1636', '#2a1622', '#8f8ea0'
-    ROSE, CYAN = '#ff4fb8', '#4fd8ff'
+# ---------------------------------------------------------------------------
+#  LE VELOURS (V14) : plan d'Enzo. Piste au centre, DJ contre le mur ouest, carré VIP en hauteur (sud-ouest)
+#  avec son escalier, bar le long du mur sud (sud-est), vestiaire au nord-est, et une aile à l'ouest :
+#  fumoir, toilettes hommes, toilettes femmes (qui dépassent au nord).
+# ---------------------------------------------------------------------------
+CLUB_ZONES = {                       # x0, x1, z0, z1 (intérieur)
+    'salle': (-31.6, -12.4, 8.4, 35.6),
+    'fumoir': (-41.3, -32.0, 19.8, 31.4),
+    'wc_h': (-41.3, -32.0, 31.7, 35.2),
+    'wc_f': (-41.3, -28.9, 35.5, 38.1),
+}
+VIP_RECT = (-31.6, -21.2, 8.4, 16.5)
+VIP_H = 1.0
+ESCALIER = (-21.2, -18.4, 12.6, 14.4)          # monte vers l'ouest
+ANNEXE_H = 3.4
 
-    def capitons(fa, u0, u1):
+
+def zone_club(x, z):
+    """dans quelle pièce de la boîte on est (ou None)."""
+    for k in ('wc_f', 'wc_h', 'fumoir', 'salle'):
+        x0, x1, z0, z1 = CLUB_ZONES[k]
+        if x0 - .05 <= x <= x1 + .05 and z0 - .05 <= z <= z1 + .05:
+            return k
+    # dans l'épaisseur d'une porte de l'aile ouest
+    if -32.05 <= x <= -31.55 and (28.8 <= z <= 30.2 or 33.0 <= z <= 34.2):
+        return 'salle'
+    if -31.4 <= x <= -30.2 and 35.55 <= z <= 36.05:
+        return 'salle'
+    return None
+
+
+def dans_club(x, z):
+    return zone_club(x, z) is not None
+
+
+def plafond_club(x, z):
+    k = zone_club(x, z)
+    return 8.0 if k in (None, 'salle') else ANNEXE_H
+
+
+def club_interieur():
+    VEL, VEL2, BOIS, METAL, OR = '#5c1d43', '#4a1636', '#2a1622', '#8f8ea0', '#e0b44c'
+    ROSE, CYAN = '#ff4fb8', '#4fd8ff'
+    H, T = ANNEXE_H, .3
+
+    def capitons(fa, u0, u1, y0=0.0):
         n = max(1, int(round((u1 - u0) / 1.1)))
         w = (u1 - u0) / n
         for k in range(n):
             u = u0 + w * (k + .5)
-            fa.box(W, u, .72, .05, w - .05, 1.2, .1, VEL if k % 2 == 0 else VEL2, r=.045)
+            fa.box(W, u, y0 + .72, .05, w - .05, 1.2, .1, VEL if k % 2 == 0 else VEL2, r=.045)
             for yy in (.45, .98):
                 for du in (-.22, .22):
-                    fa.ell(W, u + du * (w / 1.1), yy, .1, (.022, .022, .015), dark(VEL, .55), seg=6, rings=3)
-        fa.box(W, (u0 + u1) / 2, 1.36, .08, u1 - u0, .08, .16, BOIS, r=.02)
-        fa.box(G, (u0 + u1) / 2, 1.42, .1, u1 - u0, .025, .03, ROSE)
+                    fa.ell(W, u + du * (w / 1.1), y0 + yy, .1, (.022, .022, .015), dark(VEL, .55), seg=6, rings=3)
+        fa.box(W, (u0 + u1) / 2, y0 + 1.36, .08, u1 - u0, .08, .16, BOIS, r=.02)
+        fa.box(G, (u0 + u1) / 2, y0 + 1.42, .1, u1 - u0, .025, .03, ROSE)
 
     def leds(fa, us, y0=3.0, y1=7.2):
         for i, u in enumerate(us):
@@ -830,18 +889,31 @@ def habillage_club():
 
     nord, sud = Fa('S', 35.55), Fa('N', 8.45)
     ouest, est = Fa('E', -31.55), Fa('W', -12.45)
-    capitons(nord, -31.4, -12.6)
-    capitons(sud, -19.6, -12.6)
-    capitons(ouest, 8.6, 16.0)
-    capitons(ouest, 28.0, 35.4)
+    # ---------------------------------------------------------------- murs de la salle
+    capitons(nord, -30.0, -16.9)
+    capitons(ouest, 25.9, 28.6)
+    capitons(ouest, 30.4, 32.8)
+    capitons(ouest, 8.6, 16.3, y0=VIP_H)                 # au-dessus du carré VIP
+    capitons(sud, -31.4, -21.4, y0=VIP_H)
     capitons(est, 8.6, 25.3)
-    capitons(est, 28.7, 35.4)
-    leds(nord, [-30.0 + k * 3.2 for k in range(6)])
-    leds(sud, [-30.0 + k * 3.2 for k in range(6)])
-    leds(ouest, [10.0, 13.2, 30.8, 34.0])
-    leds(est, [10.0, 13.2, 16.4, 19.6, 22.8, 31.0, 34.0])
+    capitons(est, 28.7, 32.0)
+    leds(nord, [-29.0 + k * 3.0 for k in range(5)])
+    leds(sud, [-30.0 + k * 3.2 for k in range(4)], y0=VIP_H + 2.2)
+    leds(ouest, [10.0, 13.2, 31.4])
+    leds(est, [10.0, 13.2, 16.4, 19.6, 22.8, 31.0])
+    # chambranles dorés des portes de l'aile ouest et des toilettes des femmes
+    for a, b in ((28.8, 30.2), (33.0, 34.2)):
+        for zz in (a - .05, b + .05):
+            W.box((-31.55, 1.25, zz), (.12, 2.5, .1), OR)
+        W.box((-31.55, 2.55, (a + b) / 2), (.12, .1, b - a + .2), OR)
+    for xx in (-31.45, -30.15):
+        W.box((xx, 1.25, 35.55), (.1, 2.5, .12), OR)
+    W.box((-30.8, 2.55, 35.55), (1.4, .1, .12), OR)
+    ouest.text('FUMOIR', 29.5, 2.95, .1, 9, '#ffd36a', 'BebasNeue-Regular.ttf', halo=True)
+    ouest.text('HOMMES', 33.6, 2.95, .1, 9, '#7fd0ff', 'BebasNeue-Regular.ttf', halo=True)
+    nord.text('FEMMES', -30.8, 2.95, .1, 9, '#ff9fd6', 'BebasNeue-Regular.ttf', halo=True)
 
-    # enseigne geante derriere le DJ
+    # ---------------------------------------------------------------- enseigne géante + cabine du DJ
     ouest.box(W, 22.0, 4.7, .05, 7.6, 2.3, .08, '#140c1c', r=.08)
     for yy in (3.62, 5.78):
         ouest.box(G, 22.0, yy, .1, 7.4, .05, .03, ROSE)
@@ -849,8 +921,13 @@ def habillage_club():
         ouest.box(G, uu, 4.7, .1, .05, 2.2, .03, ROSE)
     ouest.text('VELOURS', 22.0, 4.75, .12, 30, '#ff7fd8', 'Monoton-Regular.ttf', halo=True)
     ouest.text('· le club de ta vie (ou de ta nuit) ·', 22.0, 3.95, .12, 7, '#9fe8ff', 'BebasNeue-Regular.ttf')
-
-    # cabine du DJ : facade LED + ordi + pont de projecteurs
+    bloc(-30.6, -29.0, 0, 1.2, 18.5, 25.5, '#1c1c28', r=.1)
+    G.box((-28.98, .35, 22), (.03, .1, 7.0), '#ff2fd0')
+    G.box((-28.98, .65, 22), (.03, .05, 7.0), '#5fe9ff')
+    for zd in (20.6, 23.4):
+        W.cyl((-29.8, 1.2, zd), .32, .06, '#2b2b36', seg=16)
+        G.disc((-29.8, 1.27, zd), .1, '#ff5fb7', 10)
+    W.rbox((-29.8, 1.25, 22), (.5, .1, .9), .03, '#333344')
     pal = ['#ff4fb8', '#ff6fa0', '#c86fff', '#8a7dff', '#4fa8ff', '#4fd8ff', '#4fffd0']
     for row in range(3):
         for col in range(14):
@@ -860,21 +937,23 @@ def habillage_club():
     W.rbox((-30.32, 1.215, 22.0), (.26, .025, .36), .01, '#2a2a33')
     W.rbox((-30.47, 1.37, 22.0), (.02, .28, .36), .01, '#2a2a33', M=F.rot_z(-12))
     G.ell((-30.43, 1.38, 22.0), (.012, .045, .045), '#f4f2f8', seg=8, rings=4)
-    for zz, cc in ((21.88, '#ffd36a'), (22.12, '#7dffb0'), (21.95, ROSE)):
-        W.rbox((-30.44, 1.27 + (zz - 21.9) * 2, zz), (.012, .04, .06), .005, cc)
     for zz in (18.2, 25.8):
         W.cyl((-30.25, 0, zz), .045, 3.45, METAL, seg=8)
         W.cyl((-30.25, 0, zz), .16, .04, '#3a3a46', seg=10)
     for yy in (3.3, 3.5):
         W.box((-30.25, yy, 22.0), (.05, .05, 7.7), METAL)
-    for k in range(20):
-        zz = 18.25 + k * .38
-        W.box((-30.25, 3.4, zz), (.03, .2, .03), METAL)
     for zz in (19.2, 20.9, 23.1, 24.8):
         W.cyl((-30.2, 3.0, zz), .1, .26, '#22222a', seg=10)
         G.disc((-30.08, 3.13, zz), .07, '#fff2c0', 10, M=F.rot_z(-90))
+    for zz in (17.35, 27.1):                             # enceintes géantes
+        bloc(-31.6, -30.2, 0, 2.8, zz - .7, zz + .7, '#15151d', r=.12)
+        for yy in (.8, 2.0):
+            W.disc((-30.18, yy, zz), .42, '#2c2c3a', 16, M=F.rot_z(90))
+            W.disc((-30.17, yy, zz), .2, '#4a4a5a', 12, M=F.rot_z(90))
 
-    # pont lumineux au-dessus de la piste (les 4 projecteurs y sont accroches)
+    # ---------------------------------------------------------------- piste (les dalles lumineuses sont animées par le jeu)
+    W.box((-23.0, .008, 25.0), (10.6, .008, 14.6), '#120a18')
+    # pont lumineux au-dessus de la piste
     def chord(a, b):
         ax, az = a
         bx, bz = b
@@ -884,89 +963,301 @@ def habillage_club():
         for yy in (7.12, 7.36):
             W.box(((ax + bx) / 2, yy, (az + bz) / 2), (.05, .05, L), METAL, M=M)
         for k in range(n):
-            t0 = k / n
-            x0, z0 = ax + (bx - ax) * t0, az + (bz - az) * t0
-            t1 = (k + 1) / n
-            x1, z1 = ax + (bx - ax) * t1, az + (bz - az) * t1
-            W.capsule((x0, 7.12, z0), (x1, 7.36, z1), .012, METAL, seg=4, rings=2)
-    for a, b in (((-26, 14), (-18, 14)), ((-18, 14), (-18, 30)), ((-18, 30), (-26, 30)), ((-26, 30), (-26, 14))):
+            t0, t1 = k / n, (k + 1) / n
+            W.capsule((ax + (bx - ax) * t0, 7.12, az + (bz - az) * t0), (ax + (bx - ax) * t1, 7.36, az + (bz - az) * t1),
+                      .012, METAL, seg=4, rings=2)
+    for a, b in (((-26, 19), (-18, 19)), ((-18, 19), (-18, 31)), ((-18, 31), (-26, 31)), ((-26, 31), (-26, 19))):
         chord(a, b)
-    for x, z in ((-26, 14), (-26, 30), (-18, 14), (-18, 30)):
+    for x, z in ((-26, 19), (-26, 31), (-18, 19), (-18, 31)):
         W.cyl((x, 7.3, z), .19, .36, '#1e1e26', seg=12, bottom=True)
         W.torus((x, 7.3, z), .19, .025, METAL, seg=12, sides=4)
         W.cyl((x, 7.36, z), .02, .3, METAL, seg=4)
-    for x, z in ((-22, 14), (-22, 30), (-26, 22), (-18, 22)):
+    for x, z in ((-22, 19), (-22, 31), (-26, 25), (-18, 25)):
         W.cyl((x, 6.9, z), .13, .22, '#1e1e26', seg=10, bottom=True)
         W.box((x, 7.12, z), (.3, .03, .03), METAL)
         G.disc((x, 6.895, z), .09, '#ffe7b0', 10, M=rot_x(180))
 
-    # coin VIP : enseignes, cordon dore, tables basses avec seau a glace
-    ouest.text('VIP', 32.5, 3.1, .1, 24, '#ffd36a', 'Monoton-Regular.ttf', halo=True)
-    ouest.text('VIP', 11.75, 3.1, .1, 24, '#ffd36a', 'Monoton-Regular.ttf', halo=True)
-    for zz in (32.5, 11.75):
-        ouest.box(G, zz, 2.55, .09, 2.2, .03, .03, '#ffd36a')
-    posts = (29.2, 31.0, 34.0, 35.4)
-    for zz in posts:
-        W.cyl((-28.4, 0, zz), .13, .06, '#c9a227', seg=10)
-        W.cyl((-28.4, 0, zz), .035, .9, '#d9b23a', seg=8)
-        W.ell((-28.4, .94, zz), .065, '#f0cc55', seg=8, rings=5)
-    for a, b in ((29.2, 31.0), (34.0, 35.4)):
-        m = (a + b) / 2
-        W.capsule((-28.4, .86, a), (-28.4, .66, m), .035, '#a8183a', seg=6, rings=3)
-        W.capsule((-28.4, .66, m), (-28.4, .86, b), .035, '#a8183a', seg=6, rings=3)
-    for zz in (34.5, 13.7):
-        W.cyl((-30.0, 0, zz), .1, .42, '#1a1a22', seg=10)
-        W.cyl((-30.0, .42, zz), .38, .04, '#101016', seg=16)
-        G.torus((-30.0, .46, zz), .37, .012, '#ffd36a', seg=16, sides=4)
-        W.cyl((-29.95, .46, zz - .08), .1, .2, '#c9c6dc', seg=10, r2=.12)
-        W.cyl((-29.95, .64, zz - .08), .03, .3, '#0e2a1a', seg=8)
-        for dz in (.12, .2):
-            G.cyl((-30.15, .46, zz + dz), .025, .1, '#ffe9a8', seg=6)
+    # ---------------------------------------------------------------- carré VIP en hauteur + escalier
+    x0, x1, z0, z1 = VIP_RECT
+    W.box(((x0 + x1) / 2, VIP_H / 2 - .01, (z0 + z1) / 2), (x1 - x0, VIP_H - .02, z1 - z0), '#24101f')
+    W.box(((x0 + x1) / 2, VIP_H - .01, (z0 + z1) / 2), (x1 - x0, .02, z1 - z0), '#3a1430')      # moquette
+    for yy in (.18, .82):                                    # liserés LED sur la façade du carré
+        G.box(((x0 + x1) / 2, yy, z1 + .012), (x1 - x0, .03, .02), OR)
+        for a, b in ((z0, ESCALIER[2]), (ESCALIER[3], z1)):
+            G.box((x1 + .012, yy, (a + b) / 2), (.02, .03, b - a), OR)
+    Fa('N', z1).text('CARRÉ VIP', (x0 + x1) / 2 - 1.5, .5, .03, 9, '#ffd36a', 'Monoton-Regular.ttf', halo=True)
+    ouest.text('VIP', 12.4, 3.9, .1, 26, '#ffd36a', 'Monoton-Regular.ttf', halo=True)
+    ouest.box(G, 12.4, 3.25, .09, 2.4, .03, .03, '#ffd36a')
+    # garde-corps (verre + poteaux + main courante dorée), sauf devant l'escalier
+    def garde_corps(p0, p1):
+        (ax, az), (bx, bz) = p0, p1
+        L = math.hypot(bx - ax, bz - az)
+        n = max(1, int(L / 1.25))
+        for k in range(n + 1):
+            x, z = ax + (bx - ax) * k / n, az + (bz - az) * k / n
+            W.cyl((x, VIP_H, z), .03, 1.0, METAL, seg=6)
+        M = rot_y(math.degrees(math.atan2(bx - ax, bz - az)))
+        W.box(((ax + bx) / 2, VIP_H + .5, (az + bz) / 2), (.02, .78, L), '#5f7f9a', M=M)
+        W.box(((ax + bx) / 2, VIP_H + 1.02, (az + bz) / 2), (.07, .05, L + .05), OR, M=M)
+    garde_corps((x0 + .05, z1 - .05), (x1 - .05, z1 - .05))
+    garde_corps((x1 - .05, z1 - .05), (x1 - .05, ESCALIER[3]))
+    garde_corps((x1 - .05, ESCALIER[2]), (x1 - .05, z0 + .05))
+    solid(x0, x1, z1 - .1, z1 + .02, VIP_H + 1.05)
+    solid(x1 - .1, x1 + .02, z0, ESCALIER[2], VIP_H + 1.05)
+    solid(x1 - .1, x1 + .02, ESCALIER[3], z1, VIP_H + 1.05)
+    # l'escalier (5 marches) + rampes
+    ex0, ex1, ez0, ez1 = ESCALIER
+    nm = 5
+    for k in range(nm):
+        xa = ex0 + (ex1 - ex0) * k / nm
+        xb = ex0 + (ex1 - ex0) * (k + 1) / nm
+        hh = VIP_H * (nm - k) / nm
+        W.box(((xa + xb) / 2, hh / 2, (ez0 + ez1) / 2), (xb - xa, hh, ez1 - ez0), '#2a1426')
+        G.box((xb - .03, hh - .005, (ez0 + ez1) / 2), (.04, .02, ez1 - ez0), OR)
+    for zz in (ez0 - .05, ez1 + .05):
+        W.capsule((ex1, .95, zz), (ex0, VIP_H + 1.0, zz), .025, OR, seg=6, rings=3)
+        for xx in (ex1, (ex0 + ex1) / 2):
+            hh = VIP_H * (xx - ex1) / (ex0 - ex1)
+            W.cyl((xx, hh, zz), .025, .95, METAL, seg=6)
+        solid(ex0, ex1, zz - .04, zz + .04, 1.0)
+    DATA['plateformes'] = [dict(rect=VIP_RECT, h=VIP_H), dict(rect=ESCALIER, h=VIP_H, rampe='x-')]
+    # mobilier VIP : banquettes en U, tables basses, seaux à glace
+    for (bx0, bx1, bz0, bz1, dos) in ((-31.5, -30.6, 9.3, 16.0, 'W'), (-30.6, -23.0, 8.5, 9.4, 'S')):
+        bloc(bx0, bx1, VIP_H, VIP_H + .45, bz0, bz1, '#7a2c63', r=.15)
+        if dos == 'W':
+            W.rbox((bx0 + .12, VIP_H + .8, (bz0 + bz1) / 2), (.25, .7, bz1 - bz0), .12, '#8f3a75')
+        else:
+            W.rbox(((bx0 + bx1) / 2, VIP_H + .8, bz0 + .12), (bx1 - bx0, .7, .25), .12, '#8f3a75')
+    for (tx, tz) in ((-28.5, 11.6), (-24.6, 11.2)):
+        W.cyl((tx, VIP_H, tz), .1, .4, '#1a1a22', seg=10)
+        W.cyl((tx, VIP_H + .4, tz), .45, .04, '#101016', seg=16)
+        G.torus((tx, VIP_H + .44, tz), .44, .012, '#ffd36a', seg=16, sides=4)
+        W.cyl((tx + .15, VIP_H + .44, tz - .1), .1, .2, '#c9c6dc', seg=10, r2=.12)
+        W.cyl((tx + .15, VIP_H + .6, tz - .1), .03, .3, '#0e2a1a', seg=8)
+        for dz in (.12, .22):
+            G.cyl((tx - .2, VIP_H + .44, tz + dz), .025, .1, '#ffe9a8', seg=6)
+        CIRCLES.append((tx, tz, .48, VIP_H + .45))
+    DATA['vip_tables'] = [(-28.5, VIP_H + .44, 11.6), (-24.6, VIP_H + .44, 11.2)]
 
-    # bar : miroir derriere les bouteilles, tireuses, caisse
-    W.box((-25.0, 2.05, 8.47), (10.0, 1.35, .02), '#43506e')
-    G.box((-25.0, 2.76, 8.5), (10.0, .03, .02), ROSE)
-    for x in (-27.4, -26.4, -25.4):
-        W.cyl((x, 1.2, 10.4), .045, .34, '#c9c6dc', seg=8)
-        W.capsule((x, 1.5, 10.4), (x, 1.5, 10.62), .025, '#c9c6dc', seg=6, rings=3)
-        W.capsule((x, 1.54, 10.4), (x, 1.72, 10.36), .022, '#1a1a22', seg=6, rings=3)
-        G.disc((x, 1.42, 10.455), .03, rnd.choice(['#ffd36a', '#7dffb0', ROSE]), 8, M=rot_x(90))
-    W.rbox((-21.2, 1.33, 10.35), (.42, .24, .36), .03, '#2a2a36')
-    G.box((-21.2, 1.4, 10.545), (.26, .1, .01), '#7dffb0')
+    # ---------------------------------------------------------------- bar (mur sud, côté est)
+    bloc(-21.0, -12.4, 0, 1.1, 10.6, 11.4, '#5a3a2e', r=.12)
+    W.rbox((-16.7, 1.15, 11.0), (8.75, .1, 1.05), .04, '#24222e')
+    G.box((-16.7, .95, 11.42), (8.5, .05, .03), '#5fe9ff')
+    G.box((-16.7, .1, 11.42), (8.5, .03, .03), ROSE)
+    W.box((-16.7, 2.05, 8.47), (8.4, 1.35, .02), '#43506e')                    # miroir
+    G.box((-16.7, 2.76, 8.5), (8.4, .03, .02), ROSE)
+    W.rbox((-16.7, 2.2, 8.75), (8.4, .08, .5), .02, '#3a2a30')
+    W.rbox((-16.7, 1.6, 8.75), (8.4, .08, .5), .02, '#3a2a30')
+    for xx in np.arange(-20.6, -12.8, .38):
+        for sy in (1.64, 2.24):
+            if rnd.random() < .8:
+                c = rnd.choice(['#ffcc66', '#66ffcc', '#ff6699', '#99ccff', '#c9ff7a'])
+                hh = rnd.uniform(.25, .42)
+                G.cyl((xx, sy, 8.75), .05, hh, c, seg=6)
+                G.cyl((xx, sy + hh, 8.75), .02, .1, c, seg=4)
+    for x in (-19.4, -18.4, -17.4):
+        W.cyl((x, 1.2, 10.8), .045, .34, '#c9c6dc', seg=8)
+        W.capsule((x, 1.5, 10.8), (x, 1.5, 11.02), .025, '#c9c6dc', seg=6, rings=3)
+        W.capsule((x, 1.54, 10.8), (x, 1.72, 10.76), .022, '#1a1a22', seg=6, rings=3)
+        G.disc((x, 1.42, 10.855), .03, rnd.choice(['#ffd36a', '#7dffb0', ROSE]), 8, M=rot_x(90))
+    W.rbox((-13.4, 1.33, 10.75), (.42, .24, .36), .03, '#2a2a36')
+    G.box((-13.4, 1.4, 10.945), (.26, .1, .01), '#7dffb0')
+    sud.text('BAR', -16.7, 3.3, .1, 22, '#5fe9ff', 'Monoton-Regular.ttf', halo=True)
+    for xx in (-18.0, -16.0, -14.0):                     # tabourets
+        W.cyl((xx, 0, 12.1), .2, .05, PAL['metal'], seg=10)
+        W.cyl((xx, 0, 12.1), .05, .75, PAL['metal'], seg=6)
+        W.cyl((xx, .75, 12.1), .24, .1, '#c23a6a', seg=12)
+        CIRCLES.append((xx, 12.1, .25, .8))
+
+    # ---------------------------------------------------------------- vestiaire (coin nord-est)
+    bloc(-16.8, -12.4, 0, 1.05, 32.3, 32.75, '#4a2a3a', r=.08)
+    bloc(-16.8, -16.35, 0, 1.05, 32.75, 34.6, '#4a2a3a', r=.08)
+    W.rbox((-14.6, 1.08, 32.52), (4.5, .06, .55), .02, '#24222e')
+    W.rbox((-16.57, 1.08, 33.67), (.55, .06, 1.9), .02, '#24222e')
+    G.box((-14.6, .9, 32.28), (4.3, .03, .02), OR)
+    rr_ = random.Random(31)
+    for (a, b, fixe, axe) in ((-16.1, -12.8, 35.2, 'x'), (32.9, 35.2, -12.8, 'z')):
+        if axe == 'x':
+            W.capsule((a, 1.75, fixe), (b, 1.75, fixe), .018, METAL, seg=5, rings=2)
+        else:
+            W.capsule((fixe, 1.75, a), (fixe, 1.75, b), .018, METAL, seg=5, rings=2)
+        u = a + .15
+        while u < b - .1:
+            c = rr_.choice(['#2a2a36', '#5a3a2a', '#1f2a4a', '#7a2c3a', '#3f6a58', '#c9b38a', '#141418', '#6a5a8a'])
+            hh = rr_.uniform(.75, 1.05)
+            if axe == 'x':
+                W.rbox((u, 1.72 - hh / 2, fixe - .05), (.34, hh, .14), .05, c)
+            else:
+                W.rbox((fixe - .05, 1.72 - hh / 2, u), (.14, hh, .34), .05, c)
+            u += rr_.uniform(.2, .32)
+    nord.text('VESTIAIRE', -14.6, 2.75, .1, 12, '#ffd36a', 'BebasNeue-Regular.ttf', halo=True)
+    DATA['vestiaire'] = (-14.6, 33.9)
+
+    # ---------------------------------------------------------------- l'aile ouest : murs, sols, plafonds
+    xa0, xa1 = -41.6, -32.0
+    col_ext = '#7a2843'
+    bloc(xa0, xa0 + T, 0, H, 19.5, 38.4, col_ext)                              # mur ouest
+    bloc(xa0, xa1, 0, H, 19.5, 19.5 + T, col_ext)                              # mur sud
+    bloc(xa0, -28.6, 0, H, 38.4 - T, 38.4, col_ext)                            # mur nord (toilettes F)
+    bloc(-28.6 - T, -28.6, 0, H, 36.0, 38.4 - T, col_ext)                      # mur est des toilettes F
+    bloc(xa0 + T, xa1, 0, H, 31.4, 31.7, '#3a2a36')                            # fumoir | toilettes H
+    bloc(xa0 + T, xa1, 0, H, 35.2, 35.5, '#3a2a36')                            # toilettes H | toilettes F
+    roof = DATA['club_roof']
+    roof.rbox(((xa0 + xa1) / 2, H + .12, (19.5 + 38.4) / 2), (xa1 - xa0 + .3, .26, 38.4 - 19.5 + .3), .06, '#5a1d33')
+    roof.rbox(((-32.0 - 28.6) / 2, H + .12, (36.0 + 38.4) / 2), (3.7, .26, 2.7), .06, '#5a1d33')
+    for xx in np.arange(xa0 + .8, xa1, 2.4):                                   # bouches d'aération sur le toit
+        roof.cyl((xx, H + .25, 25.0), .25, .4, '#8a8a96', seg=10)
+    cam(xa0, H, 19.5, xa1, H + .4, 38.4, 'club')
+    cam(-32.0, H, 36.0, -28.6, H + .4, 38.4, 'club')
+    # entre l'aile et l'immeuble raccourci : on bouche la fente
+    bloc(-42.2, xa0, 0, H, 20.0, 38.4, dark(col_ext, .8))
+    # sols et plafonds
+    W.ground(-41.3, -32.0, 19.8, 31.4, '#3a2c22', .006)                       # fumoir : parquet sombre
+    for zz in np.arange(19.8, 31.4, .45):
+        W.ground(-41.3, -32.0, zz, zz + .02, '#2a2018', .009)
+    for k, (zx0, zx1, zz0, zz1) in enumerate(((-41.3, -32.0, 31.7, 35.2), (-41.3, -28.9, 35.5, 38.1))):
+        W.ground(zx0, zx1, zz0, zz1, '#d8d4dc' if k == 0 else '#f0d8e4', .006)  # carrelage
+        xx = zx0
+        i = 0
+        while xx < zx1 - .01:
+            zz = zz0
+            j = 0
+            while zz < zz1 - .01:
+                if (i + j) % 2 == 0:
+                    W.ground(xx, min(zx1, xx + .5), zz, min(zz1, zz + .5), '#2a2a32' if k == 0 else '#c86a9a', .009)
+                zz += .5
+                j += 1
+            xx += .5
+            i += 1
+    W.box(((xa0 + xa1) / 2, H - .02, (19.8 + 38.1) / 2), (xa1 - xa0, .04, 38.1 - 19.8), '#1e1820')
+    W.box(((-32.0 - 28.9) / 2, H - .02, (36.0 + 38.1) / 2), (3.1, .04, 2.1), '#1e1820')
+    # ------------- le fumoir
+    fu = Fa('S', 31.4 - .005)
+    fu.text('FUMOIR', -36.7, 2.55, .06, 18, '#ffb84a', 'Monoton-Regular.ttf', halo=True)
+    fu.text('ici, et nulle part ailleurs', -36.7, 2.0, .06, 6, '#ffe2b0', 'BebasNeue-Regular.ttf')
+    Fa('E', -41.3 + .005).text('LA FUMÉE TUE (LENTEMENT)', 25.6, 2.6, .05, 6, '#c9c6dc', 'BebasNeue-Regular.ttf')
+    for zz in (21.6, 24.4, 27.2):
+        Banc(-40.85, zz, 90, False, style='velours')
+    for xx in (-38.6, -35.6):
+        Banc(xx, 20.3, 0, False, style='velours')
+    for (tx, tz) in ((-36.8, 24.6), (-34.6, 27.6), (-37.6, 28.6)):
+        W.cyl((tx, 0, tz), .22, .04, METAL, seg=10)
+        W.cyl((tx, 0, tz), .045, 1.05, METAL, seg=6)
+        W.cyl((tx, 1.05, tz), .32, .04, '#2a1e18', seg=14)
+        W.cyl((tx, 1.09, tz), .09, .03, '#9a9aa8', seg=10)                     # cendrier
+        for _k in range(3):
+            W.capsule((tx + rnd.uniform(-.05, .05), 1.12, tz + rnd.uniform(-.05, .05)),
+                      (tx + rnd.uniform(-.07, .07), 1.13, tz + rnd.uniform(-.07, .07)), .006, '#efe3c8', seg=4, rings=2)
+        CIRCLES.append((tx, tz, .33, 1.1))
+    for (fx, fz) in ((-38.8, 23.0), (-35.0, 23.0), (-38.8, 28.5), (-35.0, 28.5)):  # extracteurs
+        W.cyl((fx, H - .12, fz), .4, .1, '#5a5a66', seg=14)
+        for k in range(4):
+            W.box((fx, H - .175, fz), (.72, .015, .06), '#2a2a32', M=rot_y(k * 45))
+    DATA['fumoir_centre'] = (-36.7, 25.6)
+    # ------------- toilettes hommes
+    for zz in (32.3, 33.1, 33.9):                                            # urinoirs
+        W.rbox((-41.15, .95, zz), (.22, .55, .42), .08, '#f4f2f8')
+        W.rbox((-41.05, .72, zz), (.14, .12, .3), .05, '#e8e6ee')
+        W.cyl((-41.22, 1.35, zz), .02, .15, METAL, seg=6)
+        if zz < 33.8:
+            W.box((-41.0, 1.0, zz + .4), (.5, .9, .03), '#9a9aa8')
+    for xx in (-37.9, -36.3):                                                # 2 cabines
+        bloc(xx - .03, xx + .03, 0, 2.1, 33.9, 35.2, '#6a6a78')
+        W.box((xx + .8, 1.05, 33.92), (1.4, 1.9, .04), '#7d5a8a')               # porte
+        W.cyl((xx + 1.35, 1.05, 33.89), .02, .06, METAL, seg=6)
+        W.rbox((xx + .8, .42, 34.9), (.4, .42, .5), .1, '#f4f2f8')              # cuvette
+    bloc(-34.7, -34.64, 0, 2.1, 33.9, 35.2, '#6a6a78')
+    for xx in (-39.6, -38.6):                                                # lavabos + miroir
+        W.rbox((xx, .85, 31.95), (.55, .12, .4), .05, '#f4f2f8')
+        W.cyl((xx, .95, 31.8), .02, .18, METAL, seg=6)
+    W.box((-39.1, 1.65, 31.725), (2.2, .9, .02), '#7f93ae')
+    Fa('E', -41.3 + .005).text('HOMMES', 33.4, 2.6, .05, 9, '#7fd0ff', 'BebasNeue-Regular.ttf', halo=True)
+    # ------------- toilettes femmes
+    for k in range(4):                                                        # 4 cabines au nord
+        xx = -40.9 + k * 1.6
+        bloc(xx - .03, xx + .03, 0, 2.1, 36.9, 38.1, '#8a6a7a')
+        W.box((xx + .8, 1.05, 36.92), (1.4, 1.9, .04), '#c86a9a')
+        W.cyl((xx + 1.35, 1.05, 36.89), .02, .06, METAL, seg=6)
+        W.rbox((xx + .8, .42, 37.8), (.4, .42, .5), .1, '#f4f2f8')
+    bloc(-34.53, -34.47, 0, 2.1, 36.9, 38.1, '#8a6a7a')
+    for xx in (-40.2, -39.0, -37.8, -36.6):                                  # lavabos + grand miroir
+        W.rbox((xx, .85, 35.75), (.55, .12, .4), .05, '#f4f2f8')
+        W.cyl((xx, .95, 35.6), .02, .18, METAL, seg=6)
+    W.box((-38.4, 1.65, 35.525), (4.4, .9, .02), '#9a8aa8')
+    for xx in np.arange(-40.5, -36.0, .5):
+        G.ell((xx, 2.15, 35.53), .035, '#fff2d6', seg=6, rings=3)
+    Fa('S', 38.1 - .005).text('FEMMES', -31.0, 2.6, .05, 9, '#ff9fd6', 'BebasNeue-Regular.ttf', halo=True)
+    # lumières
+    RD.add_light((-36.7, 3.0, 25.6), (1.0, .78, .5), 9.5, 1.05)
+    RD.add_light((-36.6, 3.1, 35.2), (.9, .9, 1.0), 7.5, .95)            # une seule pour les deux toilettes
 
 
-def creux(x0, x1, z0, z1, h, col, cote_porte, d0, d1, tag, interieur, door_h=3.0, t=.4):
-    """murs + toit separe (cache quand on est dedans). Retourne (toit, solide_porte, Fa_facade)."""
+def _morceaux(a0, a1, trous):
+    """découpe [a0, a1] autour des ouvertures : renvoie (pleins, trous) ; trous = (b0, b1, hauteur)."""
+    pleins, cur = [], a0
+    for b0, b1, hp in sorted(trous):
+        if b0 > cur + 1e-6:
+            pleins.append((cur, b0))
+        cur = max(cur, b1)
+    if a1 > cur + 1e-6:
+        pleins.append((cur, a1))
+    return pleins
+
+
+def creux(x0, x1, z0, z1, h, col, cote_porte, d0, d1, tag, interieur, door_h=3.0, t=.4, ouvertures=()):
+    """murs + toit separe (cache quand on est dedans). Retourne (toit, solide_porte, Fa_facade).
+    ouvertures : portes en plus dans les autres murs, (cote, a0, a1, hauteur) avec cote 'N', 'S', 'W' ou 'E'
+    (a0, a1 : le long du mur)."""
     if cote_porte == 'W':
         fx0, fx1, ox0, ox1 = x0, x0 + t, x1 - t, x1
     else:
         fx0, fx1, ox0, ox1 = x1 - t, x1, x0, x0 + t
+    cote_o = 'E' if cote_porte == 'W' else 'W'
+    tr = {k: [(a, b, hp) for (c, a, b, hp) in ouvertures if c == k] for k in 'NSEW'}
     bloc(fx0, fx1, 0, h, z0, d0, col)
     bloc(fx0, fx1, 0, h, d1, z1, col)
     bloc(fx0, fx1, door_h, h, d0, d1, col, solide=False)
     door = solid(fx0, fx1, d0, d1, 3.0)
     door[4] = False
-    bloc(ox0, ox1, 0, h, z0, z1, col)
-    bloc(x0, x1, 0, h, z0, z0 + t, col)
-    bloc(x0, x1, 0, h, z1 - t, z1, col)
+    for a, b in _morceaux(z0, z1, tr[cote_o]):
+        bloc(ox0, ox1, 0, h, a, b, col)
+    for a, b, hp in tr[cote_o]:
+        bloc(ox0, ox1, hp, h, a, b, col, solide=False)
+    for a, b in _morceaux(x0, x1, tr['S']):
+        bloc(a, b, 0, h, z0, z0 + t, col)
+    for a, b, hp in tr['S']:
+        bloc(a, b, hp, h, z0, z0 + t, col, solide=False)
+    for a, b in _morceaux(x0, x1, tr['N']):
+        bloc(a, b, 0, h, z1 - t, z1, col)
+    for a, b, hp in tr['N']:
+        bloc(a, b, hp, h, z1 - t, z1, col, solide=False)
     # habillage interieur
     e = .03
     if cote_porte == 'W':
         W.box(((fx1 + e / 2 + .005), h / 2, (z0 + d0) / 2), (e, h, d0 - z0 - 2 * t), interieur)
         W.box(((fx1 + e / 2 + .005), h / 2, (d1 + z1) / 2), (e, h, z1 - d1 - 2 * t), interieur)
-        W.box((ox0 - e / 2 - .005, h / 2, (z0 + z1) / 2), (e, h, z1 - z0 - 2 * t), interieur)
+        xo_in = ox0 - e / 2 - .005
     else:
         W.box((fx0 - e / 2 - .005, h / 2, (z0 + d0) / 2), (e, h, d0 - z0 - 2 * t), interieur)
         W.box((fx0 - e / 2 - .005, h / 2, (d1 + z1) / 2), (e, h, z1 - d1 - 2 * t), interieur)
-        W.box((ox1 + e / 2 + .005, h / 2, (z0 + z1) / 2), (e, h, z1 - z0 - 2 * t), interieur)
-    W.box(((x0 + x1) / 2, h / 2, z0 + t + e / 2 + .005), (x1 - x0 - 2 * t, h, e), interieur)
-    W.box(((x0 + x1) / 2, h / 2, z1 - t - e / 2 - .005), (x1 - x0 - 2 * t, h, e), interieur)
+        xo_in = ox1 + e / 2 + .005
+    for a, b in _morceaux(z0 + t, z1 - t, tr[cote_o]):
+        W.box((xo_in, h / 2, (a + b) / 2), (e, h, b - a), interieur)
+    for a, b, hp in tr[cote_o]:
+        W.box((xo_in, (hp + h) / 2, (a + b) / 2), (e, h - hp, b - a), interieur)
+    for zz, k in ((z0 + t + e / 2 + .005, 'S'), (z1 - t - e / 2 - .005, 'N')):
+        for a, b in _morceaux(x0 + t, x1 - t, tr[k]):
+            W.box(((a + b) / 2, h / 2, zz), (b - a, h, e), interieur)
+        for a, b, hp in tr[k]:
+            W.box(((a + b) / 2, (hp + h) / 2, zz), (b - a, h - hp, e), interieur)
     pc = dark(col, .7)
     e2 = .09
-    W.box(((x0 + x1) / 2, .45, z0 - e2 / 2), (x1 - x0 + 2 * e2, .9, e2), pc)
-    W.box(((x0 + x1) / 2, .45, z1 + e2 / 2), (x1 - x0 + 2 * e2, .9, e2), pc)
+    for zz, k in ((z0 - e2 / 2, 'S'), (z1 + e2 / 2, 'N')):
+        for a, b in _morceaux(x0 - e2, x1 + e2, tr[k]):
+            W.box(((a + b) / 2, .45, zz), (b - a, .9, e2), pc)
     xo = x1 + e2 / 2 if cote_porte == 'W' else x0 - e2 / 2
-    W.box((xo, .45, (z0 + z1) / 2), (e2, .9, z1 - z0), pc)
+    for a, b in _morceaux(z0, z1, tr[cote_o]):
+        W.box((xo, .45, (a + b) / 2), (e2, .9, b - a), pc)
     xf = x0 - e2 / 2 if cote_porte == 'W' else x1 + e2 / 2
     W.box((xf, .45, (z0 + d0) / 2), (e2, .9, d0 - z0), pc)
     W.box((xf, .45, (d1 + z1) / 2), (e2, .9, z1 - d1), pc)
@@ -1214,7 +1505,8 @@ def construire():
 
     # ===================== LA BOITE : LE VELOURS =====================
     club_col = '#8e2f4d'
-    roof, door, fa = creux(-32, -12, 8, 36, 8.0, club_col, 'E', 25.5, 28.5, 'club', '#3b2046')
+    roof, door, fa = creux(-32, -12, 8, 36, 8.0, club_col, 'E', 25.5, 28.5, 'club', '#3b2046',
+                           ouvertures=[('W', 28.8, 30.2, 2.5), ('W', 33.0, 34.2, 2.5), ('N', -31.4, -30.2, 2.5)])
     DATA['club_roof'] = roof
     DATA['club_door'] = door
     DATA['CLUB'] = (-32, -12, 8, 36)
@@ -1254,47 +1546,10 @@ def construire():
         W.capsule((-9.0, .72, mid), (-9.0, .95, b), .04, '#a8183a', seg=6, rings=3)
     solid(-9.12, -8.88, 3, 24.5, 1.0)
     CIRCLES.append((-9.0, 3, .15, 1.0))
-    # interieur : bar
-    bloc(-30, -20, 0, 1.1, 10.0, 11.0, '#5a3a2e', r=.12)
-    W.rbox((-25, 1.15, 10.5), (10.3, .1, 1.25), .04, '#24222e')
-    G.box((-25, .95, 11.02), (10.0, .05, .03), '#5fe9ff')
-    W.rbox((-25, 2.2, 8.75), (10, .08, .5), .02, '#3a2a30')
-    W.rbox((-25, 1.6, 8.75), (10, .08, .5), .02, '#3a2a30')
-    for xx in np.arange(-29.6, -20.4, .38):
-        for sy in (1.64, 2.24):
-            if rnd.random() < .8:
-                c = rnd.choice(['#ffcc66', '#66ffcc', '#ff6699', '#99ccff', '#c9ff7a'])
-                h = rnd.uniform(.25, .42)
-                G.cyl((xx, sy, 8.75), .05, h, c, seg=6)
-                G.cyl((xx, sy + h, 8.75), .02, .1, c, seg=4)
-    for xx in (-28, -25, -22):
-        W.cyl((xx, 0, 12.0), .2, .05, PAL['metal'], seg=10)
-        W.cyl((xx, 0, 12.0), .05, .75, PAL['metal'], seg=6)
-        W.cyl((xx, .75, 12.0), .24, .1, '#c23a6a', seg=12)
-        CIRCLES.append((xx, 12.0, .25, .8))
-    # cabine du DJ
-    bloc(-30.6, -29.0, 0, 1.2, 18.5, 25.5, '#1c1c28', r=.1)
-    G.box((-28.98, .35, 22), (.03, .1, 7.0), '#ff2fd0')
-    G.box((-28.98, .65, 22), (.03, .05, 7.0), '#5fe9ff')
-    for zd in (20.6, 23.4):
-        W.cyl((-29.8, 1.2, zd), .32, .06, '#2b2b36', seg=16)
-        G.disc((-29.8, 1.27, zd), .1, '#ff5fb7', 10)
-    W.rbox((-29.8, 1.25, 22), (.5, .1, .9), .03, '#333344')
-    for zz in (16.9, 27.1):
-        bloc(-31.6, -30.2, 0, 2.8, zz - .7, zz + .7, '#15151d', r=.12)
-        for yy in (.8, 2.0):
-            W.disc((-30.18, yy, zz), .42, '#2c2c3a', 16, M=F.rot_z(90))
-            W.disc((-30.17, yy, zz), .2, '#4a4a5a', 12, M=F.rot_z(90))
-    # banquettes de velours
-    for (x0, x1, z0, z1) in ((-31.5, -30.4, 29.5, 35.5), (-31.5, -30.4, 9.0, 14.5)):
-        bloc(x0, x1, 0, .5, z0, z1, '#7a2c63', r=.15)
-        W.rbox((x0 + .15, .8, (z0 + z1) / 2), (.3, .7, z1 - z0), .14, '#8f3a75')
-    for (x0, x1, z0, z1) in ((-28, -21, 35.0, 35.5),):
-        bloc(x0, x1, 0, .5, z0 - .6, z1, '#7a2c63', r=.15)
-    # boule a facettes + spots (dynamiques, crees par le jeu)
+    # interieur (V14, plan d'Enzo) : voir club_interieur()
     DATA['club_lights'] = [RD.add_light((x, 6.5, z), (1, 0, 1), 10, 1.2)
-                           for x, z in ((-26, 14), (-26, 30), (-18, 14), (-18, 30))]
-    habillage_club()
+                           for x, z in ((-26, 19), (-26, 31), (-18, 19), (-18, 31))]
+    club_interieur()
 
     # ===================== IMMEUBLE A L'OUEST DE LA RUE =====================
     trim = immeuble(-26, -12, -35, -1, 13, '#9a8fb8', 'E', 4.6, volet='#5f7fae', balcon_p=.4, lit_p=.55)
@@ -1445,6 +1700,36 @@ def construire():
         for zc in (17.85, 26.15):
             W.rbox(((x0 + x1) / 2, .8, zc), (x1 - x0 + .2, 1.6, .25), .06, '#d9433b')
             G.box(((x0 + x1) / 2, 1.3, zc + (-.13 if zc < 20 else .13)), (.8, .35, .01), '#fff27a')
+    # --- le rayon NOURRITURE (au fond, côté frigo des softs) : bien reconnaissable (vert, gros panneau)
+    x0, x1, z0, z1 = 23.2, 24.4, 29.7, 34.3
+    zc, zl = (z0 + z1) / 2, z1 - z0
+    bloc(x0, x1, 0, 1.75, z0, z1, '#6fa86a', r=.08)
+    W.rbox(((x0 + x1) / 2, 1.82, zc), (x1 - x0 + .1, .1, zl + .1), .04, '#3f8a3a')
+    for xs, side in ((x0 - .05, -1), (x1 + .05, 1)):
+        lv = (.1, .62, 1.14)
+        for lvl in lv:
+            W.box((xs + side * .14, lvl - .02, zc), (.32, .04, zl - .1), '#5a8a56')
+            G.box((xs + side * .3, lvl + .015, zc), (.012, .05, zl - .12), '#fff27a')        # bandeau prix
+        remplir_rayon(BO.par_cat(['nourriture']), lv, z0 + .12, z1 - .12,
+                      lambda u, y, xs=xs, side=side: (xs + side * .22, y, u),
+                      lambda u, y, xs=xs, side=side: (xs + side * .07, y, u),
+                      rot_y(90 * side), (side * .085, 0), seed=int(xs * 17) + 5, axe='z')
+        enseigne('Nourriture', (xs + side * .02, 1.97, zc), -90 * side, 14, '#ffffff')
+    for zz in (z0 - .15, z1 + .15):
+        W.rbox(((x0 + x1) / 2, .8, zz), (x1 - x0 + .2, 1.6, .25), .06, '#3f8a3a')
+        G.box(((x0 + x1) / 2, 1.3, zz + (-.13 if zz < zc else .13)), (.8, .35, .01), '#fff27a')
+    # panneau suspendu NOURRITURE (on le voit de toute la boutique)
+    W.cyl(((x0 + x1) / 2 - .5, 3.0, zc), .012, 1.9, PAL['metal'], seg=6)
+    W.cyl(((x0 + x1) / 2 + .5, 3.0, zc), .012, 1.9, PAL['metal'], seg=6)
+    W.rbox(((x0 + x1) / 2, 2.75, zc), (1.5, .42, .06), .05, '#3f8a3a')
+    G.box(((x0 + x1) / 2, 2.75, zc + .035), (1.36, .3, .01), '#5fd46a')
+    G.box(((x0 + x1) / 2, 2.75, zc - .035), (1.36, .3, .01), '#5fd46a')
+    enseigne('NOURRITURE', ((x0 + x1) / 2, 2.75, zc - .05), 0, 22, '#ffffff')
+    try:
+        RD.add_light(((x0 + x1) / 2, 4.4, zc), (.95, 1.0, .9), 7, .4)      # le rayon est bien éclairé
+    except Exception:
+        pass
+    DATA['rayon_nourriture'] = dict(centre=((x0 + x1) / 2, 1.0, zc), boite=(x0 - .4, x1 + .4, z0, z1))
     # palette de la pyramide promo (les canettes sont creees par le jeu)
     bloc(16.3, 17.7, 0, .14, 20.3, 21.7, '#b08a5a', r=.02)
     G.box((17.0, 1.55, 21.0), (.9, .4, .03), '#ff5f3a')
@@ -1460,16 +1745,19 @@ def construire():
         dict(nom='Rayon apéritifs', cats=['aperos'], zone=(22.6, 23.7, 18.0, 26.0), pt=(22.6, 1.0, 22.0)),
         dict(nom='Rayon snacks', cats=['snacks'], zone=(23.8, 24.9, 18.0, 26.0), pt=(24.9, 1.0, 22.0)),
         dict(nom='Rayon prémix', cats=['premix'], zone=(26.1, 27.3, 18.0, 26.0), pt=(26.1, 1.0, 22.0)),
+        dict(nom='Rayon nourriture', cats=['nourriture'], zone=(21.9, 23.2, 29.7, 34.3), pt=(23.2, 1.0, 32.0)),
+        dict(nom='Rayon nourriture', cats=['nourriture'], zone=(24.4, 25.7, 29.7, 34.3), pt=(24.4, 1.0, 32.0)),
         dict(nom='Étagère des spiritueux', cats=['spiritueux'], zone=(14.6, 19.8, 33.2, 35.05), pt=(17.2, 1.3, 35.0),
              derriere=True),
     ]
     DATA['comptoir'] = (15.0, 19.0, 27.4, 28.7)
     DATA['zone_gerant'] = (14.4, 20.0, 29.6, 35.6)
-    DATA['vue_bloque'] = [(21.4, 22.6, 18.0, 26.0), (24.9, 26.1, 18.0, 26.0), (16.3, 17.7, 20.3, 21.7)]
+    DATA['vue_bloque'] = [(21.4, 22.6, 18.0, 26.0), (24.9, 26.1, 18.0, 26.0), (16.3, 17.7, 20.3, 21.7),
+                          (23.2, 24.4, 29.7, 34.3)]
     DATA['tv'] = (14.5, 32.0)
 
     # ===================== IMMEUBLES DU TOUR =====================
-    immeuble(-80, -32, 20, 38, 11, '#7d6f9e', 'E', 3.8, lit_p=.45)
+    immeuble(-80, -42.2, 20, 38, 11, '#7d6f9e', 'N', 3.8, lit_p=.45)     # raccourci (V14) : l'aile ouest de la boîte
     immeuble(-60, -26, -46, -35, 14, '#6f86a8', 'N', 3.8, volet='#c47b5a')
     immeuble(-26, 0, -48, -35, 15, '#b86b77', 'N', 4.6, volet='#efe3c8', balcon_p=.5)
     immeuble(0, 22, -48, -35, 12, '#6f9a8a', 'N', 4.6, balcon_p=.3)

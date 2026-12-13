@@ -30,6 +30,11 @@ ACTIONS = [
     ('tomber', 'Se laisser tomber (maintenir)'),
     ('afficher_hud', 'Tout afficher (maintenir)'),
     ('competences', 'Arbre de compétences'),
+    ('telephone', 'Sortir / ranger le téléphone'),
+    ('rouler', 'Rouler (assis sur un banc, avec le matos)'),
+    ('delire', 'Délire (sous substances : des idées à la con selon l\'endroit)'),
+    ('mains_vides', 'Ranger ce que tu tiens (mains vides)'),
+    ('papiers', 'Regarder tes papiers (carte d\'identité)'),
     ('vue', 'Vue 1re / 3e personne'),
 ]
 
@@ -82,6 +87,11 @@ DEFAUT = {
         'tomber': ['c', ''],
         'afficher_hud': ['tab', ''],
         'competences': ['k', ''],
+        'telephone': ['t', ''],
+        'rouler': ['j', ''],
+        'delire': ['n', ''],
+        'mains_vides': ['h', ''],
+        'papiers': ['i', ''],
         'vue': ['v', 'f5'],
     },
 }

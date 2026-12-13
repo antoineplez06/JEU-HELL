@@ -51,7 +51,7 @@ def look(rng, **kw):
 #  os 13 / 14 : coins de la bouche gauche / droit (sourire, moue)
 #  os 15 : bouche ouverte (parler, rire, crier, surprise)
 # ---------------------------------------------------------------------------
-NB_OS = 16
+NB_OS = 18
 _PIV = {}       # pivots (dans les coordonnees de la tete deja mise a l'echelle)
 
 
@@ -85,6 +85,19 @@ def visage_parts(L, r=.27):
     mb.rbox((0, -.103, .24), (.042, .008, .008), .003, '#f4f0e8')
     mb.ell((0, -.13, .236), (.02, .008, .008), '#c25a62', seg=8, rings=4)
     parts.append(mb)
+    # V14 : les yeux (iris, anneau, pupille, deux reflets) bougent avec le regard (os 16 et 17)
+    iris = L.get('yeux', IRIS[int(_graine(L) * 97) % len(IRIS)])
+    for s in (-1, 1):
+        mb = MB()
+        if 'lunettes_soleil' not in L['acc']:
+            ex = s * .085 - s * .002
+            mb.ell((ex, .018, .247), (.021, .023, .008), iris, seg=14, rings=7)                       # iris
+            mb.torus((ex, .018, .2515), .0205, .0022, dark(iris, .55), M=F.rot_x(90), seg=16, sides=4)  # anneau
+            mb.ell((ex, .018, .2508), (.0145, .016, .0045), mix(iris, '#ffffff', .22), seg=12, rings=5)
+            mb.ell((ex, .018, .252), (.0095, .0105, .005), '#0e0c10', seg=10, rings=5)              # pupille
+            mb.ell((ex - s * .006 + .002, .027, .2556), .0042, '#ffffff', seg=6, rings=3)          # reflets
+            mb.ell((ex + s * .007, .01, .2552), .0021, '#ffffff', seg=5, rings=3)
+        parts.append(mb)
     for mb in parts:
         for v in mb.V:
             v *= k
@@ -107,13 +120,16 @@ def _T(t):
     return M
 
 
+NB_EXPR = 7        # 5 pour l'humeur + regard (gauche/droite, haut/bas)
+
+
 def expr_locales(E):
     """E : (n, 5) = sourcils (-1 colere .. +1 triste), levee des sourcils, sourire (-1 .. 1),
     paupieres (-.4 ecarquille .. 1 ferme), bouche ouverte (0 .. 1).  ->  (n, 6, 4, 4) matrices locales."""
     pv = _pivots()
     k = ECH_TETE
     n = len(E)
-    out = np.tile(np.eye(4), (n, 6, 1, 1))
+    out = np.tile(np.eye(4), (n, 8, 1, 1))
     ang, lev, sm, pau, ouv = E[:, 0], E[:, 1], E[:, 2], E[:, 3], E[:, 4]
     for j, (cle, s) in enumerate((('sg', -1), ('sd', 1))):
         th = np.radians(-s * ang * 27.0)
@@ -137,6 +153,13 @@ def expr_locales(E):
     S[:, 0, 0] = 1 + .15 * np.clip(ouv, 0, 1) - .1 * np.clip(-sm, 0, 1)
     p = pv['b'] + np.array([0, -.008 * k, 0])
     out[:, 5] = _T(-p) @ S @ _T(p)
+    if E.shape[1] >= 7:                                  # V14 : le regard (les iris glissent sur le blanc de l'oeil)
+        gx, gy = np.clip(E[:, 5], -1, 1) * .0165, np.clip(E[:, 6], -1, 1) * .0095
+        dz = -(.02 - .02 * np.sqrt(np.clip(1 - (gx / .044) ** 2 - (gy / .031) ** 2, 0, 1)))
+        for j in (6, 7):
+            out[:, j, 3, 0] = gx * k
+            out[:, j, 3, 1] = gy * k
+            out[:, j, 3, 2] = dz * k
     return out
 
 
@@ -145,7 +168,7 @@ _MLOC_NEUTRE = [None]
 
 def mloc_neutre():
     if _MLOC_NEUTRE[0] is None:
-        _MLOC_NEUTRE[0] = expr_locales(np.zeros((1, 5)))[0]
+        _MLOC_NEUTRE[0] = expr_locales(np.zeros((1, NB_EXPR)))[0]
     return _MLOC_NEUTRE[0]
 
 
@@ -178,7 +201,9 @@ def _remodeler_torse(mb):
 
 
 def torse_mesh(L):
+    import details
     mb = _torse_brut(L)
+    details.banane_base(L, mb)               # V14 : sac banane, posé sur le torse avant le remodelage
     _remodeler_torse(mb)
     P = L['peau']
     # cou + creux de la nuque, posés après le remodelage (dimensions réelles)
@@ -339,15 +364,14 @@ def tete_mesh(L, r=.27):
     for s in (-1, 1):
         mb.ell((s * r * .91, -.005, -.01), (.032, .062, .045), P, seg=10, rings=6)  # oreilles
         mb.ell((s * r * .935, -.005, .0), (.012, .036, .026), dark(P, .82), seg=6, rings=4)
-    iris = L.get('yeux', IRIS[int(g * 97) % len(IRIS)])
     if 'lunettes_soleil' not in L['acc']:
         for s in (-1, 1):
             ex = s * .085
-            mb.ell((ex, .02, .232), (.044, .031, .02), '#f6f3ec', seg=12, rings=7)         # blanc de l'oeil
-            mb.ell((ex - s * .002, .018, .247), (.021, .023, .008), iris, seg=10, rings=6)  # iris
-            mb.ell((ex - s * .002, .018, .252), (.0095, .0105, .005), '#0e0c10', seg=8, rings=4)
-            mb.ell((ex - s * .008, .027, .2555), .0042, '#ffffff', seg=5, rings=3)          # reflet
+            mb.ell((ex, .02, .232), (.044, .031, .02), '#f6f3ec', seg=14, rings=8)         # blanc de l'oeil
+            mb.ell((s * .043, .016, .241), (.007, .008, .006), '#e8a0a0', seg=6, rings=4)  # caroncule (coin de l'oeil)
             mb.rbox((ex, -.011, .244), (.05, .005, .01), .0025, dark(P, .82))              # paupiere du bas
+            mb.capsule((s * .05, -.017, .247), (s * .118, -.012, .238), .0028, dark(P, .9), seg=4, rings=2)  # cernes
+        # (iris, pupille et reflets : visage_parts(), ils bougent avec le regard)
     for s in (-1, 1):
         mb.ell((s * .128, -.062, .205), (.04, .02, .02), mix(P, '#ff8a96', .22), seg=8, rings=4)   # joues
     if L.get('nez', True):
@@ -359,6 +383,8 @@ def tete_mesh(L, r=.27):
             mb.ell((s * .017, -.034, .262), (.012, .011, .011), cn, seg=8, rings=4)          # ailes du nez
             mb.ell((s * .011, -.047, .266), (.0055, .004, .004), dark(P, .45), seg=6, rings=3)
     mb.ell((0, -.123, .236), (.03, .0095, .009), mix(P, '#b85a5a', .3), seg=10, rings=5)   # levre du bas
+    for s in (-1, 1):                                                                       # levre du haut (arc)
+        mb.ell((s * .013, -.099, .245), (.019, .0062, .0072), mix(P, '#b85a5a', .22), seg=8, rings=4)
     mb.rbox((0, -.075, .25), (.012, .02, .006), .003, dark(P, .9))                         # philtrum
     c = L['coiffure']
     n_cheveux = len(mb.V)
@@ -490,7 +516,8 @@ def _galbe(mb, y0, y1, r0, r1, col, seg=12):
     mb.ell((0, y1, 0), r1, col, seg=seg, rings=6)
 
 
-def membre_mesh(L, kind):
+def membre_mesh(L, kind, main=None):
+    """main = 'g' / 'd' : avant-bras de la version de près, avec la vraie main détaillée (details.py)."""
     mb = MB()
     P = L['peau']
     manche = L['haut'] if L['tenue'] != 'gilet' else L['second']
@@ -505,6 +532,15 @@ def membre_mesh(L, kind):
         if longues:
             _galbe(mb, 0, L_BRAS, .056 * ep, .046 * ep, manche)
             mb.ell((0, .01, 0), (.064 * ep, .062, .062 * ep), manche, seg=10, rings=6)       # epaule
+            if L.get('ecusson'):                       # écusson de manche : patch noir, badge rond orange et blanc
+                y = L_BRAS * .3
+                rx = (.056 - .01 * .3) * ep + .003
+                for s_ in (-1, 1):
+                    M = F.rot_z(-s_ * 90)
+                    mb.rbox((s_ * rx, y, 0), (.004, .062, .05), .004, '#1b1b22')
+                    mb.disc((s_ * (rx + .0025), y + .004, 0), .017, '#ff7a1a', 12, M=M)
+                    mb.disc((s_ * (rx + .0032), y + .004, 0), .011, '#f4f2f8', 10, M=M)
+                    mb.rbox((s_ * (rx + .0028), y - .022, 0), (.002, .006, .036), .001, '#ff7a1a')
         else:
             _galbe(mb, 0, L_BRAS * .45, .06 * ep, .055 * ep, manche)
             mb.ell((0, .01, 0), (.066 * ep, .064, .064 * ep), manche, seg=10, rings=6)
@@ -516,6 +552,10 @@ def membre_mesh(L, kind):
             mb.torus((0, L_AVB * .92, 0), .037, .011, dark(manche, .85), seg=10, sides=4)
         else:
             _galbe(mb, 0, L_AVB, .04, .03, P)
+        if main is not None:
+            import details
+            mb.merge(details.main(L, L_AVB, main == 'd'))
+    if kind == 'avb' and main is None:
         mb.ell((0, L_AVB + .004, 0), (.032, .026, .036), P, seg=8, rings=5)           # poignet
         mb.ell((0, L_AVB + .045, 0), (.03, .05, .048), P, seg=12, rings=7)            # paume
         mb.ell((0, L_AVB + .093, .003), (.027, .036, .044), P, seg=10, rings=6)       # doigts serres
@@ -608,6 +648,50 @@ def _mat(np_, r, u, f, p, s):
                           p[0], p[1], p[2], 1))
 
 
+DEBUG_CLOPE = {}
+
+
+def clope_bouche(node, main, tet, rh, uh, s, cote, axe='z', fil=.034):
+    """la clope (ou le joint) qui arrive à la bouche : le filtre se pose sur les lèvres, la clope ressort vers
+    l'avant et vers le côté de la main. Plus la main est près de la bouche, plus on « colle » à cette pose.
+    axe : l'axe du modèle qui va du filtre vers le bout ; fil : distance origine du modèle → filtre."""
+    fh = _cross(rh, uh)
+    M = (tet[0] + uh[0] * -.063 * s + fh[0] * .162 * s, tet[1] + uh[1] * -.063 * s + fh[1] * .162 * s,
+         tet[2] + uh[2] * -.063 * s + fh[2] * .162 * s)
+    dx, dy, dz = main[0] - M[0], main[1] - M[1], main[2] - M[2]
+    dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+    k = (.25 * s - dist) / (.08 * s)
+    DEBUG_CLOPE[axe] = (round(dist, 3), round(s, 2), round(k, 2))
+    if k <= 0:
+        return
+    k = min(1.0, k)
+    k = k * k * (3 - 2 * k)
+    d = _n((fh[0] * .8 + rh[0] * .42 * cote - uh[0] * .3, fh[1] * .8 + rh[1] * .42 * cote - uh[1] * .3,
+            fh[2] * .8 + rh[2] * .42 * cote - uh[2] * .3))
+    b = _ortho(uh, d)
+    if axe == 'y':
+        y_, z_ = d, b
+    else:
+        z_, y_ = d, b
+    x_ = _cross(y_, z_)
+    O = (M[0] + d[0] * fil, M[1] + d[1] * fil, M[2] + d[2] * fil)
+    if k < .999:
+        m = node.get_mat()
+        cx, cy, cz, cp = m.get_row3(0), m.get_row3(1), m.get_row3(2), m.get_row3(3)
+        lx = lambda a, b_: (a[0] + (b_[0] - a[0]) * k, a[1] + (b_[1] - a[1]) * k, a[2] + (b_[2] - a[2]) * k)
+        prim = lx((cy[0], cy[1], cy[2]), y_) if axe == 'y' else lx((cz[0], cz[1], cz[2]), z_)
+        sec = lx((cz[0], cz[1], cz[2]), z_) if axe == 'y' else lx((cy[0], cy[1], cy[2]), y_)
+        prim = _n(prim)
+        sec = _ortho(sec, prim)
+        if axe == 'y':
+            y_, z_ = prim, sec
+        else:
+            z_, y_ = prim, sec
+        x_ = _cross(y_, z_)
+        O = lx((cp[0], cp[1], cp[2]), O)
+    _mat(node, x_, y_, z_, O, 1.0)
+
+
 def _poser_objet(node, coude, main, r, dy, s, avance=.045):
     d = (main[0] - coude[0], main[1] - coude[1], main[2] - coude[2])
     ul = _n(d)
@@ -629,12 +713,17 @@ LIMBS = ((Ph.EPG, Ph.COUDEG, 'bras'), (Ph.EPD, Ph.COUDED, 'bras'),
 
 class Rig:
     def __init__(self, root, L, taille, ombres_root):
+        import details
         self.s = taille
-        self.torse = torse_mesh(L).node('torse')
+        mt = torse_mesh(L)
+        mt.merge(details.torse(L))
+        self.torse = mt.node('torse')
         self.torse.reparent_to(root)
-        self.tete = tete_mesh(L).node('tete')
+        mh = tete_mesh(L)
+        mh.merge(details.tete(L))
+        self.tete = mh.node('tete')
         self.tete.reparent_to(root)
-        self.expr = np.zeros(5)
+        self.expr = np.zeros(NB_EXPR)
         self.mloc = mloc_neutre()
         self.visage = []
         for i, mb in enumerate(visage_parts(L)):
@@ -645,13 +734,18 @@ class Rig:
         self._expr_vu = None
         tpl = {}
         self.limbs = []
-        for a, b, kind in LIMBS:
-            if kind not in tpl:
-                tpl[kind] = membre_mesh(L, kind).node(kind)
-                tpl[kind].reparent_to(root)
-                node = tpl[kind]
+        for i, (a, b, kind) in enumerate(LIMBS):
+            cle = kind if kind != 'avb' else ('avb_g' if i == 2 else 'avb_d')      # V14 : vraies mains, de près
+            if cle not in tpl:
+                mbm = membre_mesh(L, kind, main=None if kind != 'avb' else cle[-1])
+                mbm.merge(details.membre(L, kind, L_BRAS, L_AVB, L_CUISSE, L_TIBIA))
+                if kind == 'avb':
+                    mbm.merge(details.avant_bras_acc(L, L_AVB, cle == 'avb_d'))
+                tpl[cle] = mbm.node(cle)
+                tpl[cle].reparent_to(root)
+                node = tpl[cle]
             else:
-                node = tpl[kind].copy_to(root)
+                node = tpl[cle].copy_to(root)
             self.limbs.append((node, a, b))
         self.ombre = ombre(ombres_root)
         self.ombre.set_scale(taille)
@@ -733,8 +827,12 @@ class Rig:
             pp = (md[0] + ul[0] * .03 * s - up[0] * k, md[1] + ul[1] * .03 * s - up[1] * k,
                   md[2] + ul[2] * .03 * s - up[2] * k)
             _mat(self.prop, rl, up, fw, pp, 1.0)
+            if getattr(self, 'prop_clope', False):
+                clope_bouche(self.prop, md, tet, rh, uh, s, 1.0, 'y', .006)
         if self.prop_g is not None:
             _poser_objet(self.prop_g, P[Ph.COUDEG], mg, r, self.prop_g_dy, s)
+            if getattr(self, 'prop_g_clope', False):
+                clope_bouche(self.prop_g, mg, tet, rh, uh, s, -1.0, 'z', .034)
         h = max(0.0, pel[1] - .9 * s)
         k = s / (1 + h * .6)
         self.ombre.set_pos(pel[0], .035, pel[2])
@@ -842,17 +940,24 @@ class OmbresBatch:
 
 
 OMBRES = None      # cree par le jeu (nuit_en_ville) si le shader est disponible
+LOD_DIST = 12.0    # V14 : en dessous, les persos passent en version détaillée (details.py)
+CAM_POS = [0.0, 0.0, 0.0]
 
 
 class SkinRig(Rig):
     """meme comportement que Rig, mais 1 seul dessin par perso (et l'ombre dans le lot commun)."""
 
     def __init__(self, root, L, taille, ombres_root, shader):
+        import details
         self.s = taille
-        parts = [(torse_mesh(L), 0), (tete_mesh(L), 1)]
+        if not L.get('_acc14'):                       # V14 : petits accessoires tirés au sort (diversité)
+            details.accessoires(L)
+            L['_acc14'] = True
+        tm = torse_mesh(L)
+        parts = [(tm, 0), (tete_mesh(L), 1)]
         for i, mb in enumerate(visage_parts(L)):
             parts.append((mb, 10 + i))
-        self.expr = np.zeros(5)
+        self.expr = np.zeros(NB_EXPR)
         self.mloc = mloc_neutre()
         tpl = {}
         for i, (a, b, kind) in enumerate(LIMBS):
@@ -860,17 +965,39 @@ class SkinRig(Rig):
                 tpl[kind] = membre_mesh(L, kind)
             parts.append((tpl[kind], 2 + i))
         self.limbs = [(None, a, b) for a, b, kind in LIMBS]
-        self.np = node_skin(parts)
+        # V14 : deux niveaux de détail. De loin le modèle simple, de près (LOD_DIST) les vraies mains, les
+        # coutures, les lacets... (details.py). Les deux partagent les mêmes os : on montre l'un ou l'autre.
+        haut = [pp for pp in parts if not (2 + 2 <= pp[1] <= 2 + 3)]
+        haut += [(details.torse(L), 0), (details.tete(L), 1),
+                 (details.avant_bras_acc(L, L_AVB, False), 2 + 2), (details.avant_bras_acc(L, L_AVB, True), 2 + 3),
+                 (details.tatouage(L, L_BRAS, True), 2 + 1)]
+        dl = {}
+        for i, (a, b, kind) in enumerate(LIMBS):
+            if kind == 'avb':
+                haut.append((membre_mesh(L, 'avb', main='g' if i == 2 else 'd'), 2 + i))
+            if kind not in dl:
+                dl[kind] = details.membre(L, kind, L_BRAS, L_AVB, L_CUISSE, L_TIBIA)
+            if dl[kind].V:
+                haut.append((dl[kind], 2 + i))
+        self.np = NodePath('perso')
         self.np.reparent_to(root)
+        self.np_bas = node_skin(parts)
+        self.np_bas.reparent_to(self.np)
+        self.np_haut = node_skin(haut, 'perso_hd')
+        self.np_haut.reparent_to(self.np)
+        self.np_haut.hide()
+        self.hd = False
+        self._gn_h = self.np_haut.node()
+        self._gn_h.set_final(True)
         self.np.set_shader(_panda_shader(shader))
         self.B = PTA_LMatrix4f.empty_array(NB_OS)
         for i in range(NB_OS):
             self.B[i] = LMatrix4f.ident_mat()
         self.np.set_shader_input('bones', self.B)
         self.Bv = np.asarray(memoryview(self.B))          # (16, 4, 4) : ecrit directement par maj_lot
-        self.Bv[10:16] = self.mloc
+        self.Bv[10:18] = self.mloc
         self._bpos = None
-        self._gn = self.np.node()
+        self._gn = self.np_bas.node()
         self._gn.set_final(True)
         self.torse = NodePath('torse')       # compatibilite (seul le joueur s'en sert)
         self.tete = NodePath('tete')
@@ -892,7 +1019,7 @@ class SkinRig(Rig):
     def poser_visage(self, mloc):
         """expression du visage : matrices locales (relatives a la tete, composees dans le shader)."""
         self.mloc = mloc
-        self.Bv[10:16] = mloc
+        self.Bv[10:18] = mloc
 
     def cacher(self, v):
         self.visible = not v
@@ -928,6 +1055,7 @@ class SkinRig(Rig):
             rl = _ortho(r, ul)
             B[2 + i] = _m(rl, ul, _cross(rl, ul), A, s)
         self._gn.set_bounds(BoundingSphere(Point3(pel[0], pel[1], pel[2]), 1.3 * s))
+        self._gn_h.set_bounds(BoundingSphere(Point3(pel[0], pel[1], pel[2]), 1.3 * s))
         mg, md = P[Ph.MAING], P[Ph.MAIND]
         self.mains = ((mg[0] + md[0]) / 2, (mg[1] + md[1]) / 2, (mg[2] + md[2]) / 2)
         self.main_d = md
@@ -945,6 +1073,8 @@ class SkinRig(Rig):
             _mat(self.prop, rl, up, fw, pp, 1.0)
         if self.prop_g is not None:
             _poser_objet(self.prop_g, P[Ph.COUDEG], mg, r, self.prop_g_dy, s)
+            if getattr(self, 'prop_g_clope', False):
+                clope_bouche(self.prop_g, mg, tet, rh, uh, s, -1.0, 'z', .034)
         h = max(0.0, pel[1] - .9 * s)
         k = s / (1 + h * .6)
         if self.o_i is not None:
@@ -1023,6 +1153,8 @@ def maj_lot(rigs, offsets, X):
     # en listes python : bien plus rapide que d'indexer numpy element par element
     rL, uL, fL, mdL = r.tolist(), u.tolist(), f.tolist(), md.tolist()
     maL, pelL, kkL = ((mg + md) * .5).tolist(), pel.tolist(), kk.tolist()
+    cx, cy, cz = CAM_POS
+    lod_in, lod_out = (LOD_DIST - .8) ** 2, (LOD_DIST + .8) ** 2
     for k, rg in enumerate(rigs):
         rg.Bv[:10] = M[k]
         rg.right, rg.up, rg.fwd = rL[k], uL[k], fL[k]
@@ -1033,7 +1165,21 @@ def maj_lot(rigs, offsets, X):
         bp = rg._bpos
         if bp is None or abs(bp[0] - p[0]) + abs(bp[1] - p[1]) + abs(bp[2] - p[2]) > .25:
             rg._bpos = (p[0], p[1], p[2])
-            rg._gn.set_bounds(BoundingSphere(Point3(p[0], p[1], p[2]), 1.6 * rg.s + .3))
+            bs = BoundingSphere(Point3(p[0], p[1], p[2]), 1.6 * rg.s + .3)
+            rg._gn.set_bounds(bs)
+            rg._gn_h.set_bounds(bs)
+        # niveau de détail : la version détaillée seulement de près (avec un peu d'hystérésis)
+        dx, dy, dz = p[0] - cx, p[1] - cy, p[2] - cz
+        d2 = dx * dx + dy * dy + dz * dz
+        if rg.hd:
+            if d2 > lod_out:
+                rg.hd = False
+                rg.np_haut.hide()
+                rg.np_bas.show()
+        elif d2 < lod_in:
+            rg.hd = True
+            rg.np_bas.hide()
+            rg.np_haut.show()
         if rg.prop is not None:
             Pk = Pp[k]
             Ak = Pk[Ph.COUDED]
@@ -1048,7 +1194,10 @@ def maj_lot(rigs, offsets, X):
             _mat(rg.prop, rlk, upk, fwk, pp, 1.0)
         if rg.prop_g is not None:
             Pk = Pp[k]
-            _poser_objet(rg.prop_g, Pk[Ph.COUDEG].tolist(), Pk[Ph.MAING].tolist(), rg.right, rg.prop_g_dy, rg.s)
+            mgk = Pk[Ph.MAING].tolist()
+            _poser_objet(rg.prop_g, Pk[Ph.COUDEG].tolist(), mgk, rg.right, rg.prop_g_dy, rg.s)
+            if getattr(rg, 'prop_g_clope', False):              # la clope arrive à la bouche
+                clope_bouche(rg.prop_g, mgk, Pk[Ph.TETE].tolist(), rh[k].tolist(), uh[k].tolist(), rg.s, -1.0, 'z', .034)
         if rg.o_i is not None:
             if rg.visible:
                 od[rg.o_i] = (p[0], p[2], kkL[k], 1.0)

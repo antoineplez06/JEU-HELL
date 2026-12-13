@@ -29,6 +29,7 @@ Fichiers :
 import sys
 import os
 import math
+from types import SimpleNamespace
 import random
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -50,7 +51,10 @@ CFG = RG.charger()
 TEST_MODE = '--test' in sys.argv
 # limite d'images : 'ecran' = synchro verticale ; '144' / '240' = plafond ; 'illimite' = le plus possible
 _SYNC = CFG.get('limite_fps') == 'ecran' and not TEST_MODE
-loadPrcFileData('', 'framebuffer-multisample 1\nmultisamples 4\nsync-video %s\n' % ('true' if _SYNC else 'false'))
+# depth-bits 24 : le rendu passe par une texture (shader d'écran) ; sans ça, certains pilotes donnent un tampon de
+# profondeur 16 bits et les façades / trottoirs scintillent (z-fighting) dès quelques mètres
+loadPrcFileData('', 'framebuffer-multisample 1\nmultisamples 4\ndepth-bits 24\nsync-video %s\n' % (
+    'true' if _SYNC else 'false'))
 app = Ursina(size=(256, 144) if '--petit' in sys.argv else None, title='Nuit en ville - Niveau 1', borderless=False,
              development_mode=False,
              fullscreen=bool(CFG['plein_ecran']) and not TEST_MODE)
@@ -173,7 +177,7 @@ DANCE_TILES = []
 for ix in range(5):
     for iz in range(7):
         t = _tile_np.copy_to(dance_root)
-        t.set_pos(-27 + ix * 2.0, .05, 15.5 + iz * 2.0)
+        t.set_pos(-27 + ix * 2.0, .05, 19.0 + iz * 2.0)
         DANCE_TILES.append(t)
 DANCE_COLS = [color.hex(c) for c in ('#ff4fd8', '#4fe6ff', '#ffe04f', '#8a4fff', '#4fff9a', '#ff6f4f')]
 _disco = F.MB()
@@ -182,13 +186,13 @@ for k in range(40):
     a, b = random.uniform(0, 6.28), random.uniform(-1.3, 1.3)
     _disco.box((math.cos(a) * math.cos(b) * .9, math.sin(b) * .9, math.sin(a) * math.cos(b) * .9), (.18, .18, .18),
                random.choice(['#ffffff', '#bcd0ff', '#ffd6f0']))
-disco = Entity(position=(-22, 6.8, 22), shader=RD.MONDE)
+disco = Entity(position=(-22, 6.8, 25), shader=RD.MONDE)
 _disco.node('disco').reparent_to(disco)
-Entity(model='cube', position=(-22, 7.5, 22), scale=(.04, 1.4, .04), color=color.hex('#555566'))
+Entity(model='cube', position=(-22, 7.5, 25), scale=(.04, 1.4, .04), color=color.hex('#555566'))
 _beam = F.MB()
 _beam.cone((0, -6.6, 0), 1.6, 6.6, '#ffffff', seg=16)
 beams = []
-for (x, z) in ((-26, 14), (-26, 30), (-18, 14), (-18, 30)):
+for (x, z) in ((-26, 19), (-26, 31), (-18, 19), (-18, 31)):
     e = Entity(position=(x, 7.6, z), shader=RD.LUMINEUX)
     n = _beam.node('faisceau')
     n.reparent_to(e)
@@ -494,6 +498,7 @@ class Perso:
             G.soiree.ETAT['mode'] = None
             G.soiree.ETAT['gorgee'] = None
             JS['danse'] = False
+            papiers.a_chute(self)                     # bourré ou défoncé : la carte peut glisser de la poche
             v = objets.ETAT['monte']
             if v is not None:
                 objets.ETAT['monte'] = None
@@ -593,6 +598,11 @@ class Perso:
     def pose_courante(self):
         if self.etat == 'releve' and self.rel_t < .45:
             return 'releve'
+        pa = getattr(self, 'pose_act', None)          # V14 : activités des PNJ (activites.py)
+        if pa is not None and self.etat == 'ok':
+            return pa
+        if self is joueur and delires.ETAT['actif'] is not None:
+            return delires.pose_joueur()
         if self is joueur and objets.ETAT['monte'] is not None:
             return objets.etat_pose()
         if self.role == 'rider' and getattr(self, 'velo', None) is not None and not self.retour:
@@ -621,6 +631,8 @@ class Perso:
         return 'debout'
 
     def cibles(self, dt):
+        if self is not joueur and self.etat == 'ok' and -32.0 < self.x < -18.0 and 8.0 < self.z < 17.0:
+            self.y = objets.hauteur_plateforme(self.x, self.z)        # PNJ sur le carré VIP ou l'escalier
         if self.vit > .1:
             self.phase += dt * (2.3 * self.vit + 3.2)
         # hors de l'ecran : on ne recalcule pas la pose, on deplace juste l'ancienne avec le perso
@@ -649,6 +661,16 @@ class Perso:
         gd = self.geste_dur if (geste is not None and geste == self.geste and self.geste_dur > 0) else None
         P = Ph.pose(etat_p, self.t, self.phase, self.vit, self.course, self.porte, geste, self.gt,
                     self.graine, gd)
+        if getattr(self, '_parle_t', 0.0) > 0 and self.etat == 'ok':      # V14 : on hoche la tête en parlant
+            P[Ph.TETE][1] += math.sin(self.t * 6.5 + self.graine) * .008
+            P[Ph.TETE][2] += math.sin(self.t * 3.1 + self.graine) * .01
+            P[Ph.TETE][0] += math.sin(self.t * 1.7 + self.graine) * .008
+        if self is joueur and self.vit < 1.2 and self.etat == 'ok' and delires.ETAT['actif'] is None \
+                and objets.ETAT['monte'] is None and not etat_p.startswith('danse') and not CFG['premiere_personne']:
+            rel = math.radians(cam_state['yaw'] - self.yaw)            # il tourne la tête là où tu regardes
+            rel = (rel + math.pi) % (2 * math.pi) - math.pi
+            if abs(rel) < 2.2:
+                P[Ph.TETE][0] += math.sin(max(-1.1, min(1.1, rel))) * .07
         if self is joueur:
             f = soiree.fx()
             bal = f['balance']
@@ -677,6 +699,8 @@ class Perso:
                     P[Ph.TETE][0] += math.sin(max(-1.2, min(1.2, rel))) * .075 * k
                     P[Ph.TETE][2] -= .015 * k
         L = P * self.taille
+        if self is joueur and delires.ETAT['rot'] is not None:
+            L = delires.transformer(L)
         o = self.corps.o
         v = objets.ETAT['monte'] if self is joueur else (getattr(self, 'velo', None) if self.role == 'rider' else None)
         if v is not None and not v.couche and self.etat == 'ok':
@@ -691,7 +715,14 @@ class Perso:
     # --- comportement des PNJ
     def ia(self, dt):
         r = self.role
-        if r == 'rider' or combat.en_bagarre(self):
+        if r == 'rider' or combat.en_bagarre(self) or self is cannabis.DEM['p']:
+            return
+        if r == 'scene':
+            if getattr(self, 'fige', 0) > 0:
+                self.fige -= dt
+                self.vit = 0.0
+                return
+            activites.ia(self, dt)
             return
         if getattr(self, 'fige', 0) > 0 and r != 'groupe':
             self.fige -= dt
@@ -778,6 +809,16 @@ import voix
 import son
 import expressions
 import roulage
+import papiers
+import telephone
+import cannabis
+import trace_coke
+import cle_coke
+import briquet
+import livraison
+import demarche
+import delires
+import activites
 import vue_fp
 import apparence
 import appart
@@ -846,8 +887,9 @@ old = Perso(look(cheveux='#eeeeee', haut='#8a6a4e', tenue='gilet', second='#efe3
                  chaussures='#5a3a2a'), -10.9, -18, 90, role='assis')
 old.talk_lines = None
 old.nom_pnj = 'Papi Lucien'
+papi = old
 dancers = []
-places = [(-26.5 + ix * 2.6 + rng.uniform(-.4, .4), 16.5 + iz * 3.0 + rng.uniform(-.4, .4))
+places = [(-26.0 + ix * 2.6 + rng.uniform(-.4, .4), 19.5 + iz * 3.3 + rng.uniform(-.4, .4))
           for ix in range(4) for iz in range(4)]
 rng.shuffle(places)
 for k in range(8):
@@ -858,12 +900,22 @@ for k in range(8):
 dj = Perso(look(haut='#1d1d26', tenue='tshirt', second='#ff4fd8', coiffure='casquette_inv', casquette_col='#ff4fd8',
                 acc={'casque'}), -30.9, 22, 90, role='dj')
 barman = Perso(look(haut='#2a2a36', tenue='gilet', second='#f4f2f8', coiffure='gomina', acc={'noeud', 'moustache'},
-                    cheveux='#2a2230'), -25, 9.3, 0, role='barman')
+                    cheveux='#2a2230'), -16.7, 9.7, 0, role='barman')
 barman.talk_lines = None
 barman.nom_pnj = 'Barman'
 dj.talk_lines = ["BOUM BOUM BOUM !", "Tu veux une dédicace ?"]
+vestiairiste = Perso(look(haut='#1a1a22', tenue='gilet', second='#e0b44c', coiffure='chignon', acc={'lunettes'},
+                          cheveux='#3a2a20'), -14.6, 34.4, 180, role='barman')
+vestiairiste.talk_lines = None
+vestiairiste.nom_pnj = 'Josiane (vestiaire)'
 gens.creer_groupes()
 gens.creer_riders()
+livraison.init(G)
+activites.init(G)
+activites.creer(Perso)
+demarche.init(G)
+delires.init(G)
+livraison.creer_livreur(Perso, look)
 boite.creer_arrivants()
 police.creer_flics(G)
 substances.init(G)
@@ -871,13 +923,23 @@ substances.creer_dealer()
 NPCS = [p for p in PERSOS if p is not joueur]
 
 MONDE.finaliser()
+activites.creer_objets()
 for p in PERSOS:
     p.corps.placer((p.x, 0, p.z), p.yaw)
 MONDE.ronds = np.array([(c[0], c[1], c[2], c[3]) for c in CIRCLES], dtype=np.float64)
 
 
 def maj_boites():
-    MONDE.boites = np.array([(s[0], s[1], s[2], s[3], s[5]) for s in SOLIDS if s[4]], dtype=np.float64)
+    bx = [(s[0], s[1], s[2], s[3], s[5]) for s in SOLIDS if s[4]]
+    for d in D.DATA.get('plateformes', []):           # le carré VIP : les corps K.O. tombent dessus, pas à travers
+        x0, x1, z0, z1 = d['rect']
+        if d.get('rampe'):
+            for k in range(4):
+                xa = x0 + (x1 - x0) * k / 4
+                bx.append((xa, xa + (x1 - x0) / 4, z0, z1, d['h'] * (1 - (k + .5) / 4)))
+        else:
+            bx.append((x0, x1, z0, z1, d['h']))
+    MONDE.boites = np.array(bx, dtype=np.float64)
 
 
 maj_boites()
@@ -953,6 +1015,12 @@ class Car(Entity):
             gap = (c.cx - self.cx) * self.dir
             if 0 < gap < best:
                 best, ahead = gap, c
+        lv = livraison.ETAT                     # V14 : le livreur en mob' roule sur la voie : on le suit
+        if self.dir == 1 and lv['v'] is not None and lv['etape'] in ('arrive', 'attend', 'remise', 'repart') \
+                and abs(lv['v'].z - self.lane_z) < 1.3:
+            gap = lv['v'].x - self.cx
+            if 0 < gap < best:
+                best, ahead = gap, SimpleNamespace(cx=lv['v'].x, speed=lv['v'].speed)
         target = self.max_speed
         if ahead and best < 16:
             # on garde une vraie distance : arret complet a ~6,3 m (centre a centre)
@@ -1059,6 +1127,43 @@ def secousse(k):
         game['shake'] = max(game['shake'], k)
 
 
+def _degagement_cam(o, back, d, marge=.32):
+    """recule la caméra vers le perso tant que le plan proche de l'objectif frôle un mur (vue en biais) :
+    sinon on voit à travers les bâtiments."""
+    if d <= .45:
+        return d
+    e = marge + .05
+    ex = (o.x, o.x + back.x * d)
+    ey = (o.y, o.y + back.y * d)
+    ez = (o.z, o.z + back.z * d)
+    bx0, bx1 = min(ex) - e, max(ex) + e
+    by0, by1 = min(ey) - e, max(ey) + e
+    bz0, bz1 = min(ez) - e, max(ez) + e
+    proches = []
+    for b in CAM_BOXES:
+        if b[6] == 'club' and JS['in_club'] or b[6] == 'pak' and JS['in_pak']:
+            continue
+        if b[3] < bx0 or b[0] > bx1 or b[4] < by0 or b[1] > by1 or b[5] < bz0 or b[2] > bz1:
+            continue
+        proches.append(b)
+    if not proches:
+        return d
+    while d > .45:
+        px, py, pz = o.x + back.x * d, o.y + back.y * d, o.z + back.z * d
+        ok = True
+        for b in proches:
+            dx = max(b[0] - px, 0.0, px - b[3])
+            dy = max(b[1] - py, 0.0, py - b[4])
+            dz = max(b[2] - pz, 0.0, pz - b[5])
+            if dx * dx + dy * dy + dz * dz < marge * marge:
+                ok = False
+                break
+        if ok:
+            return d
+        d -= .12
+    return .45
+
+
 def _rayon_cam(o, back, dist):
     hit = dist
     for b in CAM_BOXES:
@@ -1159,6 +1264,14 @@ def maj_camera(dt):
     if roulage.actif():
         roulage.camera_roulage(dt)
         return
+    if trace_coke.actif():
+        trace_coke.camera_trace(dt)
+        return
+    if cle_coke.actif():
+        cle_coke.camera_cle(dt)
+        return
+    if delires.camera(dt):
+        return
     if not game['started']:
         cs['orbit'] += dt * 6
         cam_pivot.position = lerp(cam_pivot.position, Vec3(1.0, 3.0, 2.0), min(1, dt * 2))
@@ -1216,9 +1329,9 @@ def maj_camera(dt):
     if back.y < -1e-4:
         hit = min(hit, (o.y - .35) / -back.y)
     if indoor and back.y > 1e-4:
-        ceil = 8.0 if JS['in_club'] else 5.0
+        ceil = D.plafond_club(joueur.x, joueur.z) if JS['in_club'] else 5.0
         hit = min(hit, max(.5, (ceil - .45 - o.y) / back.y))
-    want = -max(.45, hit - .4)
+    want = -_degagement_cam(o, back, max(.45, hit - .4))
     camera.z = lerp(camera.z, want, min(1, dt * 10)) if want < camera.z else want
     sh = game['shake']
     if sh > 0:
@@ -1279,6 +1392,17 @@ def quitter():
     application.quit()
 
 
+def recommencer():
+    """après la mort : on relance le jeu pour une nouvelle soirée."""
+    import subprocess
+    args = [sys.executable, os.path.join(ICI, 'nuit_en_ville.py')] + [a for a in sys.argv[1:] if not a.startswith('--test')]
+    try:
+        subprocess.Popen(args, cwd=ICI)
+    except Exception as e:
+        print('Impossible de relancer le jeu :', e)
+    application.quit()
+
+
 def au_depart():
     j = joueur
     if JS['sitting']:
@@ -1310,6 +1434,9 @@ def mouse_reprendre():
 UI = Interface(CFG, on_change, jouer, quitter, au_depart, IVM.ETATS)
 UI.set_taches(TASKS, 'Bonus : faire tomber %d personnes (0/%d)' % (BONUS_N, BONUS_N))
 UI.maj_aide()
+papiers.init(G)
+telephone.init(G)
+cannabis.init(G)
 magasin.init(G)
 soiree.init(G)
 police.init(G)
@@ -1325,6 +1452,9 @@ voix.init(G, ICI)
 son.init(G)
 expressions.init(G)
 roulage.init(G)
+trace_coke.init(G)
+cle_coke.init(G)
+briquet.init(G)
 vue_fp.init(G)
 apparence.init(G)
 appart.init(G)
@@ -1425,22 +1555,25 @@ def dist_j(p):
 
 def nearest_interaction():
     j = joueur
-    if roulage.actif():
+    if roulage.actif() or trace_coke.actif() or cle_coke.actif() or delires.actif():
         return None
     if j.etat != 'ok' or JS['arrete'] or soiree.ETAT['vomi_t'] > 0:
         return None
     if JS['sitting']:
-        if roulage.a_de_quoi_rouler():
-            return ('Rouler', roulage.entrer)
         return ('Se lever', stand_up)
     if objets.ETAT['monte'] is not None:
         return ('Descendre', objets.descendre)
     cands = list(magasin.interactions(j)) + objets.interactions(j) + boite.interactions(j)
     cands += club.interactions(j)
+    cands += papiers.interactions(j)
+    cands += livraison.interactions(j)
+    cands += activites.interactions(j)
     if appart.pres_de_la_porte(j):
-        cands.append((.3, 'Rentrer chez toi', lambda: appart.entrer(retour=True)))
-    if roulage.a_de_quoi_rouler() and joueur.etat == 'ok' and not objets.ETAT.get('monte'):
-        cands.append((.95, 'Rouler', roulage.entrer))
+        if papiers.ETAT['cles']:
+            cands.append((.3, 'Rentrer chez toi', lambda: appart.entrer(retour=True)))
+        else:
+            cands.append((.3, 'Rentrer chez toi (tu n\'as plus tes clés)', lambda: papiers.pas_de_cles('rentrer')))
+    cands += gens.interactions_enceintes(j)
     t = magasin.tenu()
     m, dm = gens.megot_proche(j)
     if m is not None:
@@ -1616,6 +1749,7 @@ def pousser():
 
 
 def renverse_joueur():
+    combat.degats(50, None, '* BOUM *', cause='Renversé par une voiture')
     JS['deaths'] += 1
     JS['road_north'] = False
     UI.notif('BOUM ! Regarde avant de traverser...', color.hex('#ff6b6b'), 2.4)
@@ -1636,6 +1770,9 @@ def objectif():
     j = joueur
     if police.P['actif']:
         return ('Fuis la police !', j.x - (police.FLICS[0].x - j.x), j.z - (police.FLICS[0].z - j.z))
+    lv = livraison.objectif()
+    if lv is not None:
+        return lv
     cands = []
     t = magasin.tenu()
     if not DONE['pakpak']:
@@ -1723,7 +1860,11 @@ def inside(rect, x, z, m=0.0):
 
 
 def maj_joueur(dt):
-    if appart.actif() or roulage.actif():
+    if appart.actif() or roulage.actif() or trace_coke.actif() or cle_coke.actif():
+        return
+    if delires.actif():
+        delires.maj_joueur(dt)
+        maj_zones(joueur, dt)
         return
     _maj_joueur(dt)
 
@@ -1813,8 +1954,10 @@ def _maj_joueur(dt):
         JS['run_used'] = True
     if club.porte_bouteille() is not None:
         run = False                       # avec une bouteille de 6 L on ne court pas
-    speed = (9.0 if run else 4.4) * (1 - .45 * f['lent']) * substances.mult_vitesse() * club.mult_vitesse()
-    k = 1 - math.exp(-dt * (11 * (1 - .65 * f['inertie']) if j.y <= 0 else 4))
+    # V14 : la demarche depend de ce qu'on a pris (demarche.py)
+    wx, wz, wl, dm_v, dm_k = demarche.appliquer(j, wx, wz, wl, run, dt, active, f)
+    speed = (9.0 if run else 4.4) * (1 - .45 * f['lent']) * substances.mult_vitesse() * club.mult_vitesse() * dm_v
+    k = 1 - math.exp(-dt * (11 * (1 - .65 * f['inertie']) * dm_k if j.y <= 0 else 4))
     j.vx += (wx * speed - j.vx) * k
     j.vz += (wz * speed - j.vz) * k
     spd = math.hypot(j.vx, j.vz)
@@ -1924,13 +2067,13 @@ def maj_zones(j, dt):
     was_pak = JS['in_pak']
     was_club = JS['in_club']
     JS['in_pak'] = inside(PAK, j.x, j.z)
-    if JS['in_pak'] != was_pak or inside(CLUB, j.x, j.z) != was_club:
+    if JS['in_pak'] != was_pak or D.dans_club(j.x, j.z) != was_club:
         son.jouer('porte', (j.x, 1.0, j.z), .8)
     if JS['in_pak']:
         complete('pakpak')
     if was_pak and not JS['in_pak']:
         magasin.sortie_pak()
-    JS['in_club'] = inside(CLUB, j.x, j.z)
+    JS['in_club'] = D.dans_club(j.x, j.z)             # la salle + l'aile ouest (fumoir, toilettes)
     if JS['in_club']:
         complete('boite')
     if j.z > 54.5:
@@ -2025,18 +2168,19 @@ def _update():
     for p in NPCS:
         if not p.actif:
             continue
-        loin_ = math.hypot(p.x - pos_j[0], p.z - pos_j[1]) > 55 and p.etat == 'ok' and p.role not in ('gerant',
-                                                                                                     'flic')
+        loin_ = math.hypot(p.x - pos_j[0], p.z - pos_j[1]) > (38 if p.role == 'scene' else 55) and p.etat == 'ok' \
+            and p.role not in ('gerant', 'flic')
         if loin_ and not p.retour:
             p.t += dt
             continue
-        # les gens a plus de 22 m reflechissent 2 fois moins souvent (on ne voit pas la difference)
-        if p.role not in ('gerant', 'flic', 'videur') and abs(p.x - pos_j[0]) + abs(p.z - pos_j[1]) > 30 \
-                and not combat.en_bagarre(p):
+        # les gens loin réfléchissent moins souvent (on ne voit pas la différence) : 1 image sur 2 au-delà de
+        # 18 m, 1 sur 3 au-delà de 32 m (V14 : plus de monde dans les rues, même coût)
+        dm_ = abs(p.x - pos_j[0]) + abs(p.z - pos_j[1])
+        if p.role not in ('gerant', 'flic', 'videur') and dm_ > 18 and not combat.en_bagarre(p):
             p._lod_acc = getattr(p, '_lod_acc', 0.0) + dt
-            if (game['frame'] + id(p)) % 2:
+            if (game['frame'] + (id(p) >> 4)) % (2 if dm_ <= 32 else 3):
                 continue
-            dtp, p._lod_acc = min(.1, p._lod_acc), 0.0
+            dtp, p._lod_acc = min(.12, p._lod_acc), 0.0
             p.maj(dtp)
             continue
         p.maj(dt)
@@ -2061,6 +2205,7 @@ def _update():
     # on ne recalcule le squelette que des persos visibles (ou tout pres), et tous d'un coup (numpy)
     cp = camera.world_position
     cf = camera.forward
+    PS.CAM_POS[0], PS.CAM_POS[1], PS.CAM_POS[2] = cp[0], cp[1], cp[2]
     offs = PERSO_OFFS[0]
     if offs is None or len(offs) != len(PERSOS):
         offs = PERSO_OFFS[0] = np.array([p.corps.o for p in PERSOS])
@@ -2101,8 +2246,16 @@ def _update():
     perf.chrono('son', son.maj, dt)
     perf.chrono('mains 1re pers.', vue_fp.maj, dt)
     apparence.maj(dt)
-    expressions.maj(dt)
+    perf.chrono('expressions', expressions.maj, dt)
     roulage.maj(dt)
+    trace_coke.maj(dt)
+    cle_coke.maj(dt)
+    briquet.maj(dt)
+    livraison.maj(dt)
+    perf.chrono('activites', activites.maj, dt)
+    papiers.maj(dt)
+    telephone.maj(dt)
+    cannabis.maj_demandes(dt)
     perf.chrono('club', club.maj, dt)
     _t = perf._time.perf_counter()
     UI.tab = tient('afficher_hud') and game['started'] and not UI.ouvert
@@ -2129,7 +2282,7 @@ def _update():
     for i, li in enumerate(D.DATA['club_lights']):
         h = (tt * 60 + i * 90) % 360
         col = color.hsv(h, .9, 1)
-        pos = ((-26, -26, -18, -18)[i], 6.5, (14, 30, 14, 30)[i])
+        pos = ((-26, -26, -18, -18)[i], 6.5, (19, 31, 19, 31)[i])
         RD.set_light(li, pos, (col[0] * kn, col[1] * kn, col[2] * kn), 10, 1.3)
         beams[i].set_color_scale(col[0], col[1], col[2], .16 * kn)
         beams[i].rotation = (math.sin(tt * .9 + i) * 22, 0, math.cos(tt * .7 + i * 2) * 22)
@@ -2174,11 +2327,20 @@ def ntc(action):
     return _COURT.get(k, RG.nom_touche(k))
 
 
+def peut_rouler_ici():
+    """rouler : assis sur un banc avec le matos, ou debout si on a assez d'expérience."""
+    if joueur.etat != 'ok' or objets.ETAT.get('monte') or not roulage.a_de_quoi_rouler():
+        return False
+    return bool(JS['sitting']) or roulage.peut_rouler_debout()
+
+
 def aides_contexte():
     """petites aides en bas de l'ecran : ce que font les touches MAINTENANT (objet en main, vehicule...)."""
     j = joueur
-    if j.etat != 'ok' or JS['sitting'] or soiree.ETAT['coma']:
+    if j.etat != 'ok' or soiree.ETAT['coma']:
         return ()
+    if JS['sitting']:
+        return ((ntc('rouler'), 'Rouler'),) if peut_rouler_ici() else ()
     v = objets.ETAT['monte']
     if v is not None:
         return ((ntc('crier'), 'Klaxon' if v.moby else ('Crier' if v.skate else 'Sonnette')),)
@@ -2203,8 +2365,12 @@ def aides_contexte():
             out.append((ntc('boire'), 'Gober le buvard'))
         elif sp in ('poppers',):
             out.append((ntc('boire'), 'Renifler'))
-        elif sp in ('beuh', 'shit', 'feuilles', 'tabac_rouler', 'grinder'):
-            out.append((ntc('boire'), 'Rouler'))
+        elif sp == 'chewing':
+            out.append((ntc('boire'), 'Mâcher un chewing-gum'))
+        elif briquet.est_briquet(o):
+            out.append((ntc('boire') + ' maintenu', 'Flamme  ·  essence %s' % briquet.etiquette(o)))
+        elif sp == 'enceinte':
+            out.append((ntc('boire'), 'Monter le son' if not getattr(o, 'son', False) else 'Couper le son'))
         elif not sp:
             if o.vide:
                 out.append((ntc('boire'), 'Vide'))
@@ -2214,8 +2380,14 @@ def aides_contexte():
                 out.append((ntc('boire'), 'Boire : ' + nom))
                 out.append(('Maintenir', 'Cul sec'))
         out.append((ntc('lancer'), 'Lancer'))
-        if len(magasin.INV) > 1:
-            out.append((ntc('objet_suivant'), 'Changer'))
+        out.append((ntc('objet_suivant'), 'Changer'))
+    if peut_rouler_ici():
+        out.append((ntc('rouler'), 'Rouler'))
+    nd = delires.nb_dispo()
+    if delires.actif():
+        out.append((ntc('interagir'), 'Arrêter le délire'))
+    elif nd:
+        out.append((ntc('delire'), 'Délire (%d idée%s)' % (nd, 's' if nd > 1 else '')))
     if soiree.ETAT['vessie'] >= .5 and soiree.ETAT['pisse_t'] <= 0:
         out.append((ntc('pisser'), 'Pisser'))
     return tuple(out)
@@ -2250,6 +2422,14 @@ def input(key):
     if roulage.actif():
         roulage.entree(key)
         return
+    if trace_coke.actif():
+        trace_coke.entree(key)
+        return
+    if cle_coke.actif():
+        cle_coke.entree(key)
+        return
+    if telephone.entree(key):
+        return
     if UI.input(key):
         if magasin.ETAT['ouvert'] and not UI.ouvert:
             magasin.fermer_catalogue()
@@ -2269,6 +2449,16 @@ def input(key):
         soiree.relacher()
         return
     if JS['arrete'] or soiree.ETAT['coma']:
+        return
+    if delires.actif():                   # V14 : pendant un délire, E / N / Espace = on arrête
+        if est('interagir', key) or est('delire', key) or est('sauter', key):
+            if delires.ETAT['actif'] != 'salto':
+                delires.arreter()
+        elif est('vue', key):
+            basculer_vue()
+        return
+    if est('delire', key):
+        delires.menu()
         return
     if est('interagir', key):
         inter = nearest_interaction()
@@ -2306,6 +2496,17 @@ def input(key):
         substances.cacher()
     if est('competences', key):
         ouvrir_competences()
+    if est('telephone', key):
+        telephone.basculer()
+    if est('rouler', key) and peut_rouler_ici():
+        roulage.entrer()
+    if est('mains_vides', key):
+        magasin.mains_vides()
+    if est('papiers', key) and not UI.ouvert:
+        telephone.fermer()
+        game['paused'] = True
+        mouse.locked = False
+        papiers.ouvrir_portefeuille()
     if est('vue', key):
         basculer_vue()
     if est('boire', key):
@@ -2315,8 +2516,8 @@ def input(key):
         magasin.suivant()
     if est('objet_precedent', key):
         magasin.suivant(-1)
-    if key in ('1', '2', '3', '4', '5', '6'):
-        magasin.selectionner(int(key) - 1)
+    if key in ('1', '2', '3', '4', '5', '6', '7', '8', '9', '0'):
+        magasin.selectionner((int(key) - 1) % 10, basculer=True)
     if est('crier', key):
         if objets.ETAT['monte'] is not None:
             objets.klaxonner()

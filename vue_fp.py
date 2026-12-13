@@ -163,10 +163,14 @@ def _cible():
             cd = cd + Vec3(math.sin(t * 23) * .005, math.sin(t * 17) * .005, 0)
             cg, dg = (-.28, -.27, .5), (.1 + .1 * math.sin(t * 9), .9, .3)       # l'autre bras qui encourage
     elif geste == 'fume':
+        # la main monte jusqu'en bas de l'écran (la bouche est juste sous les yeux), la clope vers l'avant
         u = math.sin(min(1.0, k / .9) * math.pi)
-        cd = _lerp(Vec3(*cd), Vec3(.14, -.2, .38), u)
-        dd = _lerp(Vec3(*dd), Vec3(-.5, .82, .1), u)
-        incl = -15 * u
+        cd = _lerp(Vec3(*cd), Vec3(.06, -.215, .3), u)
+        dd = _lerp(Vec3(*dd), Vec3(-.3, .9, .25), u)
+        incl = 35 * u
+    elif geste == 'briquet':
+        cd, dd = (.17, -.27, .38), (-.25, .86, .45)
+        incl = 0.0
     elif geste == 'coup':
         u = math.sin(min(1.0, k / .32) * math.pi)
         cd, dd = (.18, -.22, .45 + .25 * u), (-.12, .12 + .2 * (1 - u), 1)

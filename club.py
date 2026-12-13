@@ -15,11 +15,13 @@ from ursina import color, Vec3
 
 G = None
 rng = random.Random(5)
-BAR = (-25.0, 10.6)
-VIP_ZONES = [(-31.6, -28.6, 9.0, 15.0), (-31.6, -28.6, 29.0, 36.0)]
+BAR = (-16.7, 11.9)                               # devant le comptoir (V14 : bar le long du mur sud, côté est)
+VIP_ZONES = [(-31.6, -21.2, 8.4, 16.5)]            # le carré VIP en hauteur (sud-ouest)
 DJ = (-29.8, 22.0)
+VESTIAIRE = (-14.6, 31.9)                          # devant le comptoir du vestiaire
+PLACES_BOUTEILLES = {'mathu': (-28.5, 11.6), 'jero': (-24.6, 11.2)}
 ETAT = dict(accoste_t=40.0, vol_t=0.0, vu=0.0, bouteilles=[], parade=0.0, ev=None, ev_t=35.0, noir=0.0,
-            fumee=0.0, ev_vus=[])
+            fumee=0.0, ev_vus=[], vestiaire=[], fumoir_t=0.0, fume_av=0)
 
 COCKTAILS = [
     ('shot', "Shot de vodka « Kalachnikov »", 4.0, 10.0, 40.0, "Ça brûle jusqu'à l'âme."),
@@ -62,13 +64,13 @@ def au_vip(x, z):
 # ------------------------------------------------------------------ bouteilles de VIP posées (à voler)
 def creer_bouteilles():
     import boissons as BO
-    for cle, (x, z) in (('mathu', (-29.6, 32.5)), ('jero', (-29.6, 11.8))):
+    for cle, (x, z) in PLACES_BOUTEILLES.items():
         b = next(t for t in BOUTEILLES if t[0] == cle)
         pr = BO.Produit('vip_' + cle, b[1].replace('de Moëtte', 'des VIP'), 'vins', b[3] * 100, 12.0, b[2], 'champagne',
                         '#101810', '#f4f2f8', '#e0b44c', "Le trophée ultime.", BO.PAR_KEY['champagne'].deco,
                         BO.PAR_KEY['champagne'].cap, False, 'bouteille_vip')
         pr.litres = b[3]
-        o = G.magasin.Objet(pr, (x, 0, z), paye=True)
+        o = G.magasin.Objet(pr, (x, G.D.VIP_H + .44, z), paye=True)    # sur une table basse du carré VIP
         o.ent.scale = b[4]
         o.vip_echelle = b[4]
         ETAT['bouteilles'].append(o)
@@ -93,12 +95,101 @@ def interactions(j):
         return []
     out = []
     d = math.hypot(j.x - BAR[0], j.z - BAR[1])
-    if d < 2.2:
+    if d < 2.6:
         out.append((d - .4, 'Commander au bar', menu_bar))
+    dv = math.hypot(j.x - VESTIAIRE[0], j.z - VESTIAIRE[1])
+    if dv < 1.8:
+        out.append((dv - .3, 'Vestiaire (%d affaire%s déposée%s)' % (len(ETAT['vestiaire']), 's' * (len(ETAT['vestiaire']) > 1),
+                                                                    's' * (len(ETAT['vestiaire']) > 1)), menu_vestiaire))
     if au_vip(j.x, j.z):
         out.append((.6, 'Commander une bouteille (carré VIP)', menu_vip))
     out += interactions_evenement(j)
     return out
+
+
+# ------------------------------------------------------------------ le vestiaire : on y laisse des affaires (2 €)
+def _vestiairiste():
+    return getattr(G, 'vestiairiste', None) or G.barman
+
+
+def menu_vestiaire():
+    mg = G.magasin
+    t = mg.tenu()
+    ch = []
+    if t is not None and len(ETAT['vestiaire']) < 6:
+        ch.append(('Laisser « %s » (2 €)' % t.p.nom if t.p else 'Laisser ça (2 €)', lambda: _deposer(t)))
+    for o in list(ETAT['vestiaire']):
+        ch.append(('Reprendre « %s »' % o.p.nom, lambda o=o: _reprendre(o)))
+    ch.append(('Rien, merci.', G.dialogues.fermer))
+    txt = rng.choice(["Bonsoir. Veste, sac, bouteille suspecte ? C'est 2 € la pièce.",
+                      "Tu déposes ou tu reprends ? Je juge pas. Enfin, un peu.",
+                      "Le vestiaire, c'est sacré. Ce qui rentre ici ne sort qu'avec le ticket."])
+    if not t and not ETAT['vestiaire']:
+        txt = "Tu n'as rien en main, mon grand. Reviens avec une veste."
+    G.dialogues.ouvrir(_vestiairiste(), txt, ch, titre='Josiane  ·  Vestiaire', col='#ffd36a')
+
+
+def _deposer(o):
+    mg = G.magasin
+    if mg.ETAT['argent'] < 2:
+        G.dialogues.dire_et_fermer(_vestiairiste(), "2 €. Pas 1,99. Pas « je te les dois ». Deux euros.", 2.6)
+        return
+    mg.payer_argent(2.0)
+    mg.retirer(o)
+    o.montrer(False)
+    ETAT['vestiaire'].append(o)
+    G.dialogues.dire_et_fermer(_vestiairiste(), rng.choice(["Ticket 42. Ne le perds pas. Je n'en ai pas, de ticket.",
+                                                            "C'est noté. Dans ma tête.", "Rangé. Entre la doudoune et le mystère."]), 2.6)
+
+
+def _reprendre(o):
+    mg = G.magasin
+    if len(mg.INV) >= mg.MAX_INV:
+        G.dialogues.dire_et_fermer(_vestiairiste(), "T'as plus de place dans les mains, chéri.", 2.4)
+        return
+    ETAT['vestiaire'].remove(o)
+    o.montrer(True)
+    mg.ajouter(o)
+    G.dialogues.dire_et_fermer(_vestiairiste(), rng.choice(["Voilà. Intact. Ou presque.", "Tiens. Bonne fin de soirée."]), 2.2)
+
+
+# ------------------------------------------------------------------ le fumoir : on ne fume que là
+def fumer_interdit():
+    """appelé quand le joueur fume : dans la boîte, hors du fumoir, un employé le recadre (3e fois : dehors).
+    Renvoie True si la cigarette ou le joint est confisqué / la taffe refusée."""
+    if not G.JS.get('in_club'):
+        return False
+    if G.D.zone_club(G.joueur.x, G.joueur.z) == 'fumoir':
+        return False
+    ETAT['fume_av'] += 1
+    n = ETAT['fume_av']
+    qui = G.barman if math.hypot(G.joueur.x - G.barman.x, G.joueur.z - G.barman.z) < 9 else G.bouncer
+    if n >= 3:
+        G.combat.madness(120, 'Fumer sur la piste malgré les avertissements')
+        G.boite.ejecter("Trois fois que je te dis : on fume AU FUMOIR. Dehors, fumeur.")
+        return True
+    msg = ["Eh ! On fume au fumoir, là-bas, à gauche du DJ !", "Ça s'éteint ou ça sort. Le fumoir, c'est fait pour ça."][n - 1]
+    try:
+        qui.dire(msg, 3.0, '#ffd166')
+    except Exception:
+        pass
+    G.UI.notif('Avertissement %d/2 : on ne fume qu\'au FUMOIR (à gauche du DJ)' % n, color.hex('#ffd166'), 3.5)
+    G.combat.madness(30, 'Fumer dans la boîte')
+    return False
+
+
+def _maj_fumoir(dt):
+    """le fumoir est enfumé : des volutes montent un peu partout."""
+    if G.D.zone_club(G.joueur.x, G.joueur.z) != 'fumoir':
+        return
+    ETAT['fumoir_t'] -= dt
+    if ETAT['fumoir_t'] <= 0:
+        ETAT['fumoir_t'] = rng.uniform(.25, .6)
+        cx, cz = G.D.DATA.get('fumoir_centre', (-36.7, 25.6))
+        try:
+            G.gens.fumee((cx + rng.uniform(-4, 4), rng.uniform(1.2, 2.2), cz + rng.uniform(-5, 5)), 2, '#d8d0c0')
+        except Exception:
+            pass
 
 
 def _barman():
@@ -269,7 +360,8 @@ def maj(dt):
             if ETAT['vu'] > 1.0:
                 ETAT['vu'] = 0.0
                 G.magasin.retirer(o)
-                o.ent.position = Vec3(-29.6, 0, 32.5 if litres > 4 else 11.8)
+                px, pz = PLACES_BOUTEILLES['mathu' if litres > 4 else 'jero']
+                o.ent.position = Vec3(px, G.D.VIP_H + .44, pz)
                 o.etat = 'sol'
                 o.montrer(True)
                 G.combat.madness(120, 'Se faire attraper avec une bouteille de VIP')
@@ -287,6 +379,8 @@ def maj(dt):
         ETAT['vu'] = max(0.0, ETAT['vu'] - dt * .1)
         ETAT.pop('bouteille_dehors', None)
     maj_evenements(dt)
+    if G.JS.get('in_club'):
+        _maj_fumoir(dt)
     # les gens qui viennent te parler (selon ta dégaine et ton état)
     if G.JS.get('in_club') and not G.UI.ouvert and j.etat == 'ok' and ETAT['ev'] is None:
         ETAT['accoste_t'] -= dt
@@ -302,7 +396,7 @@ def _accoster():
         ind = getattr(q, 'ind', None)
         if ind is None or not q.actif or q.etat != 'ok' or q.role in ('danseur',):
             continue
-        if not (-32 < q.x < -12 and 8 < q.z < 36):
+        if not G.D.dans_club(q.x, q.z):
             continue
         d = math.hypot(q.x - j.x, q.z - j.z)
         if d > 12:
@@ -322,7 +416,7 @@ def _accoster():
 
 # ====================================================================== ÉVÉNEMENTS DE BOÎTE
 STAFF = ('videur', 'flic', 'gerant', 'barman', 'dj')
-PISTE_C = (-23.0, 21.5)
+PISTE_C = (-22.0, 25.0)
 
 
 def _ev():

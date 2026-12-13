@@ -106,7 +106,7 @@ _VERT_SKIN = '''
 #version 140
 uniform mat4 p3d_ModelViewProjectionMatrix;
 uniform mat4 p3d_ModelMatrix;
-uniform mat4 bones[16];
+uniform mat4 bones[18];
 in vec4 p3d_Vertex;
 in vec3 p3d_Normal;
 in vec4 p3d_Color;
@@ -218,6 +218,17 @@ def add_light(pos, col, radius, intensity=1.0):
     _state['n'] += 1
     set_light(i, pos, col, radius, intensity)
     return i
+
+
+_ATELIER = []
+
+
+def lumieres_atelier():
+    """2 lumières réservées aux mini-jeux vus de près (roulage, trace) : chacun les place en entrant."""
+    if not _ATELIER:
+        if nb_lights() <= MAX_L - 2:
+            _ATELIER.extend([add_light((0, -50, 0), (0, 0, 0), .1, 0.0), add_light((0, -50, 0), (0, 0, 0), .1, 0.0)])
+    return list(_ATELIER)
 
 
 def nb_lights():

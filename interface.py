@@ -528,8 +528,8 @@ class Interface:
         self.carte_titre = None
         # --- bas : inventaire, invite, astuce, discretion
         self.slots = []
-        self.g_inv = Entity(parent=self.bc, scale=.78)
-        for i in range(6):
+        self.g_inv = Entity(parent=self.bc, scale=.74)
+        for i in range(10):
             x = 0
             h = Entity(parent=self.g_inv)
             sel = _quad(h, (x, 0), (.094, .094), JAUNE, R=.022, z=.015)
@@ -538,7 +538,7 @@ class Interface:
             chip = Entity(parent=h, model='quad', position=(x, .006, -.01), scale=(.028, .056))
             bande = _quad(h, (x, .006), (.032, .016), color.white, R=.004, z=-.02)
             niv = _quad(h, (x + .034, -.034), (.008, .06), MENTHE, R=.004, origin=(0, -.5), z=-.02)
-            num = _txt(h, str(i + 1), (x - .036, .031), .58, LILAS, origin=(-.5, 0), z=-.02)
+            num = _txt(h, str((i + 1) % 10), (x - .036, .031), .58, LILAS, origin=(-.5, 0), z=-.02)
             nom = _txt(h, '', (x, -.031), .5, CREME, origin=(0, 0), z=-.02)
             prix = _txt(h, '', (x, .033), .52, CORAIL, origin=(0, 0), z=-.02)
             h.enabled = False
@@ -1260,12 +1260,12 @@ class Interface:
         _txt(root, 'NIVEAU 1   ·   LA RUE, LA NUIT', (0, .13), 1.25, CREME, origin=(0, 0), font=F_ETIQ)
         e = Entity(parent=root, position=(.34, .33), rotation_z=14)
         carte(e, (0, 0), (.12, .052), JAUNE, NUIT, R=.012, epais=.003)
-        _txt(e, 'V11', (0, .002), 1.2, NUIT, origin=(0, 0), font=F_ETIQ, z=-.01)
+        _txt(e, 'V14', (0, .002), 1.2, NUIT, origin=(0, 0), font=F_ETIQ, z=-.01)
         import random as _r
         tag = _r.choice(["Ce soir, tout est possible. Surtout le pire.", "Une canette, deux canettes... trois pigeons.",
                          "Le Pakpak est ouvert. Ton avenir, moins.", "Le videur s'appelle Momo. Retiens-le."])
         _txt(root, tag, (0, .085), .95, LILAS, origin=(0, 0))
-        jouer = _btn(root, 'Jouer', (0, -.02), (.32, .074), self._jouer, tsize=1.5, style='primaire')
+        jouer = _btn(root, 'Jouer', (0, -.02), (.32, .074), self._jouer_titre, tsize=1.5, style='primaire')
 
         def anim():
             t = time.time()
@@ -1286,6 +1286,88 @@ class Interface:
     def _jouer(self):
         self.fermer()
         self.on_jouer()
+
+    def _jouer_titre(self):
+        """premier « Jouer » : on choisit d'abord son prénom (il est écrit sur ta carte d'identité)."""
+        import papiers
+        if papiers.PROFIL['prenom'] is None:
+            self.choix_prenom()
+            return
+        self._jouer()
+
+    def choix_prenom(self):
+        import papiers
+        root = self._panneau(.9, .56, titre='Ton prénom', sous="C'EST CE QUI EST ÉCRIT SUR TA CARTE D'IDENTITÉ")
+        self.page = 'prenom'
+        desc = {'Oxollis': 'Prénom rare, héritage d\'un grand-oncle grec (ou d\'un jeu vidéo).',
+                'Tonio': 'Le pote de tout le monde. Connu dans tous les kebabs.',
+                'Furituus': 'Personne ne sait l\'écrire. Personne ne sait le prononcer.'}
+        for i, p in enumerate(papiers.PRENOMS):
+            x = (i - 1) * .27
+            _btn(root, p, (x, .02), (.24, .09), lambda p=p: self._prenom_ok(p), tsize=1.45,
+                 style='primaire' if i == 1 else 'normal')
+            _txt(root, desc[p], (x, -.07), .62, LILAS, origin=(0, .5), wordwrap=24)
+        _txt(root, 'Clique sur un prénom pour commencer la soirée', (0, -.22), .72, LILAS, origin=(0, 0))
+
+    def mort(self, cause, score, titre, recommencer, quitter):
+        """0 PV : écran de fin de soirée."""
+        root = self._panneau(.92, .62, voile=.78, titre="T'ES MORT", sous='LA SOIRÉE EST FINIE',
+                             col_titre=color.hex('#ff5a5a'))
+        self.page = 'mort'
+        mouse.locked = False
+        _txt(root, cause, (0, .12), 1.15, CREME, origin=(0, 0), wordwrap=40)
+        _txt(root, 'Madness : %d  ·  %s' % (score, titre), (0, .03), .85, LILAS, origin=(0, 0), wordwrap=48)
+        _txt(root, '100 PV, pas un de plus. Mange, évite les voitures, et ne vole pas les enceintes.', (0, -.05), .7,
+             LILAS, origin=(0, 0), wordwrap=56)
+        _btn(root, 'Recommencer la soirée', (-.15, -.18), (.38, .07), recommencer, tsize=1.0, style='primaire')
+        _btn(root, 'Quitter', (.2, -.18), (.2, .07), quitter, tsize=1.0)
+
+    def _prenom_ok(self, p):
+        import papiers
+        papiers.choisir_prenom(p)
+        self._jouer()
+
+    def montrer_carte(self, tex, a4=False):
+        """la carte que tu tends au videur, en gros à l'écran (2,5 s)."""
+        old = getattr(self, '_carte_vue', None)
+        if old is not None:
+            destroy(old)
+        e = Entity(parent=camera.ui, position=(.52, .02), z=-20, rotation_z=-6)
+        if a4:
+            Entity(parent=e, model='quad', texture=tex, scale=(.3, .424))
+        else:
+            Entity(parent=e, model='quad', color=color.rgba(0, 0, 0, .35), scale=(.43, .275), position=(.008, -.008, .01))
+            Entity(parent=e, model='quad', texture=tex, scale=(.42, .265))
+        _pop(e, .6, .3)
+        e.animate_rotation_z(3, duration=2.2)
+        destroy(e, delay=2.6)
+        self._carte_vue = e
+
+    def portefeuille(self, cartes, titre, note=''):
+        """ce qu'il y a dans tes poches : papiers et clés (touche Papiers)."""
+        root = self._panneau(1.2, .78, titre=titre, sous='TES PAPIERS ET TES CLÉS  ·  ÉCHAP POUR FERMER')
+        if note:
+            _txt(root, note, (0, .22), .8, CORAIL, origin=(0, 0))
+        self.page = 'portefeuille'
+        if not cartes:
+            _txt(root, "Rien. Tu as perdu ta carte quelque part... (en tombant ?)\nSans carte, le videur ne te laissera pas "
+                       "entrer. Une fausse, peut-être ?", (0, 0), .9, CREME, origin=(0, 0))
+        n = max(1, len(cartes))
+        for i, (nom, tex, a4) in enumerate(cartes):
+            x = (i - (n - 1) / 2) * (1.05 / n if n > 1 else 0)
+            w = min(.42, 1.0 / n - .02)
+            if a4 == 'cles':
+                Entity(parent=root, model='quad', texture=tex, scale=(w * .7, w * .7), position=(x, .02, -.01))
+            elif a4:
+                Entity(parent=root, model='quad', texture=tex, scale=(w * .7, w * .99), position=(x, .02, -.01))
+            else:
+                Entity(parent=root, model='quad', texture=tex, scale=(w, w * .63), position=(x, .03, -.01))
+            _txt(root, nom, (x, -.27), .62, CREME, origin=(0, 0), wordwrap=int(28 * w / .42) + 6)
+        _btn(root, 'Fermer', (0, -.34), (.2, .045), self._fermer_jeu, style='doux')
+
+    def _fermer_jeu(self):
+        self.fermer()
+        self.on_jouer() if getattr(self, 'on_reprendre', None) is None else self.on_reprendre()
 
     # ------------------------------------------------------------- pause
     def pause(self):
@@ -1563,9 +1645,9 @@ class Interface:
     def competences(self):
         A = self.arbre
         na = len(A.ARBRES) if A is not None else 2
-        ks = 1.0 if na <= 2 else .8          # 3 arbres : tout un peu plus petit pour tenir
-        sp = .66 if na <= 2 else .56
-        WP = 1.36 if na <= 2 else 1.74
+        ks = 1.0 if na <= 2 else (.8 if na == 3 else .64)    # 3-4 arbres : tout un peu plus petit pour tenir
+        sp = .66 if na <= 2 else (.56 if na == 3 else .45)
+        WP = 1.36 if na <= 2 else (1.74 if na == 3 else 1.86)
         self._ks = ks
         root = self._panneau(WP, .92, voile=.62, titre='Compétences', sous='TES EXPÉRIENCES TE RENDENT (UN PEU) MEILLEUR')
         self.page = 'competences'
@@ -1784,6 +1866,10 @@ class Interface:
                     self.pause()
                 elif self.page == 'catalogue':
                     self._fermer_catalogue()
+                elif self.page == 'portefeuille':
+                    self._fermer_jeu()
+                elif self.page == 'prenom':
+                    self.titre()
                 return True
             return True
         return False

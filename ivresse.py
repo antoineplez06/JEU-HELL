@@ -185,6 +185,10 @@ uniform vec3 flash_col;
 uniform float noir;
 uniform float psy;
 uniform float chat;
+uniform float weed;
+uniform float pulse;
+uniform float blanc;
+uniform float tourne;
 uniform sampler2D dtex;
 uniform vec2 nf;
 uniform float encre;
@@ -269,6 +273,18 @@ void main() {
         p += vec2(sin(p.y * 9.0 + t * 1.7), cos(p.x * 7.0 + t * 1.3)) * 0.006 * psy;
         p = 0.5 + (p - 0.5) * (1.0 + 0.02 * psy * sin(t * 0.9));
     }
+    if (tourne > 0.001) {
+        // alcool + joint : le monde tourne lentement sur lui-même
+        float a = tourne * (0.05 * sin(t * 0.37) + 0.03 * sin(t * 1.11) + 0.025);
+        vec2 q = (p - 0.5) * vec2(1.7778, 1.0);
+        q = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
+        p = 0.5 + q / vec2(1.7778, 1.0) * (1.0 - 0.05 * tourne);
+    }
+    if (pulse > 0.001) {
+        // mal de crâne : ça cogne au rythme du cœur
+        float bt = pow(max(0.0, sin(t * 7.2)), 12.0) + 0.6 * pow(max(0.0, sin(t * 7.2 - 0.9)), 12.0);
+        p = 0.5 + (p - 0.5) * (1.0 - 0.012 * pulse * bt);
+    }
     p += vec2(sin(p.y * 6.0 + t * 1.3) + 0.5 * sin(p.y * 13.0 - t * 2.1),
               cos(p.x * 5.0 + t * 1.1)) * vague * 0.0045;
     p = 0.5 + (p - 0.5) * (1.0 - 0.012 * vague * (0.5 + 0.5 * sin(t * 0.7)));
@@ -293,11 +309,28 @@ void main() {
         b += texture(tex, p - vec2(r, -r) * 0.7).rgb;
         col = mix(col, b / 8.0, clamp(flou, 0.0, 1.0) * 0.75);
     }
+    if (weed > 0.001) {
+        // beuh : couleurs plus chaudes et plus belles, un léger halo doux
+        vec3 g = (texture(tex, p + vec2(texel.x * 3.0, 0.0)).rgb + texture(tex, p - vec2(texel.x * 3.0, 0.0)).rgb +
+                  texture(tex, p + vec2(0.0, texel.y * 3.0)).rgb + texture(tex, p - vec2(0.0, texel.y * 3.0)).rgb) * 0.25;
+        col = mix(col, max(col, g), 0.35 * weed);
+        col *= mix(vec3(1.0), vec3(1.06, 1.02, 0.94), weed);
+    }
     float l = dot(col, LUMA);
-    col = mix(vec3(l), col, 1.0 + sat);
+    col = mix(vec3(l), col, 1.0 + sat + 0.35 * weed - 0.5 * blanc);
     col *= mix(vec3(1.0), vec3(1.07, 0.97, 0.92), teinte);
     float v = smoothstep(0.32, 0.9, length(c0 * vec2(1.25, 1.0)));
     col *= 1.0 - v * vign;
+    if (pulse > 0.001) {
+        float bt2 = pow(max(0.0, sin(t * 7.2)), 12.0);
+        col *= 1.0 - v * pulse * (0.25 + 0.35 * bt2);
+        col = mix(col, col * vec3(1.08, 0.92, 0.92), v * pulse * 0.6);
+    }
+    if (blanc > 0.001) {
+        // crise blanche : tout devient pâle et froid, comme si on allait tomber dans les pommes
+        vec3 pale = vec3(0.86, 0.9, 0.95) * (0.55 + 0.6 * dot(col, LUMA)) + 0.08;
+        col = mix(col, pale, clamp(blanc, 0.0, 1.0) * (0.55 + 0.1 * sin(t * 1.7)));
+    }
     col = mix(col, flash_col, clamp(flash, 0.0, 1.0));
     if (psy > 0.001) {
         // couleurs completement folles

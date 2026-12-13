@@ -13,7 +13,7 @@ COMBAT - points de vie, coups de poing, bagarres et score de MADNESS.
 """
 import math
 import random
-from ursina import color, Vec3
+from ursina import color, Vec3, invoke
 
 G = None
 rng = random.Random(77)
@@ -68,9 +68,9 @@ def madness(pts, label=''):
 # ---------------------------------------------------------------------------
 #  POINTS DE VIE
 # ---------------------------------------------------------------------------
-def degats(n, par=None, txt=None):
+def degats(n, par=None, txt=None, cause=None):
     j = G.joueur
-    if PV['assomme'] > 0:
+    if PV['assomme'] > 0 or PV.get('mort'):
         return
     PV['pv'] = max(0.0, PV['pv'] - n)
     PV['dernier_coup'] = 0.0
@@ -81,7 +81,45 @@ def degats(n, par=None, txt=None):
     if txt:
         G.son_bulle(Vec3(j.x, 1.9, j.z), txt, '#ff6b6b')
     if PV['pv'] <= 0:
-        assomme()
+        if cause is None and par is not None:
+            ind = getattr(par, 'ind', None)
+            import gens
+            cause = 'Tabassé par %s' % (gens.nom_complet(ind) if ind else 'quelqu\'un')
+        mourir(cause or 'Trop de coups')
+
+
+def perdre(n, cause):
+    """perdre des PV sans coup (dents serrées...) : on peut en mourir aussi."""
+    if PV.get('mort'):
+        return
+    PV['pv'] = max(0.0, PV['pv'] - n)
+    PV['flash'] = max(PV['flash'], .15)
+    G.UI.montrer('pv', 2.0)
+    if PV['pv'] <= 0:
+        mourir(cause)
+
+
+def mourir(cause):
+    """0 PV : c'est fini. Écran de fin, on recommence la soirée (ou on quitte)."""
+    if PV.get('mort'):
+        return
+    j = G.joueur
+    if G.TEST_MODE:                                  # en test : on note et on continue
+        G.TEST_MORTS = getattr(G, 'TEST_MORTS', 0) + 1
+        PV['pv'] = PV['max']
+        return
+    PV['mort'] = True
+    PV['pv'] = 0.0
+    a = rng.uniform(0, 6.28)
+    if j.etat == 'ko':
+        j.ko_t = 9999.0
+    else:
+        j.ko(9999.0, (math.sin(a) * 2, 2, math.cos(a) * 2))
+    for b in list(BAGARRES):
+        b[0].dire(rng.choice(["Euh... il bouge plus.", "Oh non. Oh non non non.", "Appelez les pompiers !"]), 3.0)
+        fin_bagarre(b[0])
+    G.UI.notif(cause, color.hex('#ff5a5a'), 3.0)
+    invoke(G.UI.mort, cause, MAD['score'], titre_madness(), G.recommencer, G.quitter, delay=2.4)
 
 
 def assomme():
@@ -120,8 +158,7 @@ def maj(dt):
         if PV['assomme'] <= 0:
             reveil()
         return
-    if PV['dernier_coup'] > 7 and PV['pv'] < PV['max']:
-        PV['pv'] = min(PV['max'], PV['pv'] + dt * 2.0)
+    # plus de PV qui remontent tout seuls (100 PV max, on peut mourir) : manger en rend
     for b in list(BAGARRES):
         maj_bagarre(b, dt)
 
@@ -272,6 +309,9 @@ def frappe_pnj(p, dmg=None, nom=None):
     a = math.atan2(j.x - p.x, j.z - p.z)
     txt = rng.choice(COUP_LINES) if not (ind and ind['arch'] == 'mamie') else '* COUP DE SAC *'
     degats(dmg, p, txt)
+    gi = getattr(p, 'groupe', None)
+    if gi is not None and G.gens.GROUPES[gi].get('volee') and G.gens.a_enceinte_de(gi) is not None:
+        G.gens.reprendre_enceinte(gi, p)           # il t'a eu : il reprend leur enceinte
     if PV['pv'] > 0:
         k = 3.5 + dmg * .2
         if rng.random() < .35 + dmg / 60:

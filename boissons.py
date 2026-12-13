@@ -29,6 +29,7 @@ CATEGORIES = [
     ('spiritueux', 'Spiritueux'),
     ('softs', 'Softs & café'),
     ('snacks', 'Snacks & divers'),
+    ('nourriture', 'Nourriture'),
 ]
 
 
@@ -294,9 +295,10 @@ PRODUITS = [
     P('vodka_premium', 'Absolüt Vodka', 'spiritueux', 70, 40.0, 24.90, 'apothicaire', '#dfeaf6', '#2f5fae', BL,
       'Bouteille de pharmacien, écriture bleue. Très design.',
       [('w', .42, .6, '#2f5fae', 3), ('d', .65, .25, '#2f5fae')], cap='#c0c4cc'),
-    P('greygoose', 'Grey Gooze', 'spiritueux', 70, 40.0, 44.90, 'bouteille_haute', '#cdd8e6', '#2f5fae', BL,
-      'Givrée, avec des oies. Pour frimer au carré VIP.',
-      [('e', .18, .52, '#e6eef8'), ('t', .32, .35, '#2f5fae'), ('t', .44, .25, '#2f5fae'), ('w', .25, .55, '#2f5fae', 1)],
+    P('greygoose', 'Givre Blanc Vodka', 'spiritueux', 70, 40.0, 44.90, 'givree', '#e4ebf3', '#1f4fa8', '#c8d2de',
+      'Verre givré, bouchon bleu, cristal de glace. Pour frimer au carré VIP.',
+      [('b', .76, .87, '#1f4fa8'), ('b', .875, .885, '#c0c4cc'), ('x', .06, .17, '#d4dee9'),
+       ('k', .46, .42, '#3f6fc8'), ('d', .46, .1, '#e4ebf3'), ('w', .27, .55, '#1f4fa8', 2), ('w', .2, .3, '#7d8fa8', 1)],
       cap='#2f5fae'),
     P('whisky', 'Label 6 Scotch', 'spiritueux', 70, 40.0, 17.90, 'bouteille70', '#b8641a', NO, '#d6262f',
       'Écossais, d\'après l\'étiquette.',
@@ -385,6 +387,8 @@ PRODUITS = [
       'Deux barres chocolatées. Cale un peu.', [('v', .2, .8, '#d6262f')], manger=True),
     P('sandwich', 'Sandwich triangle', 'snacks', 1, 0.0, 3.90, 'triangle', '#efe3c8', '#3fa7a0', BL,
       'Jambon-beurre emballé depuis on ne sait quand. Cale bien.', [], manger=True),
+    P('chewing', 'Chewing-gum Hollywoud (10)', 'snacks', 10, 0.0, 1.50, 'barre', '#5fd4c8', '#ffffff', '#2a8a7a',
+      'Menthe forte. Indispensable quand le taz fait serrer les dents.', [('v', .25, .6, BL)], special='chewing'),
     P('briquet', 'Briquet Bik', 'snacks', 1, 0.0, 1.50, 'briquet', '#ff5f3a', '#c0c4cc', NO,
       'Pour allumer les clopes ramassées par terre. Ou se faire des amis.', [], special='briquet'),
 ]
@@ -441,6 +445,40 @@ CIGARETTE = P('cigarette', 'Cigarette', 'divers', 1, 0.0, 0.0, 'clope_neuve', '#
 CIGARETTE.aura = .5
 PRODUITS.append(CLOPE)
 PRODUITS.append(CIGARETTE)
+ENCEINTE = P('enceinte', 'Enceinte Bluetooth', 'divers', 1, 0.0, 0.0, 'enceinte', '#2a2a36', '#4a4a5a', '#7a7a8a',
+             "L'enceinte d'un groupe. Elle n'est pas à toi. Ils le savent.", [], special='enceinte')
+PRODUITS.append(ENCEINTE)
+
+# ---------------------------------------------------------------------------
+#  NOURRITURE (le rayon du fond du Pakpak) : manger fait baisser l'ivresse et rend des PV
+# ---------------------------------------------------------------------------
+NOURRITURE = [
+    P('n_pizza', 'Part de pizza froide', 'nourriture', 1, 0.0, 2.50, 'pizza', '#e8a04a', '#d6262f', '#f4e2b0',
+      'Une part de pizza 4 fromages sous plastique. Froide. Parfaite.', [], manger=True),
+    P('n_kebab', 'Kebab sous vide', 'nourriture', 1, 0.0, 4.50, 'kebab', '#d6d4e4', '#e8c88a', '#5fae3a',
+      'Un kebab emballé dans de l\'alu. Sauce blanche incluse. Date limite : floue.', [], manger=True),
+    P('n_pates', 'Pâtes au pesto (pot)', 'nourriture', 1, 0.0, 3.20, 'pot', '#5fae3a', '#f6f2ea', '#3a6a2a',
+      'Des pâtes froides au pesto. Ça cale un bataillon.', [], manger=True),
+    P('n_nouilles', 'Nouilles instantanées', 'nourriture', 1, 0.0, 1.20, 'pot', '#ff5f3a', '#ffd23a', '#d6262f',
+      'Saveur « bœuf ». Se mange même sèches, à 3 h du matin.', [], manger=True),
+    P('n_croque', 'Croque-monsieur', 'nourriture', 1, 0.0, 2.90, 'barquette', '#e8c060', '#f4f2f8', '#c98a3a',
+      'Jambon, fromage, pain de mie. Le repas des champions.', [], manger=True),
+    P('n_taboule', 'Taboulé', 'nourriture', 1, 0.0, 2.40, 'barquette', '#e8d070', '#f4f2f8', '#5fae3a',
+      'Semoule, tomates, menthe. Presque de la salade.', [], manger=True),
+    P('n_painchoc', 'Pain au chocolat', 'nourriture', 1, 0.0, 1.10, 'viennoiserie', '#d9a04a', '#5a3a1e', '#f4e2b0',
+      'Ou chocolatine. On ne relancera pas le débat ici.', [], manger=True),
+    P('n_baguette', 'Demi-baguette', 'nourriture', 1, 0.0, 0.70, 'baguette', '#e0a850', '#c98a3a', '#f4e2b0',
+      'Du pain. Juste du pain. Ça éponge.', [], manger=True),
+    P('n_banane', 'Banane', 'nourriture', 1, 0.0, 0.60, 'banane', '#ffd23a', '#5a4a1e', '#9ab83a',
+      'Potassium. Ta grand-mère serait fière.', [], manger=True),
+    P('n_pomme', 'Pomme', 'nourriture', 1, 0.0, 0.50, 'pomme', '#d6262f', '#5fae3a', '#5a3a1e',
+      'Une pomme. Au Pakpak. Personne ne sait ce qu\'elle fait là.', [], manger=True),
+]
+# ce que fait chaque aliment : (alcoolémie en moins en g/L, PV rendus, cale en secondes)
+EFFET_MANGER = {'n_pizza': (.08, 12, 70), 'n_kebab': (.14, 20, 110), 'n_pates': (.12, 16, 100),
+                'n_nouilles': (.06, 8, 60), 'n_croque': (.09, 12, 80), 'n_taboule': (.07, 9, 70),
+                'n_painchoc': (.04, 6, 45), 'n_baguette': (.07, 6, 70), 'n_banane': (.03, 5, 35), 'n_pomme': (.02, 4, 30)}
+PRODUITS.extend(NOURRITURE)
 MARQUE_ARCH = {'cadre': 'davidof', 'vieux_beau': 'cigarillos', 'influenceur': 'vog', 'etudiant': 'wynfeld',
                'punk': 'puebla', 'hipster': 'puebla', 'teufeur': 'marlbourg', 'gothique': 'camelle',
                'mamie': 'gauloizes', 'touriste': 'lucky', 'skateur': 'philippe', 'bobo': 'puebla', 'sportif': 'wynfeld'}
@@ -482,6 +520,8 @@ PROFILS = {
                            (.385, .025)], bouchon=.345),
     'bouteille_haute': dict(p=[(0, .046), (.008, .052), (.3, .052), (.33, .03), (.35, .02), (.395, .02),
                                (.4, .024), (.44, .024)], bouchon=.395),
+    'givree': dict(p=[(0, .04), (.008, .046), (.285, .046), (.31, .041), (.335, .028), (.355, .019), (.415, .019),
+                      (.419, .022), (.47, .022)], bouchon=.417),
     'apothicaire': dict(p=[(0, .058), (.008, .064), (.22, .064), (.25, .05), (.265, .025), (.27, .027),
                            (.31, .027)], bouchon=.268),
     'mignonnette': dict(p=[(y * .62, r * .62) for y, r in [(0, .054), (.008, .06), (.24, .06), (.28, .03),
@@ -504,8 +544,11 @@ BOITES = {
     'barre': (.2, .05, .04), 'briquet': (.04, .1, .02), 'clope': (.03, .1, .03), 'clope_neuve': (.03, .14, .03),
     'paquet': (.088, .14, .036), 'paquet_slim': (.066, .152, .03), 'paquet_long': (.088, .165, .036),
     'blague': (.15, .11, .03), 'boite_ciga': (.12, .14, .022),
-    'joint': (.03, .13, .03), 'royal': (.045, .18, .045), 'pochon': (.07, .085, .015), 'buvard': (.05, .05, .004),
+    'joint': (.03, .13, .03), 'royal': (.045, .18, .045), 'pochon': (.07, .085, .015), 'cachet': (.036, .046, .008), 'buvard': (.05, .05, .004),
     'fiole': (.035, .085, .035),
+    'enceinte': (.2, .27, .16),
+    'pizza': (.17, .03, .15), 'kebab': (.09, .2, .09), 'pot': (.12, .13, .12), 'barquette': (.18, .07, .13),
+    'viennoiserie': (.15, .05, .09), 'baguette': (.36, .07, .07), 'banane': (.18, .08, .1), 'pomme': (.08, .09, .08),
 }
 
 
@@ -586,6 +629,202 @@ def _poly(mb, pts, z, col, M, o, Ml=None):
     mb.add(V, N, col, None, o)
 
 
+# ---------------------------------------------------------------------------
+#  LE CACHET (taz) : diamant bleu biseauté, tampon « tête de diable » en relief, dans un sachet zip
+# ---------------------------------------------------------------------------
+def _diamant(s):
+    """contour du cachet (plat en haut, épaules coupées, pointe en bas), rayon ~ s."""
+    return [(-.62 * s, .5 * s), (.62 * s, .5 * s), (s, .12 * s), (0, -.78 * s), (-s, .12 * s)]
+
+
+def _diable(s):
+    """le tampon : deux cornes, une tête, deux yeux en amande, un sourire pointu (polygones 2D, rayon ~ s)."""
+    tete = [(-.34 * s, .2 * s), (-.2 * s, .32 * s), (.2 * s, .32 * s), (.34 * s, .2 * s), (.3 * s, -.12 * s),
+            (.12 * s, -.36 * s), (0, -.44 * s), (-.12 * s, -.36 * s), (-.3 * s, -.12 * s)]
+    corne_g = [(-.3 * s, .24 * s), (-.42 * s, .44 * s), (-.5 * s, .52 * s), (-.36 * s, .46 * s), (-.18 * s, .3 * s)]
+    corne_d = [(-x, y) for x, y in corne_g][::-1]
+    oeil_g = [(-.24 * s, .08 * s), (-.06 * s, .02 * s), (-.2 * s, -.04 * s)]
+    oeil_d = [(-x, y) for x, y in oeil_g][::-1]
+    bouche = [(-.18 * s, -.14 * s), (0, -.2 * s), (.18 * s, -.14 * s), (.06 * s, -.26 * s), (0, -.22 * s),
+              (-.06 * s, -.26 * s)]
+    return tete, [corne_g, corne_d], [oeil_g, oeil_d], bouche
+
+
+def _prisme(mb, pts, z0, z1, col, col_bord, M, o, inset=0.0):
+    """polygone 2D (x, y) extrudé entre z0 et z1 (face avant en z1, réduite de inset pour le biseau)."""
+    n = len(pts)
+    cx = sum(p[0] for p in pts) / n
+    cy = sum(p[1] for p in pts) / n
+    zb = z1 - (z1 - z0) * .45 if inset > 0 else z1
+    face = [(cx + (x - cx) * (1 - inset), cy + (y - cy) * (1 - inset)) for x, y in pts] if inset > 0 else list(pts)
+    V, N = [], []
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        ex, ey = b[0] - a[0], b[1] - a[1]
+        nx, ny = ey, -ex
+        if ((a[0] + b[0]) / 2 - cx) * nx + ((a[1] + b[1]) / 2 - cy) * ny < 0:
+            nx, ny = -nx, -ny
+        V += [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], zb), (a[0], a[1], z0), (b[0], b[1], zb), (a[0], a[1], zb)]
+        N += [(nx, ny, 0)] * 6
+        if inset > 0:                                   # le biseau
+            fa, fb = face[i], face[(i + 1) % n]
+            ln = max(1e-9, math.hypot(nx, ny))
+            nb = (nx / ln * .7, ny / ln * .7, 1.0)
+            V += [(a[0], a[1], zb), (b[0], b[1], zb), (fb[0], fb[1], z1), (a[0], a[1], zb), (fb[0], fb[1], z1),
+                  (fa[0], fa[1], z1)]
+            N += [nb] * 6
+    for i in range(n):                                  # le dos
+        a, b = pts[i], pts[(i + 1) % n]
+        V += [(cx, cy, z0), (b[0], b[1], z0), (a[0], a[1], z0)]
+        N += [(0, 0, -1)] * 3
+    V = np.array(V, dtype=float)
+    N = np.array(N, dtype=float)
+    if M is not None:
+        V = V @ M.T
+        N = N @ M.T
+    mb.add(V, N, col_bord, None, o)
+    _poly(mb, face, z1, col, M, o)
+
+
+def _pilule(mb, M, o, cx, cy, cz, s, rot, c1, c2, c3, t=.0042):
+    """un cachet en volume : diamant épais (~1,3 cm), biseauté devant et derrière, tampon en relief sur le dessus."""
+    ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+
+    def tr(x, y):
+        return (cx + x * ca - y * sa, cy + x * sa + y * ca)
+    base = _diamant(s)
+    b = t * .36
+    rings = [(cz - t / 2, .74), (cz - t / 2 + b, 1.0), (cz + t / 2 - b, 1.0), (cz + t / 2, .74)]
+    R = [[(tr(x * k, y * k)[0], tr(x * k, y * k)[1], z) for x, y in base] for z, k in rings]
+    V, N, C = [], [], []
+    n = len(base)
+    cols = [c3, c1, mix(c1, c2, .3)]                 # biseau arrière, flanc, biseau avant (accroche la lumière)
+    for r in range(3):
+        for i in range(n):
+            p0, p1 = R[r][i], R[r][(i + 1) % n]
+            q0, q1 = R[r + 1][i], R[r + 1][(i + 1) % n]
+            nrm = np.cross(np.subtract(p1, p0), np.subtract(q0, p0))
+            mid = np.mean([p0, p1, q0, q1], axis=0)
+            if np.dot(nrm, mid - np.array([cx, cy, mid[2]])) < 0:
+                nrm = -nrm
+            for v in (p0, p1, q1, p0, q1, q0):
+                V.append(v)
+                N.append(nrm)
+            C += [rgb(cols[r] if r != 1 else mix(c1, c3, .35))] * 6
+    for r, sg in ((0, -1.0), (3, 1.0)):              # faces avant et arrière
+        ring = R[r]
+        ctr = np.mean(ring, axis=0)
+        for i in range(n):
+            a_, b_ = ring[i], ring[(i + 1) % n]
+            V += [tuple(ctr), a_, b_] if sg > 0 else [tuple(ctr), b_, a_]
+            N += [(0, 0, sg)] * 3
+            C += [rgb(c1)] * 3
+    V = np.array(V, dtype=float)
+    N = np.array(N, dtype=float)
+    if M is not None:
+        V = V @ M.T
+        N = N @ M.T
+    mb.add(V, N, np.array(C), None, o)
+    # le tampon (tête de diable) en léger relief sur le dessus
+    tete, cornes, yeux, bouche = _diable(s * .7)
+    zf = cz + t / 2
+    for poly in [tete] + cornes:
+        _prisme(mb, [tr(x, y) for x, y in poly], zf - .0002, zf + .0007, mix(c1, c2, .7), c3, M, o)
+    for poly in yeux + [bouche]:
+        _poly(mb, [tr(x, y) for x, y in poly], zf + .00085, c3, M, o)
+
+
+def _cachet_3d(mb, pt, M, w, h, d, c1, c2, c3, n=1):
+    """le sachet zip (plastique laiteux, fermeture rouge) avec n cachets dedans (1 à 10)."""
+    import random as _r
+    o = np.asarray(pt(0, 0, 0))
+    n = max(1, min(10, int(round(n))))
+    if n > 1:                                        # un pochtar : plus grand
+        w, h, d = w * 1.3, h * 1.25, d * 1.4
+    mb.box(pt(0, h * .44, 0), (w, h * .88, d * .5), '#eef3fa', M)
+    mb.box(pt(0, h * .93, 0), (w * 1.02, h * .1, d * .62), '#f6f8fc', M)
+    mb.box(pt(0, h * .895, 0), (w * 1.03, .0022, d * .68), '#d6262f', M)
+    for xx in (-.5, .5):                             # bords soudés, plus clairs
+        mb.box(pt(xx * w * .97, h * .44, 0), (w * .04, h * .88, d * .54), '#f4f7fb', M)
+    s = .0066
+    rr = _r.Random(n * 7 + 3)
+    zc = d * .25 + .0022
+    if n == 1:
+        places = [(0.0, h * .42, rr.uniform(-12, 12))]
+    else:
+        cols_ = 3
+        places = []
+        for k in range(n):
+            ix, iy = k % cols_, k // cols_
+            places.append(((ix - 1) * .0145 + rr.uniform(-.002, .002), h * .74 - iy * .0128 + rr.uniform(-.0015, .0015),
+                           rr.uniform(-35, 35)))
+    for (x, y, a) in places:
+        _pilule(mb, M, o, x, y, zc, s, a, c1, c2, c3)
+
+
+def _cachet_icone(img, dr, P2, ppm, w, h, p):
+    """le « sprite » du taz : le petit sachet zip, et le cachet bleu en volume (épaisseur visible, biseaux, tampon)."""
+    import random as _r
+    from PIL import ImageDraw, Image
+    rr = _r.Random(77)
+
+    def c(col, a=255):
+        r, g, b = rgb(col)
+        return (int(r * 255), int(g * 255), int(b * 255), a)
+    # sachet : plastique laiteux translucide, bords soudés, fermeture rouge
+    dr.rounded_rectangle([P2(-w / 2, h * .98), P2(w / 2, 0)], radius=int(.003 * ppm), fill=(228, 235, 246, 120),
+                         outline=(248, 250, 255, 220), width=max(2, int(ppm * .001)))
+    dr.rectangle([P2(-w / 2, h * .98), P2(w / 2, h * .93)], fill=(238, 242, 250, 160))
+    dr.rectangle([P2(-w / 2, h * .915), P2(w / 2, h * .88)], fill=c('#d6262f'))
+    dr.line([P2(-w * .38, h * .8), P2(-w * .3, h * .12)], fill=(255, 255, 255, 90), width=max(2, int(ppm * .0015)))
+    # le cachet, vu un peu de dessus : on voit son épaisseur
+    s = w * .24
+    yc = h * .44
+    ep = s * .26                                     # épaisseur à l'écran
+    out = [P2(x, y + yc) for x, y in _diamant(s)]
+    bas = [(x, y + ep * ppm) for x, y in out]
+    ins = [P2(x * .78, y * .78 + yc + s * .02) for x, y in _diamant(s)]
+    sh = ppm * .0016
+    dr.polygon([(x + sh, y + sh * 1.6) for x, y in bas], fill=(10, 20, 50, 90))     # ombre portée
+    for i in (1, 2, 3, 4):                           # les flancs visibles (épaisseur), pas celui du haut
+        a_, b_ = out[i], out[(i + 1) % len(out)]
+        dr.polygon([a_, b_, bas[(i + 1) % len(out)], bas[i]], fill=c(mix(p.c1, p.c3, .45 + .12 * (i in (2, 3)))))
+    dr.polygon(out, fill=c(p.c3))
+    dr.polygon(ins, fill=c(p.c1))
+    dr.polygon([out[0], out[1], ins[1], ins[0]], fill=c(p.c2, 235))              # biseau éclairé (haut)
+    dr.polygon([out[1], out[2], ins[2], ins[1]], fill=c(p.c2, 120))
+    dr.polygon([out[4], out[0], ins[0], ins[4]], fill=c(p.c2, 170))
+    dr.polygon([out[2], out[3], ins[3], ins[2]], fill=c(p.c3))                    # biseaux dans l'ombre (bas)
+    dr.polygon([out[3], out[4], ins[4], ins[3]], fill=c(mix(p.c1, p.c3, .6)))
+    # grain de poudre compressée
+    xs = [q[0] for q in ins]
+    ys = [q[1] for q in ins]
+    lay = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    ld = ImageDraw.Draw(lay)
+    for _ in range(700):
+        x = rr.uniform(min(xs), max(xs))
+        y = rr.uniform(min(ys), max(ys))
+        col = (255, 255, 255, rr.randint(25, 80)) if rr.random() < .5 else (10, 25, 70, rr.randint(25, 70))
+        r_ = rr.uniform(.5, 1.5)
+        ld.ellipse([x - r_, y - r_, x + r_, y + r_], fill=col)
+    mask = Image.new('L', img.size, 0)
+    ImageDraw.Draw(mask).polygon(ins, fill=255)
+    img.alpha_composite(Image.composite(lay, Image.new('RGBA', img.size, (0, 0, 0, 0)), mask))
+    # tampon en relief : ombre en bas à droite, lumière en haut à gauche
+    dr2 = ImageDraw.Draw(img)
+    tete, cornes, yeux, bouche = _diable(s * .8)
+    dd = ppm * .0009
+
+    def poly(pp, dx=0.0, dy=0.0):
+        return [(P2(x, y + yc)[0] + dx, P2(x, y + yc)[1] + dy) for x, y in pp]
+    for pp in [tete] + cornes:
+        dr2.polygon(poly(pp, dd, dd), fill=c(p.c3, 230))
+        dr2.polygon(poly(pp, -dd, -dd), fill=c(p.c2, 210))
+        dr2.polygon(poly(pp), fill=c(mix(p.c1, p.c2, .25)))
+    for pp in yeux + [bouche]:
+        dr2.polygon(poly(pp), fill=c(p.c3))
+
+
 def _embleme(kind, s):
     """points 2D d'un embleme de rayon s centre en (0, 0)."""
     if kind == 's':
@@ -593,6 +832,13 @@ def _embleme(kind, s):
         for i in range(10):
             a = math.pi / 2 + i * math.pi / 5
             rr = s if i % 2 == 0 else s * .45
+            pts.append((math.cos(a) * rr, math.sin(a) * rr))
+        return pts
+    if kind == 'k':                                   # cristal de givre : étoile à 6 branches fines
+        pts = []
+        for i in range(12):
+            a = math.pi / 2 + i * math.pi / 6
+            rr = s if i % 2 == 0 else s * .28
             pts.append((math.cos(a) * rr, math.sin(a) * rr))
         return pts
     n = {'d': 16, 'l': 4, 't': 3, 'h': 6, 'r': 16}[kind]
@@ -609,7 +855,7 @@ def decos(p):
     return [('e', .2, .5, p.c2), ('d', .35, .4, p.c3)]
 
 
-def modele(p, mb=None, o=(0.0, 0.0, 0.0), M=None, vide=False, seg=14):
+def modele(p, mb=None, o=(0.0, 0.0, 0.0), M=None, vide=False, seg=14, reste=1.0, allume=False, n=None):
     """ajoute le produit p dans le mesh builder mb (cree s'il n'existe pas). Face avant = +z local."""
     mb = mb or MB()
     o = np.asarray(o, dtype=np.float64)
@@ -703,17 +949,49 @@ def modele(p, mb=None, o=(0.0, 0.0, 0.0), M=None, vide=False, seg=14):
             mb.cyl(pt(0, .035, 0), .011, .05, '#f2efe6', M=M, seg=8)
             mb.cyl(pt(0, .085, 0), .0105, .008, '#4a4a4a', M=M, seg=8)
         elif f in ('joint', 'royal'):
-            # cone de papier : fin en bas (filtre carton), large en haut, petite torsade
-            r0, r1 = (.006, .013) if f == 'joint' else (.009, .021)
-            mb.cyl(pt(0, 0, 0), r0, h * .18, c2, M=M, seg=8)
-            n_ = 5
+            # un vrai joint : cône de papier fin (étroit côté tonc, large côté bout), le tonc en carton qui dépasse
+            # un peu avec sa spirale, la ligne de colle, des petits plis ; il raccourcit en se consumant
+            # (braise et cendre au bout quand il est allumé, petite torsade quand il est neuf)
+            big = f == 'royal'
+            r0, r1 = (.0056, .0102) if not big else (.0078, .0158)
+            Lt = h * .19
+            Lp = (h - Lt) * max(.06, min(1.0, reste))
+            mb.cyl(pt(0, 0, 0), r0 * .97, Lt, '#e8dcc0', M=M, seg=12)                       # le tonc
+            mb.disc(pt(0, -.0004, 0), r0 * .97, '#cdbb92', 12, M=Mc(F.rot_x(180)))
+            for a_ in range(3):
+                mb.torus(pt(0, -.0006, 0), r0 * (.28 + .27 * a_), .00045, '#9a835e', M=Mc(F.rot_x(180)), seg=12, sides=3)
+            n_ = 9
+            top_r = r0
             for k_ in range(n_):
-                y0, y1 = h * (.18 + .7 * k_ / n_), h * (.18 + .7 * (k_ + 1) / n_)
-                rr = r0 + (r1 - r0) * (k_ + 1) / n_
-                mb.cyl(pt(0, y0, 0), rr, y1 - y0, c1, M=M, seg=8)
-            mb.cone(pt(0, h * .88, 0), r1 * .8, h * .12, c1, M=M, seg=6)
-            if f == 'royal':
-                mb.cyl(pt(0, h * .55, 0), r1 * .93, h * .05, c3, M=M, seg=8)
+                y0, y1 = Lt + Lp * k_ / n_, Lt + Lp * (k_ + 1) / n_
+                u0, u1 = (y0 - Lt) / (h - Lt), (y1 - Lt) / (h - Lt)
+                w0 = 1 + .035 * math.sin(k_ * 2.3)
+                w1 = 1 + .035 * math.sin((k_ + 1) * 2.3)
+                ra = (r0 * 1.06 + (r1 - r0 * 1.06) * u0) * w0
+                rb = (r0 * 1.06 + (r1 - r0 * 1.06) * u1) * w1
+                mb.cyl(pt(0, y0, 0), ra, y1 - y0, c1, M=M, seg=12, r2=rb, top=False, bottom=False)
+                top_r = rb
+            mb.capsule(pt(r0 * 1.04, Lt + .002, 0), pt(top_r * .99, Lt + Lp - .001, 0), .00065, dark(c1, .82))  # colle
+            for k_ in range(4):                                                              # plis du papier
+                a_ = 1.3 + k_ * 1.4
+                yy = Lt + Lp * (.15 + .2 * k_)
+                rr = r0 * 1.06 + (r1 - r0 * 1.06) * ((yy - Lt) / (h - Lt))
+                mb.capsule(pt(math.cos(a_) * rr, yy, math.sin(a_) * rr),
+                           pt(math.cos(a_ + .25) * rr, yy + Lp * .14, math.sin(a_ + .25) * rr), .0004, dark(c1, .9))
+            if allume:
+                mb.cyl(pt(0, Lt + Lp, 0), top_r * 1.01, .004, '#ff5a1a', M=M, seg=12)          # la braise
+                mb.cyl(pt(0, Lt + Lp + .004, 0), top_r * .97, .005, '#8a8a8e', M=M, seg=10, r2=top_r * .6)   # cendre
+            elif reste > .97:
+                mb.cone(pt(0, Lt + Lp, 0), top_r * .92, h * .1, c1, M=M, seg=8)              # la torsade
+                for k_ in range(3):
+                    mb.capsule(pt(top_r * .5, Lt + Lp + h * (.02 + .025 * k_), 0),
+                               pt(-top_r * .5, Lt + Lp + h * (.03 + .025 * k_), top_r * .2), .0005, dark(c1, .88))
+            else:
+                mb.disc(pt(0, Lt + Lp, 0), top_r, '#5a4a32', 12, M=M)
+            if big:
+                mb.cyl(pt(0, Lt + Lp * .45, 0), (r0 + r1) * .52, h * .05, c3, M=M, seg=12)
+        elif f == 'cachet':
+            _cachet_3d(mb, pt, M, w, h, d, c1, c2, c3, n=n if n is not None else p.cl)
         elif f == 'pochon':
             mb.box(pt(0, h / 2, 0), (w, h, d), '#eef2f8', M)
             mb.box(pt(0, h - .006, 0), (w * 1.02, .012, d * 1.2), '#d6262f', M)
@@ -726,6 +1004,63 @@ def modele(p, mb=None, o=(0.0, 0.0, 0.0), M=None, vide=False, seg=14):
             mb.cyl(pt(0, 0, 0), w / 2, h * .72, c1, M=M, seg=10)
             mb.cyl(pt(0, h * .72, 0), w * .3, h * .08, c1, M=M, seg=8)
             mb.cyl(pt(0, h * .8, 0), w * .38, h * .2, c3, M=M, seg=8)
+        elif f == 'enceinte':
+            mb.rbox(pt(0, h * .45, 0), (w, h * .9, d), .03, c1, M)
+            for yy in (.28, .62):
+                mb.disc(pt(0, h * yy, d * .51), w * .27, c2, 14, M=Mc(F.rot_x(90)))
+                mb.disc(pt(0, h * yy, d * .52), w * .11, c3, 10, M=Mc(F.rot_x(90)))
+            mb.rbox(pt(0, h * .93, 0), (w * .7, h * .06, d * .2), .01, '#1a1a22', M)
+        elif f == 'pizza':
+            mb.rbox(pt(0, .004, 0), (w, .008, d), .004, '#c9a26a', M)                       # carton
+            for k_ in range(5):                                                             # la part (triangle)
+                ww = w * .86 * (1 - k_ / 5.0)
+                mb.box(pt(0, .013, -d * .42 + k_ * d * .17), (ww, .01, d * .18), c1, M)
+            mb.capsule(pt(-w * .43, .016, -d * .42), pt(w * .43, .016, -d * .42), .009, '#d9a04a')
+            for (px, pz) in ((-.03, -.02), (.02, -.035), (0, .02), (.035, -.005)):
+                mb.cyl(pt(px, .018, pz), .011, .003, c2, M=M, seg=8)
+            mb.rbox(pt(0, .015, 0), (w * 1.02, .024, d * 1.02), .006, '#eef2f8', M)           # film plastique
+        elif f == 'kebab':
+            mb.cyl(pt(0, 0, 0), w * .42, h * .78, c1, M=M, seg=10, r2=w * .5)               # alu
+            mb.ell(pt(0, h * .8, 0), (w * .46, h * .1, w * .4), c2, M=M, seg=10, rings=5)    # pita
+            mb.ell(pt(0, h * .86, .006), (w * .32, h * .06, w * .26), c3, M=M, seg=8, rings=4)  # salade
+            mb.ell(pt(.01, h * .88, -.004), (w * .22, h * .04, w * .2), '#f4f2ee', M=M, seg=8, rings=4)  # sauce
+        elif f == 'pot':
+            mb.cyl(pt(0, 0, 0), w * .38, h * .92, c2, M=M, seg=14, r2=w * .48)
+            mb.cyl(pt(0, h * .3, 0), w * .44, h * .36, c1, M=M, seg=14, r2=w * .47)          # étiquette
+            mb.cyl(pt(0, h * .92, 0), w * .5, h * .06, c3, M=M, seg=14)                     # couvercle
+        elif f == 'barquette':
+            mb.rbox(pt(0, h * .4, 0), (w, h * .8, d), .012, '#e9eef4', M)                   # plastique
+            mb.rbox(pt(0, h * .46, 0), (w * .88, h * .5, d * .82), .01, c1, M)              # la bouffe dedans
+            for k_ in range(6):
+                mb.ell(pt(-w * .3 + k_ * w * .12, h * .72, (k_ % 2 - .5) * d * .3), .012, c3, M=M, seg=6, rings=3)
+            mb.rbox(pt(0, h * .86, 0), (w * 1.02, h * .08, d * 1.02), .01, '#f4f8fc', M)      # couvercle
+            mb.box(pt(0, h * .9, d * .3), (w * .5, .004, d * .2), c2, M)
+        elif f == 'viennoiserie':
+            mb.rbox(pt(0, h * .5, 0), (w, h, d), .02, c1, M)
+            for s_ in (-1, 1):
+                mb.capsule(pt(s_ * w * .2, h * .98, -d * .4), pt(s_ * w * .2, h * .98, d * .4), .007, c2)
+            mb.rbox(pt(0, h * .5, 0), (w * 1.06, h * 1.04, d * 1.06), .02, '#f4f2ee', M)      # sachet papier (léger)
+        elif f == 'baguette':
+            mb.capsule(pt(-w * .44, h * .5, 0), pt(w * .44, h * .5, 0), h * .5, c1)
+            for k_ in range(5):
+                xx = -w * .32 + k_ * w * .16
+                mb.capsule(pt(xx - .018, h * .98, -.012), pt(xx + .018, h * .98, .012), .006, c3)
+        elif f == 'banane':
+            # un petit régime de 3 bananes bien courbées, la queue réunie d'un côté
+            for b_, (dz, dy, s_) in enumerate(((-d * .28, 0, .95), (0, h * .12, 1.0), (d * .28, 0, .92))):
+                pts_ = [(-w * .42 * s_, h * .8), (-w * .22 * s_, h * .32), (0, h * .18), (w * .22 * s_, h * .3),
+                        (w * .4 * s_, h * .62)]
+                for (x0_, y0_), (x1_, y1_) in zip(pts_[:-1], pts_[1:]):
+                    mb.capsule(pt(x0_, y0_ + dy, dz), pt(x1_, y1_ + dy, dz), h * .2, c1)
+                mb.ell(pt(w * .41 * s_, h * .64 + dy, dz), (.006, .006, .006), c2, M=M, seg=6, rings=3)
+            mb.capsule(pt(-w * .42, h * .82, -d * .28), pt(-w * .5, h * .95, 0), .007, c3)
+            mb.capsule(pt(-w * .42, h * .82 + h * .12, 0), pt(-w * .5, h * .95, 0), .007, c3)
+            mb.capsule(pt(-w * .42, h * .82, d * .28), pt(-w * .5, h * .95, 0), .007, c3)
+        elif f == 'pomme':
+            mb.ell(pt(0, h * .45, 0), (w * .5, h * .45, d * .5), c1, M=M, seg=14, rings=8)
+            mb.ell(pt(-w * .15, h * .6, d * .3), (w * .14, h * .14, .01), '#ff7a6a', M=M, seg=8, rings=4)
+            mb.cyl(pt(0, h * .85, 0), .004, .022, c3, M=M, seg=6)
+            mb.ell(pt(.012, h * .97, 0), (.014, .004, .008), c2, M=M, seg=6, rings=3)
         elif f == 'briquet':
             mb.rbox(pt(0, h * .42, 0), (w, h * .84, d), .008, c1, M)
             mb.rbox(pt(0, h * .92, 0), (w * .95, h * .16, d * .95), .004, c2, M)
@@ -769,7 +1104,7 @@ def modele(p, mb=None, o=(0.0, 0.0, 0.0), M=None, vide=False, seg=14):
                     _poly(mb, [(-w * .45, y0), (w * .45, ym), (w * .45, y1), (-w * .45, ym)], dd / 2 + .003, d[3], M, o)
                 else:
                     mb.box(pt(0, ym, dd / 2 + .001), (ww, y1 - y0, .004), d[3], M)
-        elif k in ('d', 's', 'l', 't', 'h', 'r'):
+        elif k in ('d', 's', 'l', 't', 'h', 'r', 'k'):
             y = d[1] * H
             R = rayon_a(f, y)
             s = d[2] * (R if f in PROFILS else BOITES.get(f, (.1, .2, .1))[0] / 2)
@@ -877,6 +1212,8 @@ def icone(p, W=56, Hp=112):
         elif f == 'fiole':
             dr.rounded_rectangle([P2(-w / 2, h * .72), P2(w / 2, 0)], radius=int(.006 * ppm), fill=c255(p.c1))
             dr.rectangle([P2(-w * .38, h), P2(w * .38, h * .78)], fill=c255(p.c3))
+        elif f == 'cachet':
+            _cachet_icone(img, dr, P2, ppm, w, h, p)
         elif f == 'pochon':
             dr.rectangle([P2(-w / 2, h), P2(w / 2, 0)], fill=c255('#eef2f8'))
             dr.rectangle([P2(-w * .4, h * .6), P2(w * .4, h * .1)], fill=c255(p.c1))
@@ -917,7 +1254,7 @@ def icone(p, W=56, Hp=112):
             y0, y1 = d[1] * H, d[2] * H
             hw = demi_largeur(f, (y0 + y1) / 2) * .28
             dr.rectangle([P2(-hw, y1), P2(hw, y0)], fill=c255(d[3]))
-        elif k in ('d', 's', 'l', 't', 'h', 'r'):
+        elif k in ('d', 's', 'l', 't', 'h', 'r', 'k'):
             y = d[1] * H
             R = rayon_a(f, y) if f in PROFILS else BOITES.get(f, (.1, .2, .1))[0] / 2
             s = d[2] * R

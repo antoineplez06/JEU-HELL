@@ -152,12 +152,134 @@ def _cible_joueur(j):
     return 'neutre'
 
 
+# ---------------------------------------------------------------------------------------------- le regard (V14)
+_RX, _RY = 1 / math.radians(32), 1 / math.radians(24)
+
+
+def _vers(p, cible):
+    """angles du regard (de -1 à 1) pour regarder le point cible, ou None s'il est derrière.
+    (en Python pur : bien plus rapide que numpy pour des vecteurs de 3)"""
+    o = p.corps.o
+    X = G.MONDE.X
+    T, H = X[o + 1].tolist(), X[o + 2].tolist()          # torse, tête
+    eg, ed = X[o + 3].tolist(), X[o + 4].tolist()         # épaules
+    ux, uy, uz = H[0] - T[0], H[1] - T[1], H[2] - T[2]
+    n = math.sqrt(ux * ux + uy * uy + uz * uz) or 1e-6
+    ux, uy, uz = ux / n, uy / n, uz / n
+    rx, ry, rz = ed[0] - eg[0], ed[1] - eg[1], ed[2] - eg[2]
+    k = rx * ux + ry * uy + rz * uz
+    rx, ry, rz = rx - ux * k, ry - uy * k, rz - uz * k
+    n = math.sqrt(rx * rx + ry * ry + rz * rz) or 1e-6
+    rx, ry, rz = rx / n, ry / n, rz / n
+    fx, fy, fz = ry * uz - rz * uy, rz * ux - rx * uz, rx * uy - ry * ux
+    e = .08 * p.taille
+    dx, dy, dz = cible[0] - (H[0] + fx * e), cible[1] - (H[1] + fy * e), cible[2] - (H[2] + fz * e)
+    df = dx * fx + dy * fy + dz * fz
+    if df < .05:
+        return None
+    dr = dx * rx + dy * ry + dz * rz
+    gx = math.atan2(dr, df) * _RX
+    gy = math.atan2(dx * ux + dy * uy + dz * uz, math.hypot(df, dr)) * _RY
+    return max(-1.0, min(1.0, gx)), max(-1.0, min(1.0, gy))
+
+
+def _tete_de(q):
+    return G.MONDE.X[q.corps.o + 2].tolist()
+
+
+def _regard(p, j, dt, joueur=False):
+    """où regarde le perso : dans les yeux (la caméra) quand il te parle, toi quand tu passes, celui qui parle
+    dans son groupe, ses mains quand il roule ou boit... avec des petites saccades comme de vrais yeux."""
+    from ursina import camera
+    cam = camera.world_position
+    cam = (cam[0], cam[1], cam[2])
+    p._reg_t = getattr(p, '_reg_t', 0.0) - dt
+    p._sacc_t = getattr(p, '_sacc_t', 0.0) - dt
+    if p._sacc_t <= 0:
+        p._sacc_t = rng.uniform(.35, 1.6)
+        p._sacc = (rng.uniform(-.16, .16), rng.uniform(-.1, .1))
+    sx, sy = getattr(p, '_sacc', (0.0, 0.0))
+    if p.etat != 'ok':
+        return 0.0, -.3
+    if not joueur:                                     # au-delà de 12 m on ne voit pas où vont les yeux
+        cp = G.cam_pivot.position
+        if abs(p.x - cp[0]) + abs(p.z - cp[2]) > 14:
+            return sx, sy
+    cible = None
+    try:
+        dlg = G.UI.ouvert and getattr(G.UI, 'page', '') == 'dialogue' and G.dialogues.ETAT.get('avec') is not None
+    except Exception:
+        dlg = False
+    if joueur:
+        if dlg:
+            q = G.dialogues.ETAT['avec']
+            cible = _tete_de(q)
+        else:
+            for q in G.NPCS:                       # quelqu'un qui parle tout près : on le regarde
+                if q.bul and q.actif and abs(q.x - p.x) + abs(q.z - p.z) < 5:
+                    cible = _tete_de(q)
+                    break
+            if cible is None:
+                fw = camera.forward
+                H = _tete_de(p)
+                cible = (H[0] + fw[0] * 8, H[1] + fw[1] * 8, H[2] + fw[2] * 8)
+        g = _vers(p, cible)
+        if g is None:
+            return sx * .5, sy * .5
+        return g[0] + sx * .4, g[1] + sy * .4
+    if dlg and G.dialogues.ETAT.get('avec') is p:
+        cible = cam                                # il te parle : il regarde la caméra (toi)
+        sx, sy = sx * .25, sy * .25
+    else:
+        dj = math.hypot(j.x - p.x, j.z - p.z)
+        ind = getattr(p, 'ind', None) or {}
+        timide = 'Timide' in ind.get('traits', ())
+        hostile = ind.get('relation', 0) <= -2 or getattr(p, 'poursuit', False)
+        if p._reg_t <= 0:
+            # on te regarde un moment, puis on détourne le regard (plus longtemps si hostile, moins si timide)
+            if dj < 7 and not getattr(p, '_reg_toi', False) and rng.random() < (.35 if timide else .75):
+                p._reg_toi = True
+                p._reg_t = rng.uniform(.8, 1.6) if timide else rng.uniform(1.6, 4.0) * (1.8 if hostile else 1.0)
+            else:
+                p._reg_toi = False
+                p._reg_t = rng.uniform(1.5, 4.5)
+        if getattr(p, '_reg_toi', False) and dj < 8:
+            cible = _tete_de(j)
+            if dj < 3.5 and G.CFG.get('premiere_personne'):
+                cible = cam
+        else:
+            gr = getattr(p, 'groupe', None)
+            if gr is not None:
+                try:
+                    for q in G.gens.GROUPES[gr]['membres']:
+                        if q is not p and q.bul:
+                            cible = _tete_de(q)
+                            break
+                except Exception:
+                    pass
+            if cible is None and getattr(p, 'scene', None) is not None:
+                for q in p.scene['m']:
+                    if q is not p:
+                        cible = _tete_de(q)
+                        break
+    if cible is None:
+        if (p.geste or getattr(p, 'geste_force', None)) in ('mobile', 'roule', 'telephone'):
+            return sx * .3, -.85
+        if getattr(p, 'ivre', 0.0) > .6:
+            return math.sin(p.t * .7 + p.graine) * .5, math.sin(p.t * .5) * .3 - .2
+        return sx, sy
+    g = _vers(p, cible)
+    if g is None:
+        return sx, sy
+    return g[0] + sx * .3, g[1] + sy * .3
+
+
 def _maj_perso(p, j, dt, joueur=False):
     rig = p.rig
     if not hasattr(rig, 'expr'):
         return
     if not hasattr(p, '_expr'):
-        p._expr = np.zeros(5)
+        p._expr = np.zeros(7)
         if not hasattr(p, '_hum_t'):
             p._hum_t, p._hum_force = 0.0, None
         if not hasattr(p, '_cligne'):
@@ -165,7 +287,10 @@ def _maj_perso(p, j, dt, joueur=False):
     p._hum_t -= dt
     p._parle_t = max(0.0, getattr(p, '_parle_t', 0.0) - dt)
     nom = _cible_joueur(j) if joueur else _cible(p, j)
-    tgt = _H.get(nom, _H['neutre']).copy()
+    tgt = np.zeros(7)
+    tgt[:5] = _H.get(nom, _H['neutre'])
+    if nom != 'ko':
+        tgt[5], tgt[6] = _regard(p, j, dt, joueur)
     # petites variations personnelles (sourcils plus ou moins hauts, sourire en coin)
     gv = p.graine
     tgt[1] += (math.sin(gv * 7.3) * .12)
@@ -186,7 +311,10 @@ def _maj_perso(p, j, dt, joueur=False):
         tgt[3] = max(tgt[3], k)
     e = p._expr
     a = min(1.0, dt * 12.0)
-    e += (tgt - e) * a
+    e[:5] += (tgt[:5] - e[:5]) * a
+    e[5:] += (tgt[5:] - e[5:]) * min(1.0, dt * 22.0)           # les yeux bougent vite (saccades)
+    if tgt[3] > .5:
+        e[6] += (-.25 - e[6]) * a                            # paupières mi-closes : le regard baisse
     if b > 0:                 # le clignement ne se lisse pas : c'est un vrai coup de paupiere
         e[3] = max(e[3], tgt[3])
     if np.abs(rig.expr - e).max() > .012:
@@ -214,7 +342,7 @@ def maj(dt):
             continue
         if not p.actif or getattr(p, 'rig_cache', False):
             continue
-        if abs(p.x - cx) + abs(p.z - cz) > 22:          # trop loin pour voir un sourcil bouger
+        if abs(p.x - cx) + abs(p.z - cz) > 18:          # trop loin pour voir un sourcil bouger
             continue
         _maj_perso(p, j, dt2)
     if _A_CALC:

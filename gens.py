@@ -355,10 +355,16 @@ def generer(r=None, arch=None, **force):
     kw['moustache_col'] = kw.get('cheveux', '#2a2230')
     kw.update(force.pop('look', {}))
     L = PS.look(r, **kw)
+    if arch in ('skateur', 'teufeur', 'etudiant', 'punk', 'sportif') and L['tenue'] in ('jogging', 'sweat', 'cuir', 'manteau') \
+            and r.random() < .35:
+        L['ecusson'] = True                       # écusson de manche (streetwear)
     if sexe == 'F':
         L['acc'] -= {'barbe', 'moustache'}
     if L['coiffure'] in ('casquette', 'bonnet', 'casquette_inv') and ('chapeau' in L['acc'] or 'casque_velo' in L['acc']):
         L['coiffure'] = 'court'
+    import details                                 # V14 : montres, bijoux, piercings, tatouages, écouteurs...
+    details.accessoires(L, sexe, arch)
+    L['_acc14'] = True
     traits = r.sample(A['traits'], 2 if r.random() < .55 else 1)
     T = [TRAITS[t] for t in traits]
     ind = dict(arch=arch, prenom=prenom, sexe=sexe, traits=traits, morpho=morpho, L=L,
@@ -453,6 +459,8 @@ DEF_GROUPES = [
     ((-33.4, -12.6), 1.35, ['skateur', 'skateur', 'etudiant', 'teufeur', 'punk'], True),
     ((-60.2, -3.4), 1.2, ['skateur', 'gothique', 'etudiant', 'hipster'], False),
     ((-31.0, -21.6), 1.1, ['etudiant', 'etudiant', 'skateur'], False),
+    # V14 : au fumoir de la boîte
+    ((-36.4, 26.0), 1.15, ['teufeur', 'etudiant', 'gothique', 'punk'], False),
 ]
 RIDERS = []
 
@@ -541,6 +549,89 @@ def _enceinte(gr):
     G.CIRCLES.append((cx, cz, .24, .5))
 
 
+# ---------------------------------------------------------------------------
+#  VOLER L'ENCEINTE D'UN GROUPE (ils te courent après et te frappent ; s'ils te touchent, ils la reprennent)
+# ---------------------------------------------------------------------------
+def interactions_enceintes(j):
+    out = []
+    for gi, gr in enumerate(GROUPES):
+        e = gr.get('enceinte_ent')
+        if e is None or gr.get('volee'):
+            continue
+        d = math.hypot(e.x - j.x, e.z - j.z)
+        if d < 1.4:
+            out.append((d + .1, "Voler l'enceinte", lambda gi=gi: voler_enceinte(gi)))
+    return out
+
+
+def voler_enceinte(gi):
+    import boissons as BO
+    mg = G.magasin
+    gr = GROUPES[gi]
+    j = G.joueur
+    if len(mg.INV) >= mg.MAX_INV:
+        G.UI.notif('Tes poches sont pleines !', color.hex('#ffd166'))
+        return
+    o = mg.Objet(BO.PAR_KEY['enceinte'], (j.x, 1, j.z), paye=True)
+    o.groupe = gi
+    o.son = False
+    mg.ajouter(o)
+    gr['volee'] = True
+    gr['son'] = False
+    gr['enceinte_ent'].enabled = False
+    G.combat.madness(80, "Voler l'enceinte d'un groupe")
+    j.dire(rng.choice(["*attrape l'enceinte et court*", "Elle est à moi maintenant !", "Merci pour le son !"]), 1.6)
+    for p in gr['membres']:
+        if p.etat == 'ok' and p.actif:
+            p.dire(rng.choice(["HÉ ! NOTRE ENCEINTE !", "AU VOLEUR !", "Rends-la, toi !", "Attrapez-le !"]), 2.2,
+                   '#ff9a9a')
+            G.combat.bagarre(p)
+
+
+def a_enceinte_de(gi):
+    return next((o for o in G.magasin.INV if o.p is not None and o.p.special == 'enceinte'
+                 and getattr(o, 'groupe', None) == gi), None)
+
+
+def reprendre_enceinte(gi, p=None):
+    gr = GROUPES[gi]
+    o = a_enceinte_de(gi)
+    if o is not None:
+        G.magasin.retirer(o)
+        o.detruire()
+    gr['volee'] = False
+    gr['son'] = gr['enceinte']
+    if gr.get('enceinte_ent') is not None:
+        gr['enceinte_ent'].enabled = True
+    if p is not None:
+        p.dire(rng.choice(["Elle est à NOUS. Merci.", "Et la prochaine fois, c'est la tête.", "Rends ça, voleur !"]), 2.2)
+    G.UI.notif('Ils ont repris leur enceinte.', color.hex('#ff9a9a'), 2.5)
+    for m in gr['membres']:
+        G.combat.fin_bagarre(m)
+
+
+def _musique_joueur(dt):
+    """l'enceinte volée allumée : des notes de musique autour de toi."""
+    st = _MUS_J
+    st['t'] -= dt
+    j = G.joueur
+    on = any(getattr(o, 'son', False) for o in G.magasin.INV if o.p is not None and o.p.special == 'enceinte')
+    if on and st['t'] <= 0:
+        st['t'] = .45
+        t = Entity(position=Vec3(j.x, 1.1, j.z), billboard=True, shader=G.RD.LUMINEUX)
+        _note_node().copy_to(t)
+        c = color.hsv(rng.uniform(0, 360), .6, 1)
+        t.set_color_scale(c[0], c[1], c[2], 1)
+        st['notes'].append([t, 1.6, rng.uniform(-.5, .5), rng.uniform(-.5, .5)])
+    for n in list(st['notes']):
+        n[1] -= dt
+        n[0].position += Vec3(n[2] * dt, dt * .9, n[3] * dt)
+        if n[1] <= 0:
+            destroy(n[0])
+            st['notes'].remove(n)
+
+
+_MUS_J = dict(t=0.0, notes=[])
 _OBJ_MAIN = {}
 
 
@@ -568,12 +659,14 @@ def objet_main(p, quoi):
         _OBJ_MAIN[quoi].copy_to(e)
         d[quoi] = e
     p.rig.tenir_g(e, .0 if quoi == 'clope' else .02)
+    p.rig.prop_g_clope = quoi == 'clope'
     return e
 
 
 def lacher_main(p):
     if getattr(p.rig, 'prop_g', None) is not None:
         p.rig.tenir_g(None)
+    p.rig.prop_g_clope = False
 
 
 # petits gestes de gens qui attendent (file, persos plantes la) : on voit ce qu'ils font
@@ -757,6 +850,7 @@ def maj(dt):
             if n[1] <= 0:
                 destroy(n[0])
                 gr['notes'].remove(n)
+    _musique_joueur(dt)
     for m in list(MEGOTS):
         m.maj(dt)
     for c in list(COEURS):

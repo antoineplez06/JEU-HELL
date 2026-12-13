@@ -13,7 +13,8 @@ import formes as F
 
 G = None
 INV = []
-ETAT = dict(sel=0, argent=20.0, anims=[], ouvert=None, dab=0, dans_pak=False, vols=0, msg_cd=0.0)
+MAX_INV = 10                    # la barre d'inventaire : 10 objets
+ETAT = dict(sel=0, argent=20.0, banque=120.0, anims=[], ouvert=None, dab=0, dans_pak=False, vols=0, msg_cd=0.0)
 OBJETS = []        # tous les objets du monde (au sol, en vol, portes)
 PIECES = []
 GS = dict(etat='caisse', t=6.0, regard=180.0, susp=0.0, voit=False, alerte_t=0.0, appel_t=0.0, cible=None,
@@ -131,7 +132,9 @@ class Objet:
         tag = '' if self.paye else BO_euros(p.prix)
         if p.special == 'clope':
             tag = 'allumée' if getattr(self, 'allumee', False) else ''
-        if p.special in ('paquet', 'coke', 'poppers', 'feuilles'):
+        if G.briquet.est_briquet(self):
+            tag = G.briquet.etiquette(self)
+        if p.special in ('paquet', 'coke', 'poppers', 'feuilles', 'chewing', 'taz'):
             tag = 'x%d' % round(self.cl)
         if p.special in ('beuh', 'shit', 'tabac_rouler'):
             tag = '%d %%' % round(100 * self.cl / max(1, p.cl))
@@ -178,8 +181,9 @@ class Objet:
         p = self.ent.position + self.vel * dt
         r = .12
         impact = 0.0
-        if p.y < r:
-            p.y = r
+        sol = G.objets.hauteur_plateforme(p.x, p.z)          # carré VIP surélevé
+        if p.y < r + sol:
+            p.y = r + sol
             impact = max(impact, -self.vel.y)
             if self.vel.y < -2:
                 self.vel.y *= -.35
@@ -233,10 +237,10 @@ class Objet:
                     self.vel.x *= -.3
                     self.vel.z *= -.3
                     break
-        if sp < .4 and p.y <= r + .02:
+        if sp < .4 and p.y <= r + sol + .02:
             self.etat = 'sol'
             self.ent.rotation = (0, self.ent.rotation_y, 0)
-            self.ent.y = 0 if p.y < .3 else p.y - r
+            self.ent.y = sol if p.y < .3 + sol else p.y - r
 
     def casser(self):
         G.eclats(self.ent.position, self.p.c1)
@@ -282,12 +286,13 @@ def _equiper():
             t.ent.scale = .75 if t.special == 'plot' else 1.0
         else:
             j.rig.tenir(None)
+    j.rig.prop_clope = bool(t is not None and t.p is not None and t.p.special in ('clope', 'joint'))
     j.porte = False
 
 
 def ajouter(o):
-    if len(INV) >= 6:
-        G.UI.notif('Tes poches sont pleines ! (6 objets max)', color.hex('#ffd166'))
+    if len(INV) >= MAX_INV:
+        G.UI.notif('Tes poches sont pleines ! (%d objets max)' % MAX_INV, color.hex('#ffd166'))
         return False
     ancien = tenu()
     INV.append(o)
@@ -298,19 +303,34 @@ def ajouter(o):
     return True
 
 
-def selectionner(i):
-    if i == ETAT['sel'] or i >= len(INV):
+def selectionner(i, basculer=False):
+    """i = -1 : les mains vides. Avec basculer (touches 1-0) : re-choisir l'objet qu'on tient = le ranger."""
+    if i >= len(INV):
         return
+    if i == ETAT['sel']:
+        if i < 0 or not basculer:
+            return
+        i = -1
     ancien = tenu()
     ETAT['sel'] = i
     if ancien and not ancien.paye:
         planquer(ancien)
     _equiper()
+    if i < 0 and ancien is not None:
+        G.UI.notif('Mains vides', color.hex('#c8bfae'), 1.0)
 
 
 def suivant(sens=1):
-    if len(INV) > 1:
-        selectionner((ETAT['sel'] + sens) % len(INV))
+    """la molette passe d'un objet à l'autre... et par « mains vides »."""
+    if not INV:
+        return
+    n = len(INV) + 1                          # + la case « mains vides »
+    k = (ETAT['sel'] + 1 + sens) % n
+    selectionner(k - 1)
+
+
+def mains_vides():
+    selectionner(-1) if ETAT['sel'] >= 0 else None
 
 
 def planquer(o):
@@ -325,7 +345,7 @@ def retirer(o):
         i = INV.index(o)
         INV.remove(o)
         if ETAT['sel'] >= len(INV):
-            ETAT['sel'] = max(0, len(INV) - 1)
+            ETAT['sel'] = max(0, len(INV) - 1) if ETAT['sel'] >= 0 else -1
         elif i < ETAT['sel']:
             ETAT['sel'] -= 1
     _equiper()
@@ -371,7 +391,8 @@ def ramasser(o):
 
 
 def a_briquet():
-    return any(o.p is not None and (o.p.key == 'briquet' or getattr(o.p, 'special', None) == 'briquet') for o in INV)
+    """un briquet (ou un Clipper) qui a encore de l'essence."""
+    return G.briquet.premier_utilisable() is not None
 
 
 def remise():
@@ -504,13 +525,24 @@ class Piece:
 
 
 def dab():
-    if ETAT['dab'] >= 3:
-        G.joueur.dire('Plafond atteint. Carte bloquée.', 2.5, '#ff9a9a')
+    """le distributeur retire 20 € de ton compte en banque (120 € au départ, + les virements)."""
+    if ETAT['banque'] < 20 - 1e-6:
+        G.joueur.dire('Solde insuffisant... Il me reste %s sur le compte.' % BO_euros(ETAT['banque']), 2.5, '#ff9a9a')
+        G.UI.notif('Compte : %s. Il faut au moins 20 € pour retirer.' % BO_euros(ETAT['banque']), color.hex('#ff9a9a'), 3)
         return
     ETAT['dab'] += 1
+    ETAT['banque'] -= 20.0
     G.joueur.geste, G.joueur.gt, G.joueur.geste_dur = 'payer', 0.0, .6
     gagner(20.0)
-    G.UI.notif('Retrait de 20 € (%d/3)' % ETAT['dab'], color.hex('#7dffb0'))
+    G.UI.notif('Retrait de 20 €  ·  il reste %s sur ton compte' % BO_euros(ETAT['banque']), color.hex('#7dffb0'))
+
+
+def virement(montant, de):
+    """de l'argent arrive sur ton compte (il faut aller le retirer au distributeur)."""
+    ETAT['banque'] += montant
+    G.son.jouer('pieces', None, .7, var=0)
+    G.UI.notif('Virement reçu : %s de %s. Va le retirer au distributeur (compte : %s).' % (
+        BO_euros(montant), de, BO_euros(ETAT['banque'])), color.hex('#7dffb0'), 5)
 
 
 # ---------------------------------------------------------------------------
@@ -551,11 +583,10 @@ def fermer_catalogue():
 
 
 def prendre(p, r):
-    if len(INV) >= 6:
-        G.UI.notif('Tes poches sont pleines ! (6 objets max)', color.hex('#ffd166'))
+    """prendre un article dans le rayon : le catalogue reste ouvert (on peut en prendre plusieurs)."""
+    if len(INV) + len(ETAT['anims']) >= MAX_INV:
+        G.UI.notif('Tes poches sont pleines ! (%d objets max)' % MAX_INV, color.hex('#ffd166'))
         return
-    G.UI.fermer()
-    fermer_catalogue()
     j = G.joueur
     pt = r['pt']
     zone = r['zone']
@@ -571,9 +602,10 @@ def prendre(p, r):
     o = Objet(p, start, paye=False)
     o.etat = 'anim'
     o.ent.scale = .2
-    ETAT['anims'].append(dict(o=o, t=0.0, a=Vec3(start), dur=.5))
+    ETAT['anims'].append(dict(o=o, t=0.0, a=Vec3(start), dur=.5, rayon=r))
     if r.get('derriere') and GS['voit']:
         GS['susp'] = 1.0
+    G.UI.notif('Pris : %s' % p.nom, color.hex('#ffd166'), 1.2)
 
 
 def acheter_au_comptoir(p):
@@ -583,11 +615,12 @@ def acheter_au_comptoir(p):
     if ETAT['argent'] < p.prix * remise():
         gerant_dit("Il te manque %s, mon grand." % BO_euros(p.prix * remise() - ETAT['argent']), 2.5)
         return
-    if len(INV) >= 6:
-        G.UI.notif('Tes poches sont pleines ! (6 objets max)', color.hex('#ffd166'))
+    if len(INV) + len(ETAT['anims']) >= MAX_INV:
+        G.UI.notif('Tes poches sont pleines ! (%d objets max)' % MAX_INV, color.hex('#ffd166'))
         return
-    G.UI.fermer()
-    fermer_catalogue()
+    if p.cat != 'tabac':
+        G.UI.fermer()
+        fermer_catalogue()
     payer_argent(round(p.prix * remise(), 2))
     GS['etat'] = 'service'
     GS['t'] = 6.0
@@ -599,6 +632,7 @@ def acheter_au_comptoir(p):
         GS['etat'], GS['t'] = 'caisse', 4.0
         GS['service'] = None
         gerant_dit("Tiens. Et t'as rien vu, hein.", 2.0)
+        ouvrir_tabac()                                    # le catalogue reste ouvert : autre chose ?
         return
     gerant_dit("Une %s ? Je te sors ça." % p.nom.split()[0].lower(), 2.0)
 
@@ -628,7 +662,7 @@ def interactions(j):
     out = []
     t = tenu()
     for o in OBJETS:
-        if o.etat != 'sol' or len(INV) >= 6:
+        if o.etat != 'sol' or len(INV) >= MAX_INV:
             continue
         d = math.hypot(o.x - j.x, o.z - j.z)
         if d < 1.3:
@@ -636,7 +670,7 @@ def interactions(j):
     dx, dz = G.D.DATA['dab']
     d = math.hypot(dx - j.x, dz - j.z)
     if d < 1.4:
-        out.append((d, 'Retirer 20 € au distributeur', dab))
+        out.append((d, 'Retirer 20 € au distributeur (compte : %s)' % BO_euros(ETAT['banque']), dab))
     if dans_pak(j.x, j.z):
         r = rayon_proche()
         if r:
@@ -974,6 +1008,9 @@ def maj(dt):
                 o.ent.position = Vec3(G.joueur.x, 0, G.joueur.z)
             else:
                 G.son_bulle(p, 'Pop !', '#ffd166')
+            r_ = a.get('rayon')
+            if r_ is not None and ETAT['ouvert'] is r_ and G.UI.page == 'catalogue':
+                ouvrir_rayon(r_)                          # le total « à payer » se met à jour, on continue
     for o in OBJETS:
         o.maj(dt)
     for pc in PIECES:

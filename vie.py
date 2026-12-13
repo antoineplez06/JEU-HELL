@@ -15,6 +15,8 @@ FEU = dict(t=0.0, phase='voitures')      # voitures (vert) -> orange -> pietons 
 CYCLE = (('voitures', 11.0), ('orange', 2.2), ('pietons', 7.0))
 AMPOULES = []
 PIGEONS = []
+CALME = [False]          # V14 : délire « parler aux pigeons » : ils viennent picorer devant toi au lieu de s'envoler
+APPAT = [None]
 VAPEUR = []
 PAPILLONS = []
 CHAT = {}
@@ -128,6 +130,28 @@ class Pigeon:
         self.t += dt
         j = G.joueur
         d = math.hypot(j.x - self.e.x, j.z - self.e.z)
+        if CALME[0] and APPAT[0] is not None and math.hypot(self.home.x - APPAT[0][0], self.home.z - APPAT[0][1]) < 9:
+            ax, az, ayaw = APPAT[0]
+            a = math.radians(ayaw)
+            off = (id(self) % 97) / 97.0 * 6.283
+            tx = ax + math.sin(a) * .95 + math.cos(off) * .5
+            tz = az + math.cos(a) * .95 + math.sin(off) * .5
+            dx, dz = tx - self.e.x, tz - self.e.z
+            l = math.hypot(dx, dz)
+            self.e.y = max(0.0, self.e.y - dt * 2.5)
+            for a_, s in self.ailes:
+                a_.rotation_z = s * 40 * math.sin(self.t * 22) if self.e.y > .02 else 0
+            if l > .12:
+                v = min(l, (3.0 if self.e.y > .02 else .7) * dt)
+                self.e.x += dx / l * v
+                self.e.z += dz / l * v
+                self.e.rotation_y = math.degrees(math.atan2(dx, dz))
+                self.e.rotation_x = 0
+            else:
+                self.e.rotation_y = math.degrees(math.atan2(ax - self.e.x, az - self.e.z))
+                self.e.rotation_x = 30 * abs(math.sin(self.t * 7)) if int(self.t * 1.7) % 2 == 0 else 0
+            self.etat = 'sol'
+            return
         if self.etat == 'sol' and d > 25:
             return
         if self.etat == 'sol':

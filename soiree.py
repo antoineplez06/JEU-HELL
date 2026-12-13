@@ -63,6 +63,19 @@ def appuyer():
     if o.p and o.p.special in ('clope', 'paquet'):
         fumer(o)
         return
+    if o.p and o.p.special == 'chewing':
+        G.substances.macher(o)
+        return
+    if G.briquet.est_briquet(o):                     # V14 : la flamme tant qu'on maintient
+        G.briquet.flamme(o, True)
+        return
+    if o.p and o.p.special == 'enceinte':
+        o.son = not getattr(o, 'son', False)
+        G.joueur.dire(rng.choice(["*monte le son à fond*", "C'EST MA SOIRÉE !", "*boum boum boum*"]) if o.son
+                      else "*coupe le son*", 1.6)
+        if o.son:
+            G.combat.madness(20, "Mettre le son de l'enceinte volée")
+        return
     if o.p and o.p.special in ('joint', 'coke', 'taz', 'lsd', 'poppers'):
         G.substances.utiliser(o)
         return
@@ -88,6 +101,10 @@ def appuyer():
 
 
 def relacher():
+    o = G.magasin.tenu()
+    if o is not None and G.briquet.est_briquet(o) and getattr(o, 'flamme_on', False):
+        G.briquet.flamme(o, False)
+        return
     if ETAT['mode'] == 'attente':
         commencer_gorgee()
     elif ETAT['mode'] == 'culsec':
@@ -120,16 +137,40 @@ def _boire(o, cl, culsec):
         G.combat.madness(2 if o.p.degre < 15 else 6, 'Une gorgée de ' + o.p.nom.split(' (')[0])
     if o.p.key == 'eau':
         IV.nausee = max(0.0, IV.nausee - .05 * cl / 10)
+        try:
+            G.cannabis.a_bu_eau()
+        except Exception:
+            pass
     if o.p.key == 'cafe' and not o.paye is False:
         pass
     return cl
 
 
 def manger(o):
+    """manger : ça cale (l'alcool monte moins vite), ça fait baisser l'ivresse et ça rend des PV."""
     j = G.joueur
-    j.geste, j.gt, j.geste_dur = 'boire', 0.0, .9
+    j.geste, j.gt, j.geste_dur = 'boire', 0.0, 1.1
     IV.manger()
-    j.dire(rng.choice(['Miam.', 'Ça cale.', 'Crunch crunch.']), 1.5)
+    moins, pv, cale = BO.EFFET_MANGER.get(o.p.key, (.03, 4, 45))
+    IV.cale = max(IV.cale, cale)
+    perdu = min(IV.bac, moins)
+    IV.bac -= perdu
+    IV.estomac *= .8                                  # la bouffe éponge un peu ce qui n'est pas encore passé
+    C = G.combat.PV
+    avant = C['pv']
+    C['pv'] = min(C['max'], C['pv'] + pv)
+    G.son.jouer('gorgee', (j.x, 1.6, j.z), .5, rate=.7)
+    try:
+        G.cannabis.a_mange(o.p.key)
+    except Exception:
+        pass
+    if o.p.key in BO.EFFET_MANGER:
+        j.dire(rng.choice(['Miam.', 'Ça fait du bien...', 'Je revis.', '*mâche bruyamment*', 'Ça éponge.']), 1.6)
+        G.UI.notif('%s : -%.2f g/L%s' % (o.p.nom, perdu, ('  ·  +%d PV' % round(C['pv'] - avant)) if C['pv'] > avant else ''),
+                   color.hex('#9be36a'), 2.6)
+        G.UI.montrer('pv', 2.5)
+    else:
+        j.dire(rng.choice(['Miam.', 'Ça cale.', 'Crunch crunch.']), 1.5)
     if not o.paye:
         G.magasin.planquer(o)
     G.magasin.retirer(o)
@@ -320,6 +361,19 @@ def pisser():
     j.dire(rng.choice(['Aaaaah...', 'Ça fait du bien...', 'Enfin...', 'Pschhhhh']), 2.4, '#ffe14a')
     G.UI.notif("Pipi : une barre d'alcoolémie en moins (-%s g/L)" % ('%.2f' % perte).replace('.', ','),
                color.hex('#ffe14a'), 3.5)
+    zone = G.D.zone_club(j.x, j.z) if G.JS['in_club'] else None
+    if zone in ('wc_h', 'wc_f'):                     # aux toilettes : enfin propre
+        if zone == 'wc_f':
+            G.combat.madness(40, 'Pisser dans les toilettes des femmes')
+            for p in G.NPCS:
+                if p.etat == 'ok' and p.actif and math.hypot(p.x - j.x, p.z - j.z) < 6 and getattr(p, 'ind', None):
+                    p.dire(rng.choice(["Euh... c'est les toilettes des FEMMES ici !", "Sors d'ici !", "Il se croit où, lui ?"]),
+                           2.4, '#ff9fd6')
+                    break
+        else:
+            j.dire(rng.choice(["Enfin des vraies toilettes.", "Comme un gentleman.", "Ahh, la civilisation."]), 2.0)
+            G.combat.madness(5, 'Aller aux toilettes comme un adulte')
+        return
     # qui regarde ?
     temoins = 0
     for p in G.NPCS:
@@ -445,7 +499,7 @@ def fumer(o):
         sortir_clope(o)
         return
     if not getattr(o, 'allumee', False):
-        if G.magasin.a_briquet():
+        if G.briquet.utiliser_pour_allumer():
             allumer(o)
             G.combat.madness(10, 'Allumer une clope')
             return
@@ -454,6 +508,8 @@ def fumer(o):
                    color.hex('#ffd166'), 3.5)
         return
     ETAT['fume_cd'] = 1.1
+    if G.club.fumer_interdit():                     # dans la boîte : seulement au fumoir
+        return
     j.geste, j.gt, j.geste_dur = 'fume', 0.0, 1.0
     G.son.jouer('taffe', (j.x, 1.6, j.z), .6)
     G.apparence.a_fume()
@@ -566,6 +622,12 @@ def maj(dt):
 
 def reaction_pnj(p):
     """phrase d'un PNJ a qui on parle, selon l'etat du joueur (ou None)."""
+    try:
+        r = G.cannabis.reaction_pnj()
+        if r:
+            return r
+    except Exception:
+        pass
     e = IV.etat
     best = None
     for k in sorted(IVM.REACTIONS):
@@ -598,6 +660,10 @@ def appliquer_ecran(dt):
     camera.set_shader_input('flash_col', ETAT['flash_col'])
     camera.set_shader_input('noir', ETAT['noir'])
     camera.set_shader_input('psy', f.get('psy', 0.0) * max(.35, k))
+    camera.set_shader_input('weed', f.get('weed', 0.0) * k)
+    camera.set_shader_input('pulse', f.get('pulse', 0.0) * k)
+    camera.set_shader_input('blanc', f.get('blanc', 0.0) * max(.5, k))
+    camera.set_shader_input('tourne', f.get('tourne', 0.0) * k)
     camera.set_shader_input('chat', f.get('chat', 0.0))
     bd = 1.0 if G.CFG.get('style_bd', True) else 0.0
     camera.set_shader_input('encre', .9 * bd)

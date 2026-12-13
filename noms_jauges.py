@@ -145,12 +145,29 @@ POPPERS = [
     (11, 'Fusée humaine'),
 ]
 
+# crise blanche (secondes restantes)
+BLANC = [
+    (0, 'Ça revient doucement'),
+    (20, 'Blanc comme un cachet'),
+    (45, 'Fantôme du trottoir'),
+    (70, 'Mode linceul'),
+]
+
+# le monde tourne (alcool + joint, 0 -> 1)
+TOURNIS = [
+    (0, 'Léger roulis'),
+    (.35, 'Manège de foire'),
+    (.65, 'Tambour de machine à laver'),
+]
+
 # titres de niveau d'experience (index = niveau ; au-dela du dernier, on garde le dernier)
 NIVEAUX = {
     'alcool': ['', 'Buveur de Champomy', 'Touriste du houblon', 'Habitué du comptoir', 'Foie en kevlar',
                'Éponge diplômée', 'Sommelier de caniveau', 'Légende du zinc'],
     'nicotine': ['', 'Tousseur amateur', 'Fumeur du dimanche', 'Pause-clope professionnel', 'Cheminée de quartier',
                  'Dragon de la rue', 'Sage enfumé', 'Légende du cendrier'],
+    'cannabis': ['', 'Touche-à-tout du bédo', 'Fumeur de parc', 'Rouleur du dimanche', 'Chimiste du canapé',
+                 'Sage de la fumette', 'Gourou du tonc', 'Légende du bang'],
     'debrouille': ['', 'Touriste égaré', 'Petit malin', 'Renard du trottoir', 'Ninja de supérette',
                    'Arsène Lupin du dimanche', 'Fantôme du quartier', 'Roi de la débrouille'],
 }

@@ -362,6 +362,8 @@ PLACEMENTS = [
 def init(g):
     global G
     G = g
+    for d in G.D.DATA.get('plateformes', []):
+        Plateforme(d['rect'], d['h'], d.get('rampe'))
     for (k, x, z, yaw) in PLACEMENTS:
         Objet(k, x, z, yaw)
     for (x, z, yaw, col, verrou, kind) in ((12.4, -17.0, 270, '#e8735a', True, 'velo'),
@@ -401,6 +403,7 @@ def init(g):
         p.trick_rate = 0.0
         p.trick = None
         v.affiche()
+    G.livraison.creer_mobylette()
     for g_ in G.gens.GROUPES:
         for p in g_['membres']:
             if p.ind.get('velo_cargo'):
@@ -552,6 +555,43 @@ class Module:
         e = Entity(position=(self.x, 0, self.z), rotation_y=self.yaw, shader=G.RD.MONDE)
         mb.node(self.kind).reparent_to(e)
 
+
+
+class Plateforme:
+    """un sol surélevé (le carré VIP de la boîte) ou un escalier (rampe montante le long d'un axe)."""
+    kind = 'plateforme'
+
+    def __init__(self, rect, h, rampe=None):
+        self.rect, self.H, self.rampe = rect, h, rampe
+        RAMPES.append(self)
+        PLATEFORMES.append(self)
+
+    def hauteur(self, x, z):
+        x0, x1, z0, z1 = self.rect
+        if not (x0 <= x <= x1 and z0 <= z <= z1):
+            return None
+        if self.rampe == 'x-':                      # monte vers les x décroissants (en haut à x0)
+            return self.H * (x1 - x) / (x1 - x0)
+        if self.rampe == 'x+':
+            return self.H * (x - x0) / (x1 - x0)
+        if self.rampe == 'z-':
+            return self.H * (z1 - z) / (z1 - z0)
+        if self.rampe == 'z+':
+            return self.H * (z - z0) / (z1 - z0)
+        return self.H
+
+
+PLATEFORMES = []
+
+
+def hauteur_plateforme(x, z):
+    """hauteur du sol surélevé sous (x, z), 0 ailleurs (pour les PNJ et les objets : rapide)."""
+    h = 0.0
+    for p in PLATEFORMES:
+        hh = p.hauteur(x, z)
+        if hh is not None and hh > h:
+            h = hh
+    return h
 
 
 def hauteur_sol(x, z):
@@ -1273,6 +1313,9 @@ def etat_pose(v=None):
     v = v or ETAT['monte']
     if v is None:
         return None
+    pf = getattr(v, 'pose_force', None)          # V14 : le livreur a l'arret / qui tend l'enveloppe
+    if pf:
+        return pf
     if v.skate:
         return 'skate'
     if v.trott:
@@ -1422,7 +1465,7 @@ def chocs_voitures():
                 if o.m > 5 and rng.random() < .5:
                     c.klaxon()
         for v in VELOS:
-            if v is ETAT['monte'] or v.z < 42 or v.z > 54:
+            if v is ETAT['monte'] or v.z < 42 or v.z > 54 or getattr(v, 'livreur', False):
                 continue
             if abs(v.x - c.cx) < 2.6 and abs(v.z - c.lane_z) < 1.4:
                 v.couche = True

@@ -37,8 +37,8 @@ ROYAL = P('royal', 'Le Royal', 'illicite', 5, 0.0, 50.0, 'royal', '#f6f0dc', '#d
 ROYAL.puissance = 5
 COKE = P('coke', 'Cocaïne (1 g)', 'illicite', 3, 0.0, 50.0, 'pochon', '#f4f4f8', '#ffffff', '#c9c6dc',
          "3 traces dans le gramme. Au bout de 10 traces dans la soirée : overdose.", [], special='coke')
-TAZ = P('taz', 'Taz', 'illicite', 1, 0.0, 5.0, 'pochon', '#ff8fd0', '#ffffff', '#ff5fa8',
-        "Un cachet rose avec un dauphin dessus.", [], special='taz')
+TAZ = P('taz', 'Taz', 'illicite', 1, 0.0, 5.0, 'cachet', '#4f86f0', '#c4dcff', '#26489c',
+        "Un cachet bleu en forme de diamant, avec une tête de diable gravée dessus.", [], special='taz')
 LSD = P('lsd', 'Buvard de LSD', 'illicite', 1, 0.0, 10.0, 'buvard', '#ffd166', '#ff5f8f', '#2a2a36',
         "Un petit carré de papier avec un smiley.", [], special='lsd')
 POPPERS = P('poppers', 'Poppers « Rush Hour »', 'tabac', 6, 0.0, 12.0, 'fiole', '#6a4220', '#ffd23a', '#d6262f',
@@ -68,7 +68,10 @@ S = dict(
 CALECON = []
 HALLU = []
 YEUX = dict(nodes=None)
-DUREE_LSD = 200.0
+DUREE_LSD = 720.0          # LSD : ~10 h dans la vraie vie -> 12 min de jeu (montée ~1 min)
+DUREE_TAZ = 420.0          # MDMA : 3 à 6 h -> 7 min (montée ~45 s, redescente ~1 min 30)
+DUREE_COKE = 110.0         # cocaïne sniffée : 20 à 40 min -> ~2 min par trace (on peut relancer, jusqu'à 4 min)
+DUREE_POP = 35.0           # poppers : 1 à 2 min -> 35 s
 
 
 def init(g):
@@ -121,12 +124,51 @@ def menu_dealer(p, txt):
     arg = G.magasin.ETAT['argent']
     ch = []
     for prod in DEALER_MENU:
-        lab = '%s  —  %s' % (prod.nom, BO_euros(prod.prix))
+        lab = '%s  —  %s' % (prod.nom + (' (1 cachet)' if prod is TAZ else ''), BO_euros(prod.prix))
         ch.append((lab, (lambda prod=prod: acheter_dealer(p, prod)) if arg >= prod.prix
                    else (lambda prod=prod: pas_assez(p, prod))))
+        if prod is TAZ:
+            ch.append(('Un pochtar de taz (2 à 10, moins cher à la pièce)...', lambda: menu_pochtar(p)))
     ch.append(("C'est quoi la différence entre le joint et le Royal ?", lambda: expliquer(p)))
     ch.append(('Rien, je passais.', d.fermer))
     d.ouvrir(p, txt + '\n(Tu as %s)' % BO_euros(arg), ch, titre='Jordan  ·  « Le Pharmacien »', col='#9fe0d8')
+
+
+def prix_pochtar(n):
+    """plus tu en prends, moins c'est cher à la pièce : 1 = 5 €, 2 = 9 €, 5 = 19 €, 10 = 33 €."""
+    return float(round(TAZ.prix * n ** .82))
+
+
+def menu_pochtar(p, page=0):
+    d = G.dialogues
+    arg = G.magasin.ETAT['argent']
+    ch = []
+    ns = range(2, 7) if page == 0 else range(7, 11)
+    for n in ns:
+        pr = prix_pochtar(n)
+        lab = '%d taz  —  %s  (%s pièce)' % (n, BO_euros(pr), BO_euros(pr / n))
+        ch.append((lab, (lambda n=n: acheter_dealer(p, TAZ, n)) if arg >= pr else (lambda: pas_assez(p, TAZ))))
+    ch.append(('Plus...' if page == 0 else 'Moins...', lambda: menu_pochtar(p, 1 - page)))
+    ch.append(('Retour', lambda: menu_dealer(p, "Autre chose ?")))
+    d.ouvrir(p, "Combien t'en veux dans le pochtar ? Dix max, je suis pas grossiste.\n(Tu as %s)" % BO_euros(arg), ch,
+             titre='Jordan  ·  « Le Pharmacien »', col='#9fe0d8')
+
+
+def remodeler_taz(o):
+    """le pochtar se vide : on redessine le sachet avec les cachets qui restent."""
+    try:
+        n = max(1, int(round(o.cl)))
+        if getattr(o, '_mod', None) == n:
+            return
+        o._mod = n
+        import formes as F
+        mb = F.MB()
+        BO.modele(o.p, mb, n=n)
+        o.node.remove_node()
+        o.node = mb.node('objet')
+        o.node.reparent_to(o.ent)
+    except Exception:
+        pass
 
 
 def BO_euros(v):
@@ -145,15 +187,19 @@ def pas_assez(p, prod):
                        [('Ok...', G.dialogues.fermer)], titre='Jordan  ·  « Le Pharmacien »')
 
 
-def acheter_dealer(p, prod):
+def acheter_dealer(p, prod, n=1):
     mg = G.magasin
-    if len(mg.INV) >= 6:
+    if len(mg.INV) >= mg.MAX_INV:
         G.dialogues.ouvrir(p, "T'as les mains pleines, frère. Range un truc.", [('Ah oui.', G.dialogues.fermer)],
                            titre='Jordan  ·  « Le Pharmacien »')
         return
-    mg.ETAT['argent'] -= prod.prix
-    G.UI.popup_argent(-prod.prix)
+    prix = prix_pochtar(n) if (prod is TAZ and n > 1) else prod.prix
+    mg.ETAT['argent'] -= prix
+    G.UI.popup_argent(-prix)
     o = mg.Objet(prod, (G.joueur.x, 1, G.joueur.z), paye=True)
+    if n > 1:
+        o.cl = n
+        remodeler_taz(o)
     mg.ajouter(o)
     G.combat.madness(60, 'Acheter au dealer')
     G.dialogues.ouvrir(p, rng.choice(["Tiens. On s'est jamais vus.", "Voilà. Et tu le planques, hein.",
@@ -249,85 +295,100 @@ def utiliser(o):
         renifler(o)
 
 
+def macher(o):
+    """un chewing-gum : pendant 4 minutes, la mâchoire travaille dessus au lieu de serrer les dents."""
+    j = G.joueur
+    S['gum_t'] = 240.0
+    o.cl -= 1
+    j.geste, j.gt, j.geste_dur = 'boire', 0.0, .5
+    j.dire(rng.choice(["*mâche*", "Menthe forte. Ça pique les yeux.", "*mâche la bouche ouverte*"]), 1.4)
+    if o.cl <= 0:
+        _fini(o)
+
+
+def _dents(dt):
+    """le taz fait serrer les dents : -5 PV par minute (20 PV max par taz), sauf avec un chewing-gum."""
+    j = G.joueur
+    S['gum_t'] = max(0.0, S.get('gum_t', 0.0) - dt)
+    if k_taz() < .15:
+        return
+    if S['gum_t'] > 0:
+        if rng.random() < dt / 25.0 and j.btime <= 0:
+            j.dire(rng.choice(["*mâche frénétiquement*", "*mâche, mâche, mâche*", "Ce chewing-gum, c'est ma vie."]), 1.4)
+        return
+    if S.get('dents_perdu', 0.0) >= 20.0:
+        return
+    S['dents_acc'] = S.get('dents_acc', 0.0) + dt * 5.0 / 60.0
+    if S['dents_acc'] >= 1.0:
+        S['dents_acc'] -= 1.0
+        S['dents_perdu'] = S.get('dents_perdu', 0.0) + 1.0
+        G.combat.perdre(1, 'Mâchoire en vrac (dents serrées sous taz)')
+        if rng.random() < .25 and j.btime <= 0:
+            j.dire(rng.choice(["*grince des dents*", "Ma mâchoire... je serre trop...", "J'ai mal aux dents.",
+                               "Il me faudrait un chewing-gum."]), 1.8)
+
+
 def _fini(o):
     G.magasin.retirer(o)
     o.detruire()
 
 
 def taffe(o):
-    j = G.joueur
-    if S['fume_cd'] > 0:
-        return
-    if not getattr(o, 'allumee', False):
-        if G.magasin.a_briquet():
-            o.allumee = True
-            j.dire('*tchk*', 1.0)
-            G.son.jouer('briquet', (j.x, 1.5, j.z), .8)
-            G.gens.fumee(j.rig.main_d, 2)
-            return
-        j.dire("Il me faut du feu...", 1.6)
-        G.UI.notif("Pas de feu ! Briquet au Pakpak, ou demande à quelqu'un.", color.hex('#ffd166'), 3)
-        return
-    S['fume_cd'] = 1.4
-    G.son.jouer('taffe', (j.x, 1.6, j.z), .7, rate=.9)
-    G.apparence.a_fume()
-    j.geste, j.gt, j.geste_dur = 'fume', 0.0, 1.1
-    G.gens.fumee(j.rig.main_d, 5, '#cfe6c8')
-    pu = getattr(o, 'puissance', getattr(o.p, 'puissance', 1))
-    S['tafs'] += pu
-    o.cl -= 1
-    q = getattr(o, 'q', None)
-    if q is not None:                         # joint roule main : ses defauts se sentent
-        o.taffes_faites = getattr(o, 'taffes_faites', 0) + 1
-        if q['tonc'] is None and rng.random() < .35:
-            j.dire(rng.choice(["AÏE ! Du tabac brûlant dans la bouche !", "*tousse* Pas de filtre, mauvaise idée."]), 1.8)
-            G.son.jouer('toux', (j.x, 1.6, j.z), .7)
-        elif q['tonc'] is not None and q['tonc'].get('serre', .7) > 1.0 and rng.random() < .4:
-            j.dire("*aspire comme un fou* Il tire pas, ce tonc est trop serré...", 1.8)
-            S['tafs'] -= pu * .5
-        elif q.get('tasse', 0) > 2.6 and rng.random() < .35:
-            j.dire("*aspire, aspire* Trop tassé, il tire rien...", 1.8)
-            S['tafs'] -= pu * .4
-        if q['serre'] < .45:
-            o.cl -= .6
-            if rng.random() < .4:
-                j.dire(rng.choice(["Il crame comme un cierge, celui-là.", "*le joint brûle tout seul*"]), 1.6)
-        if q['reg'] < .3 and rng.random() < .35:
-            o.cl -= .4
-            j.dire("Il fait le canoë... il brûle que d'un côté.", 1.8)
-        if q['colle'] < .35 and o.taffes_faites >= 1 + int(q['colle'] * 6) and o.cl > 0:
-            j.dire(rng.choice(["*le joint se défait dans ses doigts*", "NON ! Il s'ouvre ! Mal collé..."]), 2.0)
-            o.cl = 0
-    G.competences.gagner_xp('debrouille', 2)
-    G.combat.madness(int(8 * max(.5, pu)), 'Taffe de ' + ('Royal' if o.p.key == 'royal' else 'joint'))
-    if G.magasin.ETAT['dans_pak']:
-        G.magasin.boit_dans_pak(fume=True)
-    if S['tafs'] >= 20 and 'yeux20' not in S['vus']:
-        S['vus'].add('yeux20')
-        G.UI.banniere('CANNABIS', 'Yeux rouges XXL', 'Encore 10 taffes et tu dors.', '#7dd957')
-    if o.cl <= 0:
-        j.dire(rng.choice(['*écrase le bout*', 'Fini...', "Il est où le reste ?"]), 1.6)
-        _fini(o)
-    if S['tafs'] >= 30:
-        dodo()
+    """une taffe de joint : voir cannabis.py (combustion, montée, effets beuh / shit)."""
+    G.cannabis.taffe(o)
 
 
 def trace(o):
     j = G.joueur
     if S.get('trace_cd', 0) > 0:
         return
+    if not G.papiers.ETAT['cles']:                 # on tape avec ses clés... qu'on a perdues
+        S['trace_cd'] = 2.0
+        G.papiers.pas_de_cles('coke')
+        return
     S['trace_cd'] = 1.5
-    j.geste, j.gt, j.geste_dur = 'boire', 0.0, .8
-    G.son.jouer('renifler', (j.x, 1.6, j.z), .8)
-    j.dire(rng.choice(['*sniiiif*', '*SNIF*', 'Hmpf !']), 1.2)
-    S['coke_traces'] += 1
-    S['coke_t'] = 28.0
-    S['coke_chat'] = 9.0
+    if not G.TEST_MODE or S.get('trace_jeu_test'):    # V14 : deux mini-jeux selon la situation
+        if mode_trace() == 'ligne':
+            G.trace_coke.entrer(o)                 # posé (assis, banc) ou aux toilettes : la ligne sur le téléphone
+        else:
+            G.cle_coke.entrer(o)                   # debout, un peu caché : vite fait sur la clé
+        return
     o.cl -= 1
-    G.combat.madness(50, 'Une trace')
-    G.secousse(.4)
     if o.cl <= 0:
         _fini(o)
+    appliquer_trace(1.0)
+
+
+def mode_trace():
+    """'ligne' (téléphone posé, le grand mini-jeu) si on est assis ou aux toilettes ; sinon 'cle' (debout, vite fait)."""
+    j = G.joueur
+    if G.JS.get('sitting') or getattr(j, 'assis', False):
+        return 'ligne'
+    try:
+        if G.D.zone_club(j.x, j.z) in ('wc_h', 'wc_f'):
+            return 'ligne'
+    except Exception:
+        pass
+    return 'cle'
+
+
+def appliquer_trace(dose, finesse_finale=.8):
+    """les effets d'une trace : dose = ce qui a vraiment été sniffé (1 = une trace normale)."""
+    j = G.joueur
+    if dose <= 0:
+        return
+    j.geste, j.gt, j.geste_dur = 'boire', 0.0, .8
+    G.son.jouer('renifler', (j.x, 1.6, j.z), .8)
+    j.dire(rng.choice(['*sniiiif*', '*SNIF*', 'Hmpf !']) if dose > .3 else '*renifle*', 1.2)
+    S['coke_traces'] += dose
+    k = min(1.6, dose)
+    S['coke_t'] = min(DUREE_COKE * 2.2, (S['coke_t'] + DUREE_COKE * .55 * k) if S['coke_t'] > 0 else DUREE_COKE * k)
+    S['coke_monte'] = 6.0 if S['coke_t'] <= DUREE_COKE else 0.0
+    S['coke_chat'] = 20.0 * k
+    G.combat.madness(int(50 * max(.3, k)), 'Une trace')
+    G.secousse(.4 * k)
+    if finesse_finale < .55 and rng.random() < .5:      # des cailloux dans le nez...
+        j.dire(rng.choice(["Aïe, ça brûle le nez...", "*saigne un peu du nez*", "J'ai un caillou dans la narine."]), 2.2)
     n = int(round(S['coke_traces']))
     if n >= 10:
         overdose()
@@ -346,19 +407,28 @@ def avaler_taz(o):
         j.dire(rng.choice(["... Rien. Ça marche plus.", "J'en ai pris combien déjà ?", "Bof. Plus rien."]), 2)
         G.UI.notif("Le taz ne te fait plus rien : ton corps est saturé.", color.hex('#c8bfae'), 3.5)
     else:
-        j.dire(rng.choice(["*gloups*", "Allez hop.", "Le dauphin est dans la place."]), 1.4)
-        S['taz_force'] = max(S['taz_force'] * (S['taz_t'] / 160.0), force)
-        S['taz_t'] = 160.0
+        j.dire(rng.choice(["*gloups*", "Allez hop.", "Le diable bleu est dans la place."]), 1.4)
+        S['dents_perdu'] = 0.0                 # chaque taz : on serre les dents (-5 PV/min, 20 PV max, sauf chewing-gum)
+        S['taz_force'] = max(S['taz_force'] * min(1.0, S['taz_t'] / 90.0), force)
+        S['taz_t'] = DUREE_TAZ if S['taz_t'] <= 0 else min(DUREE_TAZ * 1.3, S['taz_t'] + DUREE_TAZ * .45)
     G.combat.madness(40, 'Avaler un taz')
-    _fini(o)
+    o.cl -= 1
+    if o.cl <= 0:
+        _fini(o)
+    else:
+        remodeler_taz(o)
+        G.UI.notif('Encore %d taz dans le pochtar' % round(o.cl), color.hex('#a9c8ff'), 2.0)
 
 
 def buvard(o):
     j = G.joueur
     j.geste, j.gt, j.geste_dur = 'boire', 0.0, .7
     j.dire(rng.choice(["*le pose sur la langue*", "Ça a un goût de papier.", "Bon. Et maintenant ?"]), 1.8)
-    S['lsd_t'] = max(S['lsd_t'], DUREE_LSD)
-    S['lsd_dur'] = DUREE_LSD
+    if S['lsd_t'] > 0:                         # un 2e buvard : plus long, plus fort
+        S['lsd_t'] = min(DUREE_LSD * 1.5, S['lsd_t'] + DUREE_LSD * .4)
+        S['lsd_dur'] = max(S['lsd_dur'], S['lsd_t'])
+    else:
+        S['lsd_t'] = S['lsd_dur'] = DUREE_LSD
     G.combat.madness(70, 'Un buvard')
     _fini(o)
 
@@ -371,8 +441,8 @@ def renifler(o):
     j.geste, j.gt, j.geste_dur = 'boire', 0.0, .6
     G.son.jouer('renifler', (j.x, 1.6, j.z), .9, rate=.85)
     j.dire(rng.choice(["*SNIIIF*", "Ouh là là...", "WOOOAH"]), 1.4)
-    S['pop_t'] = 16.0
-    S['pop_tete'] = 10.0
+    S['pop_t'] = DUREE_POP
+    S['pop_tete'] = 14.0
     o.cl -= 1
     G.combat.madness(30, 'Poppers')
     if G.magasin.ETAT['dans_pak']:
@@ -457,14 +527,17 @@ def k_joint():
 
 
 def k_coke():
-    return min(1.0, S['coke_t'] / 8.0) if S['coke_t'] > 0 else 0.0
+    if S['coke_t'] <= 0:
+        return 0.0
+    monte = 1.0 - min(1.0, S.get('coke_monte', 0.0) / 6.0)
+    return min(1.0, S['coke_t'] / 20.0) * (.25 + .75 * monte)
 
 
 def k_taz():
     if S['taz_t'] <= 0:
         return 0.0
-    monte = min(1.0, (160.0 - S['taz_t']) / 12.0 + .2)
-    descend = min(1.0, S['taz_t'] / 25.0)
+    monte = min(1.0, max(0.0, (DUREE_TAZ - S['taz_t']) / 45.0) + .1)
+    descend = min(1.0, S['taz_t'] / 90.0)
     return S['taz_force'] * monte * descend
 
 
@@ -472,11 +545,15 @@ def k_lsd():
     if S['lsd_t'] <= 0:
         return 0.0
     ecoule = S['lsd_dur'] - S['lsd_t']
-    return min(1.0, max(0.0, (ecoule - 8) / 25.0)) * min(1.0, S['lsd_t'] / 30.0)
+    return min(1.0, max(0.0, (ecoule - 30) / 60.0)) * min(1.0, S['lsd_t'] / 90.0)
 
 
 def k_pop():
-    return min(1.0, S['pop_t'] / 6.0) if S['pop_t'] > 0 else 0.0
+    return min(1.0, S['pop_t'] / 12.0) if S['pop_t'] > 0 else 0.0
+
+
+def k_descente_coke():
+    return min(1.0, S.get('coke_down', 0.0) / 60.0)
 
 
 def yeux_chat():
@@ -484,7 +561,7 @@ def yeux_chat():
 
 
 def mult_vitesse():
-    b = .42 * k_coke() + .36 * k_taz() + .16 * k_pop() - .1 * k_joint()
+    b = .42 * k_coke() + .36 * k_taz() + .16 * k_pop() - .1 * k_joint() - .08 * k_descente_coke()
     return 1.0 + max(-.1, min(.75, b))
 
 
@@ -505,7 +582,7 @@ def fx(f):
     f['lent'] = min(1.0, f.get('lent', 0) + .15 * kj)
     f['psy'] = kl
     f['chat'] = yeux_chat()
-    return f
+    return G.cannabis.fx(f)
 
 
 # ---------------------------------------------------------------------------
@@ -641,22 +718,23 @@ def _maj_hallus(dt, kl):
 def cartes():
     """liste des cartes a afficher : (cle, titre, couleur, etat, valeur 0..1, texte)."""
     import noms_jauges as NJ
-    out = []
-    if S['tafs'] > .3:
-        out.append(('joint', 'CANNABIS', '#7dd957', NJ.nom(NJ.CANNABIS, S['tafs']), min(1.0, S['tafs'] / 30.0),
-                    '%d taffes / 30' % round(S['tafs'])))
+    out = list(G.cannabis.cartes())
     if S['coke_traces'] > .3 or S['coke_t'] > 0:
         out.append(('coke', 'COCAÏNE', '#e9f0ff', NJ.nom(NJ.COKE, S['coke_traces']), min(1.0, S['coke_traces'] / 10.0),
-                    '%d / 10 traces%s' % (round(S['coke_traces']), ('  ·  boost %d s' % S['coke_t']) if S['coke_t'] > 0 else '')))
+                    '%d / 10 traces%s' % (round(S['coke_traces']), ('  ·  boost %d s' % S['coke_t']) if S['coke_t'] > 0 else
+                                          ('  ·  descente %d s' % S.get('coke_down', 0) if S.get('coke_down', 0) > 0 else ''))))
     if S['taz_t'] > 0 or S['taz_tol'] > .05:
         out.append(('taz', 'TAZ', '#ff8fd0', NJ.nom(NJ.TAZ, S['taz_tol'] if S['taz_t'] > 0 or S['taz_tol'] < 1 else 2),
-                    min(1.0, S['taz_t'] / 160.0), ('%d s' % S['taz_t']) if S['taz_t'] > 0 else 'redescente'))
+                    min(1.0, S['taz_t'] / DUREE_TAZ), (('%d s' % S['taz_t']) + (
+                        '  ·  chewing-gum %d s' % S['gum_t'] if S.get('gum_t', 0) > 0 else
+                        ('  ·  dents serrées -%d PV' % S.get('dents_perdu', 0) if S.get('dents_perdu', 0) > 0 else '')))
+                    if S['taz_t'] > 0 else 'redescente'))
     if S['lsd_t'] > 0:
         ecoule = S['lsd_dur'] - S['lsd_t']
         out.append(('lsd', 'LSD', '#ffd166', NJ.nom(NJ.LSD, ecoule / max(1.0, S['lsd_dur'])),
                     S['lsd_t'] / max(1.0, S['lsd_dur']), '%d s' % S['lsd_t']))
     if S['pop_t'] > 0:
-        out.append(('poppers', 'POPPERS', '#ff5f52', NJ.nom(NJ.POPPERS, S['pop_t']), S['pop_t'] / 16.0,
+        out.append(('poppers', 'POPPERS', '#ff5f52', NJ.nom(NJ.POPPERS, S['pop_t']), S['pop_t'] / DUREE_POP,
                     '%d s' % S['pop_t']))
     return out
 
@@ -668,15 +746,24 @@ def maj(dt):
     S['fume_cd'] = max(0.0, S['fume_cd'] - dt)
     S['trace_cd'] = max(0.0, S.get('trace_cd', 0) - dt)
     S['pop_cd'] = max(0.0, S.get('pop_cd', 0) - dt)
-    S['tafs'] = max(0.0, S['tafs'] - dt / 40.0)              # une taffe s'en va toutes les 40 s
+    # cannabis : longue descente, d'autant plus longue qu'on a fumé (un joint ~5 min, beaucoup ~12 min)
+    S['tafs'] = max(0.0, S['tafs'] - dt * (1 / 45.0 + S['tafs'] / 1800.0))
     S['coke_traces'] = max(0.0, S['coke_traces'] - dt / 240.0)
+    fin_coke = S['coke_t'] > 0 and S['coke_t'] - dt <= 0
     S['coke_t'] = max(0.0, S['coke_t'] - dt)
+    S['coke_monte'] = max(0.0, S.get('coke_monte', 0.0) - dt)
+    if fin_coke:
+        S['coke_down'] = 60.0 + 10.0 * min(6.0, S['coke_traces'])
+        G.joueur.dire(rng.choice(["Oh... la descente...", "Je me sens tout mou d'un coup.", "Encore une ? Non. Si ?"]), 2.0)
+    S['coke_down'] = max(0.0, S.get('coke_down', 0.0) - dt)
     S['coke_chat'] = max(0.0, S['coke_chat'] - dt)
     S['taz_t'] = max(0.0, S['taz_t'] - dt)
     S['taz_tol'] = max(0.0, S['taz_tol'] - dt / 900.0)
     S['lsd_t'] = max(0.0, S['lsd_t'] - dt)
     S['pop_t'] = max(0.0, S['pop_t'] - dt)
     S['pop_tete'] = max(0.0, S['pop_tete'] - dt)
+    G.cannabis.maj(dt)
+    _dents(dt)
     _maj_noir(dt)
     _maj_perso()
     _maj_hallus(dt, k_lsd())

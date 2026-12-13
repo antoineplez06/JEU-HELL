@@ -77,8 +77,8 @@ L_AVB_N = float(np.linalg.norm(_RN[MAING] - _RN[COUDEG]))
 L_CUISSE_N = float(np.linalg.norm(_RN[GENOUG] - _RN[HANCHEG]))
 L_TIBIA_N = float(np.linalg.norm(_RN[PIEDG] - _RN[GENOUG]))
 K_TETE = .72          # la main pres du visage reste a la meme place par rapport a la (nouvelle) tete
-ASSIS = ('assis', 'velo', 'velo_cabre', 'velo_superman', 'moby')
-GUIDON = ('velo', 'velo_cabre', 'moby', 'trott')
+ASSIS = ('assis', 'velo', 'velo_cabre', 'velo_superman', 'moby', 'moby_arret', 'moby_donne')
+GUIDON = ('velo', 'velo_cabre', 'moby', 'trott', 'moby_arret')
 VISAGE = ('boire', 'culsec', 'fume', 'telephone', 'gratte', 'selfie')
 _ECH = DELTA_BASSIN    # (pour les tests)
 
@@ -430,6 +430,23 @@ def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None
         P[HANCHEG], P[HANCHED] = [-.13, .79, -.22], [.13, .79, -.22]
         P[GENOUG], P[GENOUD] = [-.2, .68, .14], [.2, .68, .14]
         P[PIEDG], P[PIEDD] = [-.18, .3, .1], [.18, .3, .1]
+    elif etat in ('moby_arret', 'moby_donne'):
+        # V14 : le livreur arrete au bord du trottoir, pied gauche pose par terre ; 'donne' = bras droit tendu
+        b = math.sin(t * 1.1) * .008
+        P[BASSIN] = [0, .82, -.22]
+        P[TORSE] = [0, 1.2 + b, -.12]
+        P[TETE] = [0, 1.56 + b, -.04]
+        P[EPG], P[EPD] = [-.26, 1.16 + b, -.12], [.26, 1.16 + b, -.12]
+        P[COUDEG], P[MAING] = [-.42, 1.06, .12], [-.3, 1.0, .42]
+        P[COUDED], P[MAIND] = [.42, 1.06, .12], [.3, 1.0, .42]
+        P[HANCHEG], P[HANCHED] = [-.13, .79, -.22], [.13, .79, -.22]
+        P[GENOUG], P[GENOUD] = [-.3, .48, .02], [.2, .68, .14]
+        P[PIEDG], P[PIEDD] = [-.42, .03, -.04], [.18, .3, .1]
+        if etat == 'moby_donne':
+            P[TORSE][0] += .05
+            P[TETE] = [.1, 1.55, -.02]
+            P[EPD] = [.28, 1.17, -.1]
+            P[COUDED], P[MAIND] = [.52, 1.12, -.02], [.78, 1.13, -.02]
     elif etat == 'skate':
         sw = math.sin(t * 1.6) * .04
         P[BASSIN] = [0, .76, 0]
@@ -464,6 +481,9 @@ def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None
         P[MAING], P[MAIND] = [-.46, 1.32, .02], [.46, 1.32, .02]
     elif etat.startswith('danse:'):
         return pose_danse(etat[6:], t, graine, IVRE[0])
+    elif etat.startswith('delire:'):
+        import poses_delires
+        return poses_delires.pose(etat[7:], t, graine)
     elif etat == 'danse':
         b = abs(math.sin(t * 5 + graine)) * .08
         sw = math.sin(t * 2.5 + graine) * .06
@@ -665,12 +685,19 @@ def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None
         u = gt % 2.2
         k = min(1.0, u / .35) if u < 1.0 else max(0.0, 1.0 - (u - 1.0) / .4)
         k = k * k * (3 - 2 * k)
-        P[COUDED] = [.33, .86 + .2 * k, .1 + .06 * k]
-        P[MAIND] = [.22 - .1 * k, .8 + .52 * k, .22 + .06 * k]
+        P[COUDED] = [.36, .86 + .17 * k, .1 + .06 * k]
+        P[MAIND] = [.22 - .05 * k, .8 + .47 * k, .22 + .08 * k]          # les doigts à côté de la bouche
         if .35 < u < 1.0:
             for i in (TORSE, EPG, EPD):
                 P[i][1] += .012
         P[TETE][2] += .01 * k
+    elif geste == 'briquet':
+        # on lève le briquet devant soi pour regarder la flamme (le pouce sur la molette)
+        w = math.sin(t * 2.3) * .01
+        P[COUDED] = [.32, .9, .2]
+        P[MAIND] = [.16, 1.04 + w, .44]
+        P[TETE][2] += .04
+        P[TETE][1] -= .03
     elif geste == 'roule':
         b = math.sin(t * 5) * .012
         P[COUDEG], P[COUDED] = [-.3, .8, .14], [.3, .8, .14]

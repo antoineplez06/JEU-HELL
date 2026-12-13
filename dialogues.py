@@ -67,10 +67,15 @@ def info(k):
 
 def ouvrir(p, texte, choix, titre=None, col='#ffd166'):
     import gens
+    try:
+        G.telephone.fermer()                    # on range le téléphone pour parler
+    except Exception:
+        pass
     if titre is None:
         ind = getattr(p, 'ind', None)
         titre = gens.nom_complet(ind) if ind else getattr(p, 'nom_pnj', '...')
     j = G.joueur
+    ETAT['avec'] = p                              # V14 : il te regarde dans les yeux (expressions.py)
     j.yaw = math.degrees(math.atan2(p.x - j.x, p.z - j.z))
     G.son.jouer('ui_ouvre', None, .45, var=0)
     if p.etat == 'ok' and p.role not in ('danseur',):
@@ -199,6 +204,8 @@ def menu(p, txt):
         ch.append(('Draguer', lambda: menu_drague(p)))
     if 'roulage' not in ind['deja'] and (G.roulage.a_de_quoi_rouler() or G.roulage.ETAT['roules'] < 3):
         ch.append(('« Tu sais rouler ? »', lambda: demander_rouler(p)))
+    if G.cannabis.peut_faire_tirer() and 'tirer' not in ind['deja']:
+        ch.append(('« Tu veux tirer ? »', lambda: G.cannabis.faire_tirer(p)))
     ch.append(("L'insulter", lambda: insulter(p)))
     ch.append(('Partir', fermer))
     if len(ch) > 7:
@@ -793,8 +800,12 @@ def entree_normale():
         G.boite.renvoyer_fin()
 
 
-def accepte(texte):
+def accepte(texte, carte_vue=False):
     b = G.bouncer
+    if not carte_vue and not G.papiers.ETAT['controle_ok']:
+        # avant d'entrer : la carte d'identité (pas de carte = pas d'entrée ; une fausse peut passer... ou pas)
+        G.papiers.controle(lambda: accepte(texte, True), lambda: (fermer(), G.boite.renvoyer_fin()))
+        return
     refus = G.substances.fouille()
     if refus:
         ETAT['videur']['humeur'] -= 1
@@ -839,7 +850,7 @@ def billet():
     if rng.random() < .55 + V['humeur'] * .1 + G.competences.bonus_tchatche():
         magasin.payer_argent(20)
         G.combat.madness(50, 'Corrompre le videur')
-        accepte("*empoche le billet* ... J'ai rien vu. Entre vite.")
+        accepte("*empoche le billet* ... J'ai rien vu. Pas même ta carte. Entre vite.", carte_vue=True)
     else:
         V['humeur'] -= 1
         ouvrir(G.bouncer, "Tu me prends pour qui ? Range ça.", [('Oups', fermer)], titre='Momo  ·  Videur')
