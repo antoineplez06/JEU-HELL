@@ -95,6 +95,9 @@ def appuyer():
         else:
             G.joueur.dire(rng.choice(["Il me manque des trucs pour rouler...", "Avec quoi je roule, moi ?"]), 1.8)
         return
+    if o.p and o.p.special in ('benzo', 'ritaline', 'ordonnance', 'cuillere'):   # V31 : pharmacie.py
+        G.pharmacie.utiliser(o)
+        return
     if o.p and o.p.special == 'paille':
         G.joueur.dire(rng.choice(["Une paille. Pour les cocktails. Officiellement.",
                                   "*souffle dans la paille* ... Ouais, elle marche."]), 1.8)

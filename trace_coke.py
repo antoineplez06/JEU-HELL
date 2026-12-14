@@ -173,6 +173,45 @@ def _m_paille():
     return mb
 
 
+def _m_boule():
+    """V31 : une boule de Ritaline (blanche, un peu crayeuse), le repère au sol."""
+    import formes as F
+    mb = F.MB()
+    mb.ell((0, .009, 0), (.011, .009, .011), '#f6f6f2', seg=12, rings=8)
+    mb.ell((.003, .014, -.002), (.004, .003, .004), '#ffffff', seg=6, rings=3)
+    mb.ell((-.004, .006, .004), (.003, .002, .003), '#d8d6cc', seg=6, rings=3)
+    return mb
+
+
+def _m_cuillere():
+    """V31 : la cuillère du SDF vue de près. Le creux est en 0 (dos tourné vers le bas, c'est lui qui écrase) et le
+    manche part vers la main (vers la caméra, à droite)."""
+    import formes as F
+    mb = F.MB()
+    mb.ell((0, .004, 0), (.016, .004, .022), '#c9ccd6', seg=14, rings=6)
+    mb.ell((0, .0072, 0), (.012, .0012, .017), '#8a8e9a', seg=12, rings=4)
+    mb.ell((.002, .0078, .004), (.005, .0008, .006), '#7a5a3a', seg=8, rings=3)     # un reste de raviolis
+    for k in range(10):
+        u = k / 9
+        mb.ell((.028 * u, .006 + .012 * u, -.022 - .085 * u), (.0035, .0018, .006), '#b9bcc6', seg=6, rings=3)
+    return mb
+
+
+def outil_nom():
+    return {'cles': 'clés', 'cuillere': 'cuillère', 'carte': 'tranche de la carte'}.get(ETAT.get('outil', 'cles'), 'clés')
+
+
+def _nom(k):
+    if ETAT.get('mode') == 'ritaline':
+        if k == 'pochon':
+            return 'La boule de Ritaline'
+        if k == 'poudre':
+            return 'La Ritaline écrasée'
+    if k == 'cles' and ETAT.get('outil') == 'cuillere':
+        return 'La cuillère (volée)'
+    return NOMS[k]
+
+
 def _guide(on):
     """V15 : le guide de la ligne (deux crochets verts et des pointillés) sur l'écran."""
     if ETAT.get('guide') is None:
@@ -206,6 +245,10 @@ def _construire():
     ec = G.papiers.modele_cles()                     # le trousseau (déjà une entité)
     ec.parent = root
     OBJ['cles'] = dict(e=ec, h=.006)
+    ETAT['m_pochon'], ETAT['m_cles'] = OBJ['pochon']['e'], ec          # V31 : ritaline / sans clés
+    ETAT['m_boule'] = _ent(_m_boule(), 'boule_rita')
+    ETAT['m_cuillere'] = _ent(_m_cuillere(), 'cuillere_pres')
+    ETAT['m_boule'].enabled = ETAT['m_cuillere'].enabled = False
     e = Entity(parent=root, model='quad', texture=_carte_tex(), rotation_x=90, scale=(.0856, .054), double_sided=True)
     OBJ['carte'] = dict(e=e, h=.001)
     OBJ['billet'] = dict(e=_ent(_m_billet(False), 'billet'), h=.002)
@@ -304,11 +347,25 @@ def ligne():
 
 
 # ---------------------------------------------------------------------------------------------- entrer / sortir
-def entrer(o):
-    """clic droit avec la coke en main : on sort le téléphone et on le pose à plat."""
+def entrer(o, mode='coke'):
+    """clic droit avec la coke en main : on sort le téléphone et on le pose à plat.
+    V31 : mode 'ritaline' : une boule à poser et à écraser à la cuillère (volée au SDF). Sans clés, la coke
+    s'écrase avec la cuillère si on l'a, sinon avec la tranche de la carte."""
     if ETAT['root'] is None:
         _construire()
     j = G.joueur
+    ETAT['mode'] = mode
+    a_cuill = any(q.p is not None and q.p.key == 'cuillere' for q in G.magasin.INV)
+    if mode == 'ritaline':
+        ETAT['outil'] = 'cuillere'
+    else:
+        ETAT['outil'] = 'cles' if G.papiers.a_une_cle() else ('cuillere' if a_cuill else 'carte')
+    for k_, (a_, b_) in (('pochon', ('m_boule', 'm_pochon')), ('cles', ('m_cuillere', 'm_cles'))):
+        on = (mode == 'ritaline') if k_ == 'pochon' else (ETAT['outil'] == 'cuillere')
+        ETAT[a_].enabled = False
+        ETAT[b_].enabled = False
+        OBJ[k_]['e'] = ETAT[a_] if on else ETAT[b_]
+    ETAT['boule_posee'] = False
     ETAT.update(actif=True, o=o, t=0.0, etape='verser', verse=0.0, perdu=0.0, absorbe=0.0, souffle=0.0, souffle_cd=0.0,
                 tape_t=0.0, tape_suite=0.0, roule=None, billet_q=None, atchoum=0, souffle_dedans=0, narine=0, fin=None,
                 gencives=0.0, verse_sur=0.0)
@@ -331,6 +388,8 @@ def entrer(o):
         OBJ[k]['e'].position = Vec3(x, OBJ[k]['h'], z)
         OBJ[k]['e'].rotation = (90, 0, 0) if k == 'carte' else (0, 0, 0)
     ETAT['billet_roule'].enabled = False
+    if ETAT['outil'] == 'carte':                     # V31 : ni clés ni cuillère : la carte fait tout
+        OBJ['cles']['e'].enabled = False
     MAIN.update(tient=None, survol=None, drag=False, x=0.0, z=0.0, hx=0.0, hz=-.05)
     # V15 : une paille dans les poches ? On sniffe avec (pas besoin de rouler le billet)
     pa = next((q for q in G.magasin.INV if q.p is not None and q.p.key == 'paille'), None)
@@ -365,6 +424,8 @@ def entrer(o):
     ETAT['temoins'] = _temoins()
     _dire(rng.choice(["*sort le téléphone et le pose à plat*", "Bon. Discret. Discret...", "*regarde à gauche, à droite*"]),
           1.8)
+    if ETAT['outil'] == 'carte':
+        _verdict("Pas de clés : tu écraseras avec la tranche de la carte.", '#ffd166')
     return True
 
 
@@ -410,7 +471,11 @@ def sortir(fini=False):
         G.magasin.retirer(o)
         o.detruire()
     if ETAT['absorbe'] > .02 or ETAT.get('gencives', 0) > .01:
-        G.substances.appliquer_trace(ETAT['absorbe'] + ETAT.get('gencives', 0) * .3, finesse_finale=ETAT.get('fin_q', .7))
+        dose = ETAT['absorbe'] + ETAT.get('gencives', 0) * .3
+        if ETAT.get('mode') == 'ritaline':
+            G.pharmacie.appliquer_ritaline(dose, finesse_finale=ETAT.get('fin_q', .7))
+        else:
+            G.substances.appliquer_trace(dose, finesse_finale=ETAT.get('fin_q', .7))
         _reperage()
 
 
@@ -510,14 +575,16 @@ def _bulle(nom, hints, pos):
 
 
 def _etapes():
-    lst = [('verser', 'Verser'), ('ecraser', 'Écraser (clés)'), ('tracer', 'Tracer (carte, sur le guide vert)'),
+    rita = ETAT.get('mode') == 'ritaline'
+    lst = [('verser', 'Poser la boule sur le téléphone' if rita else 'Verser'), ('ecraser', 'Écraser (%s)' % outil_nom()),
+           ('tracer', 'Tracer (carte, sur le guide vert)'),
            ('billet', 'Prendre la paille' if ETAT.get('paille') else 'Rouler le billet'), ('sniffer', 'Sniffer')]
     ordre = [k for k, _ in lst]
     cur = ordre.index(ETAT['etape']) if ETAT['etape'] in ordre else len(ordre)
     out = []
     for i, (k, n) in enumerate(lst):
         out.append(('[x] ' if i < cur else ('>>  ' if i == cur else '[  ] ')) + n)
-    ETAT['etapes'].text = 'LA TRACE\n' + '\n'.join(out)
+    ETAT['etapes'].text = ('LA RITALINE' if rita else 'LA TRACE') + '\n' + '\n'.join(out)
 
 
 # ---------------------------------------------------------------------------------------------- caméra / souris
@@ -633,7 +700,7 @@ def _clic():
     if s in OBJ:
         if t is not None:
             _poser(t)
-        if s == 'cles' and not G.papiers.a_une_cle():
+        if s == 'cles' and ETAT.get('outil', 'cles') == 'cles' and not G.papiers.a_une_cle():
             _verdict("Tes clés ? Perdues.", '#ff7b6b')
             return
         if s == 'billet' and ETAT.get('paille'):
@@ -726,6 +793,8 @@ def maj(dt):
             _ecraser(dt, esp)
         elif tn == 'carte' and MAIN['drag']:
             _tracer(dt)
+        elif tn == 'carte' and ETAT.get('outil') == 'carte' and ETAT['etape'] in ('verser', 'ecraser'):
+            _ecraser(dt, esp)                        # V31 : sans clés, on tape avec la tranche de la carte
         elif tn == 'billet':
             _rouler(dt, rr)
         elif tn == 'billet_r':
@@ -764,7 +833,35 @@ def _etape_auto():
 
 
 # ------------------------------------------------------------------ 1. verser
+def _poser_boule(esp):
+    """V31 : la boule de Ritaline : Espace au-dessus du téléphone, on la pose (puis on l'écrase à la cuillère)."""
+    o = ETAT['o']
+    if not esp or ETAT.get('boule_posee') or o is None:
+        return
+    x, z = MAIN['x'], MAIN['z'] + .012
+    if not (ECRAN[0] + .006 < x < ECRAN[1] - .006 and ECRAN[2] + .004 < z < ECRAN[3] - .004):
+        _verdict("Sur le téléphone, la boule !", '#ffd166')
+        return
+    ETAT['boule_posee'] = True
+    o.cl -= 1
+    ETAT['verse'] += 1.0
+    n = 9
+    for k in range(n):                              # la boule = une grappe de gros morceaux durs
+        a = k * 2 * math.pi / n
+        rr = .0035 if k else 0.0
+        i = _ajouter(x + math.cos(a) * rr, z + math.sin(a) * rr, 1.0 / n, roche=True)
+        if i is not None:
+            P['taille'][i] = rng.uniform(.0068, .0092)
+    OBJ['pochon']['e'].enabled = False
+    MAIN['tient'] = None
+    _son('ui_clic', .5, rate=.7)
+    _verdict("Posée. Maintenant, écrase-la à la cuillère.", '#7dffb0')
+
+
 def _verser(dt, esp):
+    if ETAT.get('mode') == 'ritaline':
+        _poser_boule(esp)
+        return
     o = ETAT['o']
     if not esp or o is None:
         if ETAT.get('versait'):
@@ -1134,13 +1231,26 @@ def _visuels(dt):
     esp = held_keys['space'] or hk.get('space', 0)
     pose = 'ouverte'
     md = [hx, y0 + .012, hz]
-    if t == 'pochon':
+    if t == 'pochon' and ETAT.get('mode') == 'ritaline':
+        e = OBJ['pochon']['e']
+        e.position = Vec3(hx, y0 + .02, hz)
+        e.rotation = (0, T * 40, 0)
+        pose = 'pince'
+        md = [hx + .01, y0 + .032, hz - .02]
+    elif t == 'pochon':
         e = OBJ['pochon']['e']
         incl = 55 if esp else 12
         e.position = Vec3(hx, y0 + .035, hz - .01)
         e.rotation = (-incl, 0, 8 * math.sin(T * 9) if esp else 0)
         pose = 'pince'
         md = [hx + .012, y0 + .04, hz - .03]
+    elif t == 'cles' and ETAT.get('outil') == 'cuillere':
+        e = OBJ['cles']['e']                         # V31 : on écrase avec le dos de la cuillère
+        tap = (ETAT['tape_t'] / .16) if esp else 1.0
+        e.position = Vec3(hx, y0 + .001 + .018 * tap, hz)
+        e.rotation = (0, 0, 0)
+        pose = 'prise'
+        md = [hx + .03, y0 + .03 + .018 * tap, hz - .1]
     elif t == 'cles':
         e = OBJ['cles']['e']
         tap = (ETAT['tape_t'] / .16) if esp else 1.0
@@ -1196,10 +1306,13 @@ def _textes():
     hints = ''
     nom = None
     pos = None
+    rita = ETAT.get('mode') == 'ritaline'
     if s in OBJ:
-        nom = NOMS[s]
-        hints = {'pochon': 'Clic : le prendre\nEspace au-dessus du téléphone : verser',
-                 'cles': 'Clic : les prendre\nEspace sur le tas : écraser les cailloux',
+        nom = _nom(s)
+        hints = {'pochon': ('Clic : la prendre\nEspace au-dessus du téléphone : la poser' if rita else
+                            'Clic : le prendre\nEspace au-dessus du téléphone : verser'),
+                 'cles': ('Clic : la prendre\nEspace sur le tas : écraser avec le dos' if ETAT.get('outil') == 'cuillere'
+                          else 'Clic : les prendre\nEspace sur le tas : écraser les cailloux'),
                  'carte': 'Clic : la prendre\nPuis clic maintenu sur la poudre et glisser le long du guide vert',
                  'billet': ('Clic : prendre la paille' if ETAT.get('paille') else
                             ('Clic : le prendre\nR maintenu : le rouler' if ETAT['billet_q'] is None
@@ -1208,13 +1321,15 @@ def _textes():
             nom = 'Ta paille'
         pos = _ecran_ui(OBJ[s]['x'], .02, OBJ[s]['z'])
     elif s == 'poudre':
-        nom = NOMS['poudre']
+        nom = _nom('poudre')
         hints = {None: 'Clic droit : sur les gencives', 'cles': 'Espace : écraser',
-                 'carte': 'Clic maintenu : ramasser, puis glisser le long du guide vert. Relâcher : la ligne se range',
+                 'carte': ('Espace : écraser avec la tranche  ·  ' if ETAT.get('outil') == 'carte' and
+                           ETAT['etape'] in ('verser', 'ecraser') else '') +
+                 'Clic maintenu : ramasser, puis glisser le long du guide vert. Relâcher : la ligne se range',
                  'billet_r': 'Espace maintenu : sniffer en suivant la ligne'}.get(t, '')
         pos = _ecran_ui(MAIN['x'], .02, MAIN['z'])
     elif s == 'tel' and t == 'pochon':
-        nom, hints = NOMS['tel'], 'Espace maintenu : verser dessus'
+        nom, hints = NOMS['tel'], ('Espace : poser la boule' if rita else 'Espace maintenu : verser dessus')
         pos = _ecran_ui(MAIN['x'], .02, MAIN['z'])
     _bulle(nom, hints, pos)
     if t != 'cles' and ETAT['etape'] in ('tracer', 'billet', 'sniffer'):

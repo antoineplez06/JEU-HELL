@@ -317,6 +317,9 @@ def ia(p, dt):
     if p.scene_i == 0:
         sc['t'] += dt
         sc['cd'] -= dt
+    if sc.get('mod') is not None:                  # V31 : les scènes d'un autre module (pharmacie.py)
+        sc['mod'].ia(p, sc, dt)
+        return
     if sid == 'balayeur':
         p.act_lab = 'Balaie le trottoir'
         if sc.get('pause', 0) > 0:

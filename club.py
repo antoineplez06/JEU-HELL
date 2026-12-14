@@ -354,7 +354,8 @@ def interactions(j):
         out.append((dv - .3, 'Vestiaire (%d affaire%s déposée%s)' % (len(ETAT['vestiaire']), 's' * (len(ETAT['vestiaire']) > 1),
                                                                     's' * (len(ETAT['vestiaire']) > 1)), menu_vestiaire))
     if au_vip(j.x, j.z):
-        out.append((.6, 'Commander une bouteille (carré VIP)', menu_vip))
+        # V31 : priorité plus basse, sinon « Commander une bouteille » passait toujours devant « Parler à Marl »
+        out.append((1.5, 'Commander une bouteille (carré VIP)', menu_vip))
     out += interactions_evenement(j)
     return out
 

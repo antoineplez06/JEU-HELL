@@ -135,7 +135,7 @@ class Objet:
             tag = 'allumée' if getattr(self, 'allumee', False) else ''
         if G.briquet.est_briquet(self):
             tag = G.briquet.etiquette(self)
-        if p.special in ('paquet', 'coke', 'poppers', 'feuilles', 'chewing', 'snus'):
+        if p.special in ('paquet', 'coke', 'poppers', 'feuilles', 'chewing', 'snus', 'benzo', 'ritaline'):
             tag = 'x%d' % round(self.cl)
         if p.special == 'taz':
             tag = 'x' + ('%.2f' % self.cl).rstrip('0').rstrip('.').replace('.', ',')

@@ -5496,6 +5496,271 @@ SCENES_V30 = ([(_s_v30_humeur(n), 14, 'portrait_v30_%s' % n) for n in
               + [(s_v30_bench, 2, 'v30_bench'), (_s_v30_fin, 2, 'v30_fin')])
 
 
+
+# ============================================================================================ V31 (pharmacie.py)
+def _v31_cam(pos, cible, fov):
+    G.CAM_TEST[0] = (pos, cible, fov)
+
+
+def _v31_dialogues():
+    vu = []
+    o0 = dialogues.ouvrir
+    dialogues.ouvrir = lambda p, t, ch, **kw: vu.append((t, [c[0] for c in ch], [c[1] for c in ch]))
+    return vu, o0
+
+
+def _v31_en_main(key):
+    o = next(o for o in pharmacie._tous_objets() if o.p is not None and o.p.key == key)
+    if o not in magasin.INV:
+        while len(magasin.INV) >= magasin.MAX_INV:
+            magasin.retirer(magasin.INV[0])
+        src = 'poches' if o in inventaire.POCHES else 'calecon'
+        _LOG.append('V31 (%s était dans : %s)' % (key, src))
+        inventaire.deplacer(o, src, 'barre')
+    magasin.selectionner(magasin.INV.index(o))
+    return o
+
+
+def s_v31_marl():
+    _v12_reset()
+    JS['in_club'] = True
+    m = club.MARL['p']
+    for (x, z) in ((-25.6, 9.9), (-23.0, 12.5), (-26.6, 10.6)):
+        _tp(x, z, 200)
+        r = nearest_interaction()
+        _LOG.append('V31 Marl : joueur (%.1f, %.1f) à %.2f m, VIP %s -> « %s »' % (
+            x, z, math.hypot(m.x - x, m.z - z), club.au_vip(x, z), r[0] if r else None))
+
+
+def s_portrait_v31_sdf():
+    _v12_reset()
+    JS['in_club'] = False
+    _tp(-4.0, 39.6, 0)
+    p = pharmacie.ETAT['sdf']
+    L = p.ind['L']
+    _LOG.append('V31 SDF : %s à (%.1f, %.1f), pose %s, tenue %s %s trous %s, bas %s coupe %s, cheveux %s %s, acc %s' % (
+        p.nom_pnj, p.x, p.z, p.pose_act, L['tenue'], L['haut'], L.get('trous'), L['bas'], L.get('coupe'),
+        L['coiffure'], L['cheveux'], sorted(L['acc'])))
+    _v31_cam((p.x + 1.1, 1.25, p.z - 2.4), (p.x, .62, p.z), 42)
+
+
+def s_portrait_v31_sdf_tete():
+    p = pharmacie.ETAT['sdf']
+    _v31_cam((p.x + .25, 1.05, p.z - 1.1), (p.x, .85, p.z), 24)
+
+
+def s_v31_sdf_vol():
+    p = pharmacie.ETAT['sdf']
+    _tp(p.x + .3, 46.6, 0)
+    r = nearest_interaction()
+    _LOG.append('V31 SDF interaction : « %s »' % (r[0] if r else None))
+    pharmacie.voler_cuillere()
+    _LOG.append('V31 SDF vol sans pièce : volée %s, ratés %d' % (pharmacie.ETAT['cuillere_volee'],
+                                                               pharmacie.ETAT['vols_rates']))
+    a0 = magasin.ETAT['argent']
+    pharmacie.donner_piece(p)
+    r = nearest_interaction()
+    _LOG.append('V31 SDF pièce : argent %.2f -> %.2f, distrait %.1f s, interaction « %s »' % (
+        a0, magasin.ETAT['argent'], pharmacie.ETAT['distrait'], r[0] if r else None))
+
+
+def s_portrait_v31_sdf_piece():
+    p = pharmacie.ETAT['sdf']
+    _v31_cam((p.x + 1.0, 1.2, p.z - 2.2), (p.x, .6, p.z), 40)
+    _LOG.append('V31 SDF distrait : pose %s, pièce visible %s' % (p.pose_act, p.scene['piece'].enabled))
+
+
+def s_v31_sdf_vol2():
+    pharmacie.voler_cuillere()
+    _LOG.append('V31 SDF vol pendant la pièce : volée %s, cuillère dans la barre %s' % (
+        pharmacie.ETAT['cuillere_volee'], pharmacie.a_cuillere()))
+    pharmacie.ETAT['distrait'] = .05
+
+
+def s_portrait_v31_sdf_doigts():
+    p = pharmacie.ETAT['sdf']
+    _LOG.append('V31 SDF après le vol : pose %s, « %s »' % (p.pose_act, p.act_lab))
+    _v31_cam((p.x + 1.0, 1.2, p.z - 2.2), (p.x, .6, p.z), 40)
+
+
+def s_portrait_v31_zauzeil():
+    _v12_reset()
+    p = pharmacie.ETAT['zauzeil']
+    _tp(p.x + .2, p.z + 1.5, 180)
+    L = p.ind['L']
+    _LOG.append('V31 Zauzeil : (%.1f, %.1f), pose %s, cheveux %s %s, haut %s manches %s, bas %s, chaussures %s' % (
+        p.x, p.z, p.pose_act, L['coiffure'], L['cheveux'], L['haut'], L.get('manches'), L['bas'], L['chaussures']))
+    _v31_cam((p.x + 1.4, 1.6, p.z + 3.0), (p.x, 1.05, p.z), 42)
+
+
+def s_portrait_v31_zauzeil_tete():
+    p = pharmacie.ETAT['zauzeil']
+    _v31_cam((p.x + .5, 2.0, p.z + 1.4), (p.x, 1.62, p.z), 26)
+
+
+def s_v31_zauzeil_logic():
+    p = pharmacie.ETAT['zauzeil']
+    for o in [o for o in pharmacie._tous_objets() if o.p is not None and o.p.key == 'taz']:
+        pharmacie._enlever(o)
+    vu, o0 = _v31_dialogues()
+    try:
+        dialogues.menu(p, 'Salut')
+        _LOG.append('V31 Zauzeil menu : %s' % vu[-1][1])
+        pharmacie.menu_ordonnance(p)
+        _LOG.append('V31 Zauzeil sans taz : « %s » %s' % (vu[-1][0], vu[-1][1]))
+        _donner('taz', 2)
+        pharmacie.menu_ordonnance(p)
+        _LOG.append('V31 Zauzeil avec 2 taz : %s' % vu[-1][1])
+        pharmacie.vendre_ordonnance(p, 'ordo_rita')
+        pharmacie.vendre_ordonnance(p, 'ordo_benzo')
+        t = pharmacie.taz_dispo()
+        _LOG.append('V31 Zauzeil : ordonnances %s, taz restant %s' % (
+            [o.p.key for o in pharmacie._ordonnances()], None if t is None else t.cl))
+        pharmacie.menu_ordonnance(p)
+        _LOG.append('V31 Zauzeil plus de taz : « %s »' % vu[-1][0][:60])
+    finally:
+        dialogues.ouvrir = o0
+    UI.fermer()
+
+
+def s_portrait_v31_pharma_rue():
+    _v12_reset()
+    a, b = D.DATA['pharmacie']
+    x, z = pharmacie.porte_rue()
+    _tp(x + .3, z - .4, 0)
+    r = nearest_interaction()
+    _LOG.append('V31 pharmacie : façade x %.1f..%.1f, porte (%.1f, %.1f), interaction « %s »' % (
+        a, b, x, z, r[0] if r else None))
+    _v31_cam(((a + b) / 2, 2.2, 49.5), ((a + b) / 2, 2.4, 58), 55)
+
+
+def s_v31_pharma_entrer():
+    pharmacie.entrer()
+    j = joueur
+    _LOG.append('V31 pharmacie entrée : joueur (%.1f, %.1f), dedans %s, in_pharma %s' % (
+        j.x, j.z, pharmacie.ETAT['dedans'], JS.get('in_pharma')))
+
+
+def s_v31_pharma_vue():
+    pass
+
+
+def s_portrait_v31_pharmacienne():
+    p = pharmacie.ETAT['pharma']
+    L = p.ind['L']
+    _LOG.append('V31 pharmacienne : %s (%.1f, %.1f) pose %s, tenue %s %s, coiffure %s, acc %s' % (
+        p.nom_pnj, p.x, p.z, p.pose_act, L['tenue'], L['haut'], L['coiffure'], sorted(L['acc'])))
+    _v31_cam((p.x + .8, 1.75, p.z - 2.7), (p.x, 1.35, p.z), 40)
+
+
+def s_portrait_v31_pharma_salle():
+    _v31_cam((pharmacie.PH_X0 + .6, 2.7, pharmacie.PH_Z0 + .5), (pharmacie.PH_CX + 1, 1.0, pharmacie.PH_Z1 - 1), 70)
+
+
+def s_v31_pharma_echange():
+    p = pharmacie.ETAT['pharma']
+    for k in ('ordo_rita', 'ordo_benzo'):          # (la remise à zéro des tests vide les poches)
+        if not any(o.p.key == k for o in pharmacie._ordonnances()):
+            pharmacie.donner_au_joueur(pharmacie._objet(k))
+    vu, o0 = _v31_dialogues()
+    try:
+        dialogues.menu(p, 'Bonsoir')
+        _LOG.append('V31 pharmacienne menu : %s' % vu[-1][1])
+        for o in list(pharmacie._ordonnances()):
+            pharmacie.echanger(p, o)
+    finally:
+        dialogues.ouvrir = o0
+    UI.fermer()
+    tout = pharmacie._tous_objets()
+    _LOG.append('V31 pharmacie échange : %s, barre %d/%d, poches %d' % (
+        [(o.p.key, o.cl, 'barre' if o in magasin.INV else 'poches') for o in tout if o.p is not None and
+         o.p.key in ('ritaline', 'benzo', 'ordo_rita', 'ordo_benzo', 'cuillere')], len(magasin.INV), magasin.MAX_INV,
+        len(inventaire.POCHES)))
+
+
+def s_v31_benzo():
+    o = _v31_en_main('benzo')
+    g0, e0 = soiree.IV.total_g, soiree.IV.estomac
+    soiree.appuyer()
+    _LOG.append('V31 benzo : %s, total %.1f -> %.1f g, estomac %.1f -> %.1f, reste %d, tag %s' % (
+        [h[1] for h in actions_hints()] if 'actions_hints' in globals() else '', g0, soiree.IV.total_g, e0,
+        soiree.IV.estomac, round(o.cl), o.info_hud().get('tag')))
+
+
+def s_v31_rita():
+    pharmacie.sortir()
+    if not pharmacie.a_cuillere():
+        _donner('cuillere')
+    _tp(-36.5, 33.0, 0)
+    o = _v31_en_main('ritaline')
+    substances.S['trace_jeu_test'] = True
+    substances.S['trace_cd'] = 0
+    v0, s0 = substances.mult_vitesse(), substances.mult_saut()
+    _V13['v31_vs'] = (v0, s0)
+    soiree.appuyer()
+    _LOG.append('V31 ritaline : mini-jeu %s mode %s outil %s, boules %d, nom pochon « %s »' % (
+        trace_coke.actif(), trace_coke.ETAT.get('mode'), trace_coke.ETAT.get('outil'), round(o.cl),
+        trace_coke._nom('pochon')))
+    trace_coke.jouer_auto(True, jusqua='tracer')
+    _LOG.append('V31 ritaline écrasée : boule posée %s, finesse %.2f, ligne %.1f cm, étape %s, boules %d' % (
+        trace_coke.ETAT.get('boule_posee'), trace_coke.finesse(), trace_coke.ligne()[0] * 100, trace_coke.ETAT['etape'],
+        round(o.cl)))
+
+
+def s_v31_rita_fin():
+    trace_coke.ETAT['souris_test'] = trace_coke.HOME['billet']
+    trace_coke.MAIN['x'], trace_coke.MAIN['z'] = trace_coke.HOME['billet']
+    note = trace_coke.jouer_auto(True, depuis='tracer')
+    trace_coke.sortir(fini=True)
+    substances.S['trace_jeu_test'] = False
+    S = substances.S
+    S['rita_t'] = S['rita_dur'] - 20          # (on avance de 20 s : la montée est faite)
+    v0, s0 = _V13['v31_vs']
+    _LOG.append('V31 ritaline sniffée : note %s, rita_t %.0f s, k %.2f, vitesse x%.2f -> x%.2f, saut x%.2f -> x%.2f, '
+                'carte %s' % (note, S['rita_t'], substances.k_rita(), v0, substances.mult_vitesse(), s0,
+                              substances.mult_saut(), [c[1] for c in substances.cartes() if c[0] == 'ritaline']))
+
+
+def s_v31_coke_sans_cles():
+    _v12_reset()
+    papiers.ETAT['cles'] = False
+    substances.S['coke_traces'] = 0.0
+    substances.S['trace_jeu_test'] = True
+    substances.S['trace_cd'] = 0
+    _tp(-36.5, 33.0, 0)
+    o = _donner('coke')
+    magasin.selectionner(len(magasin.INV) - 1)
+    substances.trace(o)
+    _LOG.append('V31 coke sans clés ni cuillère : mini-jeu %s, outil %s, clés visibles %s' % (
+        trace_coke.actif(), trace_coke.ETAT.get('outil'), trace_coke.OBJ['cles']['e'].enabled))
+    trace_coke.sortir(fini=True)
+    _donner('cuillere')
+    magasin.selectionner(magasin.INV.index(o))
+    substances.S['trace_cd'] = 0
+    substances.trace(o)
+    _LOG.append('V31 coke sans clés : mini-jeu %s, mode %s, outil %s, a une clé %s' % (
+        trace_coke.actif(), trace_coke.ETAT.get('mode'), trace_coke.ETAT.get('outil'), papiers.a_une_cle()))
+    note = trace_coke.jouer_auto(True)
+    trace_coke.sortir(fini=True)
+    substances.S['trace_jeu_test'] = False
+    c = [x for x in substances.cartes() if x[0] == 'coke']
+    _LOG.append('V31 coke sans clés : note %s, traces %.2f, barre %.0f %% (%s)' % (
+        note, substances.S['coke_traces'], 100 * substances.jauge_coke(), c[0][4] if c else None))
+    papiers.ETAT['cles'] = True
+
+
+SCENES_V31 = [(s_v31_marl, 6, 'v31_marl'),
+              (s_portrait_v31_sdf, 30, 'portrait_v31_sdf'), (s_portrait_v31_sdf_tete, 8, 'portrait_v31_sdf_tete'),
+              (s_v31_sdf_vol, 4, 'v31_sdf_vol'), (s_portrait_v31_sdf_piece, 20, 'portrait_v31_sdf_piece'),
+              (s_v31_sdf_vol2, 6, 'v31_sdf_vol2'), (s_portrait_v31_sdf_doigts, 20, 'portrait_v31_sdf_doigts'),
+              (s_portrait_v31_zauzeil, 30, 'portrait_v31_zauzeil'), (s_portrait_v31_zauzeil_tete, 8, 'portrait_v31_zauzeil_tete'), (s_v31_zauzeil_logic, 4, 'v31_zauzeil'),
+              (s_portrait_v31_pharma_rue, 25, 'portrait_v31_pharma_rue'), (s_v31_pharma_entrer, 20, 'v31_pharma_entrer'),
+              (s_portrait_v31_pharmacienne, 20, 'portrait_v31_pharmacienne'),
+              (s_portrait_v31_pharma_salle, 10, 'portrait_v31_pharma_salle'),
+              (s_v31_pharma_echange, 4, 'v31_pharma_echange'), (s_v31_benzo, 4, 'v31_benzo'),
+              (s_v31_rita, 14, 'v31_rita'), (s_v31_rita_fin, 6, 'v31_rita_fin'),
+              (s_v31_coke_sans_cles, 10, 'v31_coke_sans_cles')]
+
 SCENES = [
     (s_titre, 40, 'titre'), (s_rue, 45, 'rue'), (s_rue2, 40, 'rue2'), (s_route_feu, 50, 'feu'),
     (s_boite_bas, 40, 'boite_bas'),
@@ -5509,7 +5774,7 @@ SCENES = [
     (s_bonk, 14, 'bonk'), (s_bonk_fin, 25, 'bonk2'), (s_bouscule, 16, 'bouscule'), (s_bouscule_fin, 20, 'bouscule2'),
     (s_menu_aff, 15, 'menu_affichage'), (s_menu_son, 15, 'menu_son'), (s_menu_touches, 15, 'menu_touches'), (s_fin_menu, 5, 'fin_menu'),
     (s_coma, 60, 'coma'), (None, 120, 'coma2'),
-] + SCENES_V4 + SCENES_V13 + SCENES_V14 + SCENES_V14B + SCENES_V14C + SCENES_V14D + SCENES_V14E + SCENES_V14F + SCENES_V14G + SCENES_V15 + SCENES_V15_DBG + SCENES_V15_TENUS + SCENES_V15_VIS + SCENES_V15_GESTES + SCENES_V16 + SCENES_V19 + SCENES_V20 + SCENES_V21 + SCENES_V22_ANIM + SCENES_V27 + SCENES_V28 + SCENES_V29 + SCENES_V29_GESTES + SCENES_V29_COLL + SCENES_V29_ACC + SCENES_V30
+] + SCENES_V4 + SCENES_V13 + SCENES_V14 + SCENES_V14B + SCENES_V14C + SCENES_V14D + SCENES_V14E + SCENES_V14F + SCENES_V14G + SCENES_V15 + SCENES_V15_DBG + SCENES_V15_TENUS + SCENES_V15_VIS + SCENES_V15_GESTES + SCENES_V16 + SCENES_V19 + SCENES_V20 + SCENES_V21 + SCENES_V22_ANIM + SCENES_V27 + SCENES_V28 + SCENES_V29 + SCENES_V29_GESTES + SCENES_V29_COLL + SCENES_V29_ACC + SCENES_V30 + SCENES_V31
 if '--liste' in sys.argv:
     print('LISTE', ','.join('%s:%d' % (sc[2], sc[1]) for sc in SCENES), flush=True)
     os._exit(0)

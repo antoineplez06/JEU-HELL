@@ -58,6 +58,7 @@ DEALER_MENU = [_RL.BEUH, _RL.SHIT, COKE, TAZ, LSD]
 S = dict(
     tafs=0.0,            # unites de joint (1 taffe de joint = 1, de Royal = 5)
     coke_traces=0.0, coke_t=0.0, coke_chat=0.0,
+    rita_t=0.0, rita_dur=0.0, rita_prises=0,          # V31 : la ritaline (pharmacie.py)
     taz_t=0.0, taz_force=0.0, taz_tol=0.0, taz_prises=0,
     lsd_t=0.0, lsd_dur=0.0,
     pop_t=0.0, pop_tete=0.0,
@@ -349,13 +350,11 @@ def trace(o):
     j = G.joueur
     if S.get('trace_cd', 0) > 0:
         return
-    if not G.papiers.a_une_cle():                  # on tape avec ses clés... qu'on a perdues (ou une clé prêtée)
-        S['trace_cd'] = 2.0
-        G.papiers.pas_de_cles('coke')
-        return
     S['trace_cd'] = 1.5
     if not G.TEST_MODE or S.get('trace_jeu_test'):    # V14 : deux mini-jeux selon la situation
-        if mode_trace() == 'ligne':
+        if mode_trace() == 'ligne' or not G.papiers.a_une_cle():
+            # V31 : plus de clés ? Pas de « coup de clé » : on se pose une ligne sur le téléphone, et on sniffe à la
+            # paille ou au billet (on écrase avec la cuillère si on en a une, sinon avec la tranche de la carte)
             G.trace_coke.entrer(o)                 # posé (assis, banc) ou aux toilettes : la ligne sur le téléphone
         else:
             G.cle_coke.entrer(o)                   # debout, un peu caché : vite fait sur la clé
@@ -601,12 +600,25 @@ def mult_vitesse():
     R = G.competences.rang
     b = (.42 + (.1 if R('roi_nuit') else 0)) * k_coke() + .36 * k_taz() + .16 * (1 + .25 * R('rush')) * k_pop() \
         - .1 * k_joint() - .08 * k_descente_coke()
-    return 1.0 + max(-.1, min(.75, b))
+    return 1.0 + max(-.1, min(.75, b)) + .45 * k_rita()          # V31 : la ritaline s'ajoute par-dessus
 
 
 def mult_saut():
     b = .55 * k_coke() + .5 * k_taz() + .22 * (1 + .25 * G.competences.rang('rush')) * k_pop()
-    return 1.0 + min(.95, b)
+    return 1.0 + min(.95, b) + .9 * k_rita()                     # V31 : ritaline : on saute bien plus haut
+
+
+def jauge_coke():
+    """V31 (demande d'Enzo) : la barre de la coke monte de 50 % par trace (une trace = la moitié de la barre)."""
+    return min(1.0, S['coke_traces'] * .5)
+
+
+def k_rita():
+    """V31 : l'effet de la ritaline (0..1) : montée en ~15 s, plateau, et ça retombe sur la dernière minute."""
+    if S['rita_t'] <= 0:
+        return 0.0
+    ecoule = S['rita_dur'] - S['rita_t']
+    return min(1.0, ecoule / 15.0, S['rita_t'] / 60.0)
 
 
 def fx(f):
@@ -784,9 +796,13 @@ def cartes():
     import noms_jauges as NJ
     out = list(G.cannabis.cartes())
     if S['coke_traces'] > .3 or S['coke_t'] > 0:
-        out.append(('coke', 'COCAÏNE', '#e9f0ff', NJ.nom(NJ.COKE, S['coke_traces']), min(1.0, S['coke_traces'] / 10.0),
+        out.append(('coke', 'COCAÏNE', '#e9f0ff', NJ.nom(NJ.COKE, S['coke_traces']), jauge_coke(),
                     '%d / 10 traces%s' % (round(S['coke_traces']), ('  ·  boost %d s' % S['coke_t']) if S['coke_t'] > 0 else
                                           ('  ·  descente %d s' % S.get('coke_down', 0) if S.get('coke_down', 0) > 0 else ''))))
+    if S['rita_t'] > 0:                       # V31 : la ritaline (courir plus vite, sauter plus haut)
+        out.append(('ritaline', 'RITALINE', '#f6f6f2', 'Turbo scolaire' if k_rita() < .6 else 'Lapin de Duracell',
+                    k_rita(), '%d s  ·  vitesse +%d %%  ·  saut +%d %%' % (S['rita_t'], 100 * .45 * k_rita(),
+                                                                         100 * .9 * k_rita())))
     TZ = G.taz
     ph = TZ.phase()
     if ph != 'rien':
@@ -827,6 +843,7 @@ def maj(dt):
         G.joueur.dire(rng.choice(["Oh... la descente...", "Je me sens tout mou d'un coup.", "Encore une ? Non. Si ?"]), 2.0)
     S['coke_down'] = max(0.0, S.get('coke_down', 0.0) - dt)
     S['coke_chat'] = max(0.0, S['coke_chat'] - dt)
+    S['rita_t'] = max(0.0, S['rita_t'] - dt)
     S['taz_tol'] = max(0.0, S['taz_tol'] - dt / 900.0)
     S['lsd_t'] = max(0.0, S['lsd_t'] - dt)
     S['pop_t'] = max(0.0, S['pop_t'] - dt)

@@ -450,6 +450,7 @@ def _update():
     G.briquet.maj(dt)
     G.livraison.maj(dt)
     perf.chrono('activites', G.activites.maj, dt)
+    G.pharmacie.maj(dt)
     G.papiers.maj(dt)
     G.telephone.maj(dt)
     G.programme.maj(dt)

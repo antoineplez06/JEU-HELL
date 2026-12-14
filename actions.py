@@ -72,6 +72,7 @@ def nearest_interaction():
     cands += G.papiers.interactions(j)
     cands += G.livraison.interactions(j)
     cands += G.activites.interactions(j)
+    cands += G.pharmacie.interactions(j)          # V31 : Baltazar, la porte de la pharmacie
     if G.appart.pres_de_la_porte(j):
         if G.papiers.ETAT['cles']:
             cands.append((.3, 'Rentrer chez toi', lambda: G.appart.entrer(retour=True)))
@@ -93,6 +94,10 @@ def nearest_interaction():
         if p is G.bouncer or p is G.gerant or p.etat != 'ok' or not p.actif or G.combat.en_bagarre(p):
             continue
         d = dist_j(p)
+        marl = getattr(p, 'marl', False)
+        if marl and d < 2.8:                          # V31 : Marl, assis derrière sa table : on lui parle par-dessus
+            cands.append((d - .9, 'Parler à Marl', lambda p=p: G.dialogues.parler(p)))
+            continue
         if d < 2.1:
             if getattr(p, 'ind', None) is not None and p.role != 'danseur' or (p.role == 'danseur' and G.JS['in_club']):
                 if getattr(p, 'dealer', False):
@@ -317,6 +322,13 @@ def aides_contexte():
             out.append((ntc('boire'), 'Renifler'))
         elif sp == 'chewing':
             out.append((ntc('boire'), 'Mâcher un chewing-gum'))
+        elif sp == 'benzo':                           # V31 : pharmacie.py
+            out.append((ntc('boire'), 'Avaler un benzo'))
+        elif sp == 'ritaline':
+            out.append((ntc('boire'), 'Écraser et sniffer' if G.pharmacie.a_cuillere() else
+                        'Écraser (il te faut une cuillère)'))
+        elif sp == 'ordonnance':
+            out.append((ntc('boire'), 'Lire l\'ordonnance'))
         elif G.briquet.est_briquet(o):
             out.append((ntc('boire') + ' maintenu', 'Flamme  ·  essence %s' % G.briquet.etiquette(o)))
         elif sp == 'enceinte':

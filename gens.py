@@ -444,7 +444,7 @@ def generer(r=None, arch=None, **force):
 
 
 def nom_complet(ind):
-    return '%s  ·  %s' % (ind['prenom'], ARCH[ind['arch']]['nom'])
+    return '%s  ·  %s' % (ind['prenom'], ind.get('metier') or ARCH[ind['arch']]['nom'])   # V31 : un métier imposé
 
 
 def a_trait(ind, t):
@@ -496,7 +496,8 @@ def maj_plaque(dt):
                 rel = '  <#7dffb0>(ton pote)'
             elif ind['relation'] <= -2:
                 rel = '  <#ff6b6b>(te déteste)'
-            t = Text(parent=scene, text='<#ffd166>%s<default>  ·  %s%s\n%s' % (ind['prenom'], ARCH[ind['arch']]['nom'],
+            t = Text(parent=scene, text='<#ffd166>%s<default>  ·  %s%s\n%s' % (ind['prenom'],
+                                                                              ind.get('metier') or ARCH[ind['arch']]['nom'],
                                                                               rel, tr),
                      billboard=True, origin=(0, 0), scale=8, color=color.white, always_on_top=True)
             G.fond_bulle(t, (.04, .02), .015, color.rgba(.08, .09, .1, .82))

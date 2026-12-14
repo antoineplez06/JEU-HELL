@@ -1913,7 +1913,14 @@ def construire():
         if shop:
             name, neon, stripes = shop
             boutique(fa, xx + 1, xx + w - 1, name, neon, stripes, trim,
-                     ferme=name in ('BOULANGERIE', 'PHARMACIE'))
+                     ferme=name == 'BOULANGERIE')      # V31 : la pharmacie (de garde) est ouverte, on y entre
+            if name == 'PHARMACIE':
+                DATA['pharmacie'] = (xx + 1, xx + w - 1)
+                mid_ = xx + w / 2
+                fa.box(W, mid_, 1.15, .15, 1.3, 2.3, .04, '#1c3a2a')          # la porte vitrée
+                fa.box(G, mid_, 1.2, .18, 1.06, 2.04, .02, '#c8ffe0')
+                fa.box(W, mid_ + .38, 1.1, .21, .05, .3, .04, '#d8dde6')       # la poignée
+                fa.text('DE GARDE', mid_ + 2.6, 1.95, .2, 16, '#3dff8a', 'BebasNeue-Regular.ttf', halo=True)
             if name == 'BAR':
                 carotte_tabac(fa, xx + w - 1.6, 4.3)
             if name == 'PHARMACIE':

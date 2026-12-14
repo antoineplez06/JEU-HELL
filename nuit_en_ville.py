@@ -381,6 +381,7 @@ import apparence
 import appart
 import club
 import inventaire
+import pharmacie                                  # V31 : la cuillère du SDF, Zauzeil, la pharmacie
 import corps
 import taz
 import taz_jeu
@@ -490,6 +491,8 @@ livraison.init(G)
 activites.init(G)
 minijeu_bulle.init(G)
 activites.creer(Perso)
+pharmacie.init(G)
+pharmacie.creer(Perso)                            # V31 : Baltazar, Zauzeil, Sylvie (+ l'intérieur)
 demarche.init(G)
 delires.init(G)
 livraison.creer_livreur(Perso, look)
@@ -501,6 +504,7 @@ NPCS = [p for p in PERSOS if p is not joueur]
 
 MONDE.finaliser()
 activites.creer_objets()
+pharmacie.creer_objets()
 for p in PERSOS:
     p.corps.placer((p.x, 0, p.z), p.yaw)
 MONDE.ronds = np.array([(c[0], c[1], c[2], c[3]) for c in CIRCLES], dtype=np.float64)

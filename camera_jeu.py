@@ -285,7 +285,7 @@ def maj_camera(dt):
         cs['yaw'] = G.lerp_angle(cs['yaw'], G.joueur.yaw, dt * .9)
     # on peut lever / baisser la camera partout (meme dans la boite)
     cs['pitch'] = min(max(cs['pitch'], -35), 80)
-    indoor = G.JS['in_club'] or G.JS['in_pak']
+    indoor = G.JS['in_club'] or G.JS['in_pak'] or G.JS.get('in_pharma')
     target_dist = min(cs['dist'], 9.0 if indoor else 18.0)
     # camera « par-dessus l'epaule » pendant une action avec les mains : on voit bien ce que fait le perso
     act = G.joueur.etat == 'ok' and G.joueur.geste in ('boire', 'culsec', 'fume', 'payer', 'attrape', 'telephone', 'lance')

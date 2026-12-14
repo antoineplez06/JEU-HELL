@@ -332,6 +332,55 @@ def pose(nom, t, graine=0.0):
         P[COUDED] = [.26, .3, .18]
         P[MAING] = [-.2, .22, .2]
         P[COUDEG] = [-.32, .34, .06]
+    elif nom in ('sdf_mange', 'sdf_piece', 'sdf_doigts'):
+        # V31 : le SDF de la route, assis en tailleur sur la ligne du milieu, sa boîte de conserve à la main
+        P[BASSIN] = [0, .16, -.05]
+        P[TORSE] = [0, .55, .03]
+        _sym(P, EPG, EPD, (.25, .52, .01))
+        _sym(P, HANCHEG, HANCHED, (.12, .15, -.04))
+        _sym(P, GENOUG, GENOUD, (.3, .17, .2))
+        P[PIEDG] = [.12, .07, .3]
+        P[PIEDD] = [-.12, .07, .27]
+        if nom == 'sdf_piece':                       # il regarde la pièce de près, la tourne, la mord
+            k = math.sin(t * 2.3)
+            P[TETE] = [.0, .9, .1 + .02 * k]
+            P[MAIND] = [.03 + .02 * k, .82, .3]
+            P[MAING] = [-.05, .8, .29]
+            P[COUDED] = [.24, .52, .2]
+            P[COUDEG] = [-.25, .5, .18]
+        else:                                        # la boîte dans la main gauche, la cuillère fait l'aller-retour
+            u = (t * .45 + graine) % 1.0
+            k = .5 - .5 * math.cos(2 * math.pi * min(1.0, u / .7)) if u < .7 else 0.0
+            P[TETE] = [0, .9 + .03 * k, .1 - .02 * k]
+            P[MAING] = [-.06, .4, .3]
+            P[COUDEG] = [-.27, .34, .14]
+            P[MAIND] = [.03 + .02 * (1 - k), .42 + .44 * k, .32 - .1 * k]
+            P[COUDED] = [.26, .36 + .14 * k, .16]
+    elif nom == 'adosse':
+        # V31 : adossé à un tronc (Zauzeil), un pied contre l'arbre, les bras croisés, il surveille les allées
+        r_ = math.sin(t * .35 + graine)
+        P[BASSIN] = [0, .6, -.07]
+        P[TORSE] = [0, 1.01, -.1]
+        P[TETE] = [.06 * r_, 1.39, -.06]
+        _sym(P, EPG, EPD, (.27, .98, -.09))
+        _sym(P, HANCHEG, HANCHED, (.12, .57, -.07))
+        P[GENOUG] = [-.13, .33, .05]
+        P[PIEDG] = [-.15, .08, .08]
+        P[GENOUD] = [.14, .44, .1]
+        P[PIEDD] = [.12, .3, -.15]
+        P[COUDEG] = [-.27, .82, .12]
+        P[COUDED] = [.27, .8, .12]
+        P[MAING] = [.14, .9, .16]
+        P[MAIND] = [-.14, .88, .18]
+    elif nom == 'comptoir':
+        # V31 : la pharmacienne derrière son comptoir, les mains posées dessus
+        b = math.sin(t * 1.1 + graine) * .01
+        P[TORSE][2] += .04
+        P[TETE] = [0, 1.43 + b, .06]
+        P[MAING] = [-.2, .96, .34]
+        P[MAIND] = [.2, .96, .34]
+        P[COUDEG] = [-.3, .82, .16]
+        P[COUDED] = [.3, .82, .16]
     elif nom == 'tapoter':
         k = abs(math.sin(t * 5.0))
         P[MAIND] = [.1, .98 - k * .04, .4]

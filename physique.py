@@ -271,8 +271,15 @@ class Monde:
         self._decor()
         self._sol(dt)
         x0, x1, z0, z1 = self.bornes
-        np.clip(X[:, 0], x0, x1, out=X[:, 0])
-        np.clip(X[:, 2], z0, z1, out=X[:, 2])
+        loin = np.abs(X[:, 0]) > 200.0               # V31 : les pièces posées loin de la ville (la pharmacie) :
+        if loin.any():                                # pas de bornes de la ville pour les corps qui y sont
+            gx, gz = X[loin, 0], X[loin, 2]
+            np.clip(X[:, 0], x0, x1, out=X[:, 0])
+            np.clip(X[:, 2], z0, z1, out=X[:, 2])
+            X[loin, 0], X[loin, 2] = gx, gz
+        else:
+            np.clip(X[:, 0], x0, x1, out=X[:, 0])
+            np.clip(X[:, 2], z0, z1, out=X[:, 2])
         self.dt_prev = dt
 
     def _sol(self, dt):

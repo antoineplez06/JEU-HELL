@@ -391,6 +391,45 @@ def _couper_pans(src, av, ar, avant_seul=False):
                 m_.C.append(c[idx])
 
 
+def _trou(mb, c, rx, ry, n, col, M=None):
+    """un trou dans le tissu : le noir de la doublure, un bord effiloché plus clair, quelques fils qui pendent.
+    n = normale de la surface (le trou est posé à plat dessus)."""
+    nx, _, nz = n
+    cote = abs(nx) > .5                                  # sur le flanc (normale en x) ou devant / derrière (en z)
+
+    def surf(u, v, sortie):                              # u : horizontal le long de la surface, v : vertical
+        if cote:
+            return (c[0] + nx * sortie, c[1] + v, c[2] + u)
+        return (c[0] + u, c[1] + v, c[2] + nz * sortie)
+    mb.ell(surf(0, 0, .001), (.004, ry, rx) if cote else (rx, ry, .004), '#120c08', seg=10, rings=4, M=M)
+    bord = mix(col, '#c8b48a', .35)
+    for k in range(7):                                   # le bord effiloché
+        a = k * 2 * math.pi / 7
+        mb.ell(surf(math.cos(a) * rx * 1.05, math.sin(a) * ry * 1.05, .002), (.008, .006, .008), bord,
+               seg=5, rings=3, M=M)
+    for k in range(2):                                   # deux fils qui pendent du bas du trou
+        u = (-.3 + .6 * k) * rx
+        mb.capsule(surf(u, -ry, .003), surf(u + .004, -ry - .035, .004), .0022, bord, seg=4, rings=2)
+
+
+def _trous_manteau(mb, pan, H):
+    """V31 : des trous partout sur le manteau, et deux pièces rapiécées d'une autre couleur."""
+    for (x, y, z) in ((.13, .27, .226), (-.16, .48, .222), (.04, .56, .22), (-.06, .2, .227)):
+        _trou(mb, (x, y, z), .03, .026, (0, 0, 1), H)
+    for (x, y, z) in ((.1, .42, -.224), (-.14, .24, -.226), (.02, .58, -.22)):
+        _trou(mb, (x, y, z), .034, .028, (0, 0, -1), H)
+    for s_ in (-1, 1):
+        _trou(mb, (s_ * .286, .34, .02), .028, .03, (s_, 0, 0), H)
+    for (x, y, z) in ((.15, -.08, .262), (-.1, -.22, .27), (-.17, .06, .252)):
+        _trou(pan, (x, y, z), .032, .03, (0, 0, 1), H)
+    for (x, y, z) in ((.08, -.15, -.266), (-.13, .02, -.255)):
+        _trou(pan, (x, y, z), .03, .028, (0, 0, -1), H)
+    mb.rbox((-.12, .35, .229), (.08, .07, .006), .01, mix(H, '#6a6a5a', .6))        # pièces rapiécées
+    pan.rbox((.06, -.25, -.27), (.09, .08, .006), .01, mix(H, '#3a4a6a', .55))
+    for k in range(4):
+        mb.box((-.155 + k * .023, .35, .233), (.003, .075, .003), '#d8c8a0')          # les gros points de couture
+
+
 def _torse_brut(L, mob=None):
     """origine = point 'bassin', haut = +y, avant = +z. mob (V28) : où ranger les morceaux qui se balancent."""
     mb = MB()
@@ -429,6 +468,8 @@ def _torse_brut(L, mob=None):
         mb.rbox((0, .37, .218), (.012, .38, .01), .004, dark(H, .7))
         pan.rbox((0, -.05, .246), (.012, .5, .01), .004, dark(H, .7))                  # la fente du devant
         pan.rbox((0, -.1, -.246), (.01, .4, .008), .003, dark(H, .75))                 # la fente du dos
+        if L.get('trous'):                           # V31 : manteau tout troué (le SDF de la route)
+            _trous_manteau(mb, pan, H)
     elif t == 'costume':
         mb.rbox((0, .3, 0), (.56 * lw, .54, .42), .18, H, m=2)
         mb.rbox((0, .42, .2), (.13, .24, .03), .02, '#f4f2f8')
@@ -861,6 +902,19 @@ def tete_mesh(L, r=.27, hd=False):
         mb.ell((0, -.15, .1), (.19, .12, .16), Hc, seg=12, rings=6)
         mb.ell((0, -.084, .247), (.06, .016, .02), Hc, seg=10, rings=5)
         VS.taguer(mb, n0, 'peau', sx)
+    if 'barbe_longue' in a:
+        # V31 : la grande barbe de vieux sage (le SDF de la route) : elle part des joues et descend sur la poitrine
+        n0 = len(mb.V)
+        bc = L.get('barbe_col', Hc)
+        mb.ell((0, -.14, .11), (.2, .14, .17), bc, seg=12, rings=6)
+        for k, (y, z, rx, ry, rz) in enumerate(((-.27, .2, .17, .13, .11), (-.39, .25, .145, .12, .09),
+                                                (-.5, .28, .115, .11, .075), (-.6, .29, .08, .09, .06),
+                                                (-.68, .285, .045, .07, .045))):
+            mb.ell((.012 * (k % 2), y, z), (rx, ry, rz), mix(bc, '#d8d4cc', .12 * (k % 2)), seg=10, rings=5)
+        for s_ in (-1, 1):                                # les mèches qui pendent sur les côtés de la bouche
+            mb.capsule((s_ * .04, -.08, .25), (s_ * .07, -.3, .25), .022, bc, seg=6, rings=3)
+            mb.ell((s_ * .03, -.078, .258), (.04, .013, .014), bc, M=F.rot_z(-s_ * 20), seg=8, rings=4)
+        VS.taguer(mb, n0, 'peau', sx)
     if 'barbe3' in a:
         # barbe de 4 jours : ombre bleutee sur le bas du visage
         n0 = len(mb.V)
@@ -1190,6 +1244,13 @@ def membre_mesh(L, kind, main=None, avec_main=True):
                     mb.disc((s_ * (rx + .0025), y + .004, 0), .017, '#ff7a1a', 12, M=M)
                     mb.disc((s_ * (rx + .0032), y + .004, 0), .011, '#f4f2f8', 10, M=M)
                     mb.rbox((s_ * (rx + .0028), y - .022, 0), (.002, .006, .036), .001, '#ff7a1a')
+            if L.get('trous'):                         # V31 : manches trouées (au coude et devant)
+                for (y, sz) in ((L_BRAS * .55, 1), (L_BRAS * .82, -1)):
+                    rr = float(rayon_membre(L, 'bras', y)) + .001
+                    _trou(mb, (0, y, sz * rr), .02, .016, (0, 0, sz), manche)
+        elif L.get('manches') == 'sans':               # V31 : débardeur, les bras nus jusqu'à l'épaule
+            _lathe(mb, 0, L_BRAS, lambda y: rayon_membre(L, 'bras', y, 'bras_peau'), P, n=12)
+            mb.ell((0, .02, 0), (.054 * ep, .052, .054 * ep), P, seg=10, rings=6)
         else:
             _lathe(mb, 0, L_BRAS * .45, lambda y: rayon_membre(L, 'bras', y, 'bras_court'), manche, n=6)
             mb.ell((0, .02, 0), (.06 * ep, .056, .059 * ep), manche, seg=10, rings=6)

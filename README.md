@@ -1,4 +1,4 @@
-# Nuit en ville – Niveau 1 (version 30)
+# Nuit en ville – Niveau 1 (version 31)
 
 Jeu 3D en Python (moteur Ursina) : une rue la nuit, une épicerie de nuit (le Pakpak), une boîte (Le Velours)
 avec sa file d'attente et son videur, un skatepark derrière une ruelle, des gens qui ont tous leur caractère.
@@ -35,6 +35,22 @@ fument avec une vraie clope, regardent leur téléphone, font des selfies, mette
    joueur), lancer une fois **`outils_voix/installer_voix.bat`** : il télécharge le moteur de voix XTTS v2 (~2 Go,
    licence Coqui : usage non commercial uniquement, à accepter soi-même). Une carte graphique NVIDIA est conseillée.
    Ensuite le jeu fabrique tout seul les répliques manquantes, avec les mêmes voix.
+
+## Version 31 : la cuillère, Zauzeil et la pharmacie de garde
+
+- **Marl parle enfin** : dans le carré VIP, « Commander une bouteille » passait toujours devant « Parler à Marl ». Maintenant, près de lui, c'est lui d'abord.
+- **Baltazar, le SDF de la route** : assis en tailleur sur la ligne blanche du milieu (les voitures passent des deux côtés), il mange ses raviolis froids à la cuillère. Il porte un manteau marron troué, un pantalon bleu troué, des cheveux blancs et une grande barbe.
+  - Si tu essaies de lui voler sa cuillère comme ça, il la serre contre lui.
+  - Si tu lui donnes une pièce (1 €), il la regarde, la mord et la tourne dans tous les sens pendant 9 secondes. C'est le moment de voler la cuillère.
+- **Zauzeil** : blond, tout en noir (débardeur, pantalon, chaussures), il est adossé à un arbre dans le coin sud-ouest du parc.
+  - En plus des discussions habituelles, tu peux lui demander une ordonnance de Ritaline ou de benzos.
+  - C'est du troc : une ordonnance contre un taz. Sans taz sur toi (barre, poches ou caleçon), il refuse.
+- **La pharmacie de garde** (en face de la boîte) est ouverte : E devant la porte pour entrer. Sylvie, la pharmacienne, prend l'ordonnance : **10 benzos** ou **3 boules de Ritaline**.
+- **Benzos** : un cachet s'avale comme un demi de bière (mêmes effets que l'alcool).
+- **Ritaline** : il faut la cuillère. Tu poses la boule sur le téléphone, tu l'écrases à la cuillère, tu traces à la carte, puis tu sniffes à la paille ou au billet. Effet : environ 2 min 30 où tu cours plus vite et sautes plus haut.
+- **Coke** :
+  - Une trace remplit maintenant la moitié de la barre.
+  - Sans clés, tu peux quand même faire une trace : tu écrases avec la cuillère, ou à défaut avec la tranche de la carte, et tu sniffes à la paille ou au billet.
 
 ## Version 30b : vrai nez, vraies joues, vraie forme de tête (et tout optimisé)
 

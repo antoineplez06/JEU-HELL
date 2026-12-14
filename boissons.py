@@ -581,6 +581,8 @@ BOITES = {
     'blague': (.15, .11, .03), 'boite_ciga': (.12, .14, .022),
     'joint': (.03, .13, .03), 'royal': (.045, .18, .045), 'pochon': (.07, .085, .015), 'cachet': (.036, .046, .008), 'buvard': (.05, .05, .004),
     'fiole': (.035, .085, .035),
+    'cuillere': (.035, .17, .012), 'ordonnance': (.105, .15, .004), 'boite_benzo': (.085, .05, .03),
+    'boule_rita': (.05, .045, .05),                  # V31 : la cuillère du SDF, l'ordonnance, les benzos, la ritaline
     'enceinte': (.2, .27, .16),
     'pizza': (.17, .03, .15), 'kebab': (.09, .2, .09), 'pot': (.12, .13, .12), 'barquette': (.18, .07, .13),
     'viennoiserie': (.15, .05, .09), 'baguette': (.36, .07, .07), 'banane': (.18, .08, .1), 'pomme': (.08, .09, .08),
@@ -1134,6 +1136,32 @@ def modele(p, mb=None, o=(0.0, 0.0, 0.0), M=None, vide=False, seg=14, reste=1.0,
             mb.rbox(pt(0, h * .6, 0), (w * 1.01, h * .42, d * 1.01), .008, c2, M)
             mb.rbox(pt(0, h * .92, 0), (w * .62, h * .16, d * .72), .005, '#1c1c24', M)
             mb.box(pt(0, h * .25, d * .51), (w * .6, h * .1, .001), '#ffffff', M)
+        elif f == 'cuillere':                                   # V31 : la cuillère tordue du SDF
+            mb.cyl(pt(0, 0, 0), .0045, h * .68, '#b9bcc6', M=M, seg=8, r2=.0035)
+            mb.ell(pt(0, h * .82, 0), (w * .5, h * .17, .006), '#c9ccd6', M=M, seg=12, rings=6)
+            mb.ell(pt(0, h * .8, .002), (w * .38, h * .12, .003), '#8a8e9a', M=M, seg=10, rings=4)
+            mb.ell(pt(0, .01, 0), (.007, .014, .004), '#9a9eaa', M=M, seg=8, rings=4)
+            mb.ell(pt(0, h * .86, .004), (w * .2, h * .05, .002), '#7a5a3a', M=M, seg=8, rings=3)   # un reste de raviolis
+        elif f == 'ordonnance':                                 # V31 : l'ordonnance (fausse) de Zauzeil
+            mb.box(pt(0, h / 2, 0), (w, h, d), '#f6f4ee', M)
+            mb.box(pt(0, h * .9, d * .55), (w * .8, h * .06, .001), c1, M)
+            for k in range(6):
+                mb.box(pt(-w * .08 + (k % 2) * w * .05, h * (.7 - k * .09), d * .55), (w * (.62 - .1 * (k % 3)), .004, .001),
+                       '#3a4a8a', M)
+            mb.box(pt(w * .22, h * .12, d * .55), (w * .3, h * .08, .001), '#2a6ad8', M)        # le tampon (illisible)
+        elif f == 'boite_benzo':                                # V31 : la boîte de benzos (blister dedans)
+            mb.rbox(pt(0, h / 2, 0), (w, h, d), .003, '#f4f6fa', M)
+            mb.box(pt(0, h * .62, d * .51), (w * .9, h * .3, .001), c1, M)
+            mb.box(pt(-w * .3, h * .25, d * .51), (w * .3, h * .2, .001), c2, M)
+            mb.box(pt(w * .35, h * .3, d * .51), (w * .12, h * .4, .001), '#2bd06a', M)
+        elif f == 'boule_rita':                                 # V31 : les boules de Ritaline (blanches, crayeuses)
+            nb = max(1, min(3, int(round(n if n is not None else p.cl))))
+            for k in range(nb):
+                a_ = k * 2.1
+                mb.ell(pt(math.cos(a_) * w * .22 * (nb > 1), h * .4, math.sin(a_) * w * .22 * (nb > 1)), (.016, .015, .016),
+                       '#f6f6f2', M=M, seg=10, rings=6)
+                mb.ell(pt(math.cos(a_) * w * .22 * (nb > 1) + .005, h * .5, math.sin(a_) * w * .22 * (nb > 1)),
+                       (.006, .005, .006), '#ffffff', M=M, seg=6, rings=3)
         elif f == 'paille':
             for k in range(3):
                 x = (k - 1) * .012
@@ -1302,6 +1330,25 @@ def icone(p, W=56, Hp=112):
             dr.rounded_rectangle([P2(-w / 2, h * .84), P2(w / 2, 0)], radius=int(.008 * ppm), fill=c255(p.c1))
             dr.rounded_rectangle([P2(-w / 2, h * .8), P2(w / 2, h * .4)], radius=int(.008 * ppm), fill=c255(p.c2))
             dr.rounded_rectangle([P2(-w * .3, h), P2(w * .3, h * .84)], radius=int(.004 * ppm), fill=c255('#1c1c24'))
+        elif f == 'cuillere':
+            dr.rounded_rectangle([P2(-.0045, h * .7), P2(.0045, 0)], radius=int(.003 * ppm), fill=c255('#b9bcc6'))
+            dr.ellipse([P2(-w / 2, h), P2(w / 2, h * .64)], fill=c255('#c9ccd6'))
+            dr.ellipse([P2(-w * .36, h * .94), P2(w * .36, h * .7)], fill=c255('#8a8e9a'))
+        elif f == 'ordonnance':
+            dr.rectangle([P2(-w / 2, h), P2(w / 2, 0)], fill=c255('#f6f4ee'))
+            dr.rectangle([P2(-w * .4, h * .95), P2(w * .4, h * .86)], fill=c255(p.c1))
+            for k in range(5):
+                dr.rectangle([P2(-w * .38, h * (.74 - k * .11)), P2(w * (.3 - .08 * (k % 2)), h * (.72 - k * .11))],
+                             fill=c255('#3a4a8a'))
+            dr.ellipse([P2(w * .08, h * .2), P2(w * .42, 0.02)], outline=c255('#2a6ad8'), width=max(2, int(ppm * .002)))
+        elif f == 'boite_benzo':
+            dr.rounded_rectangle([P2(-w / 2, h), P2(w / 2, 0)], radius=int(.003 * ppm), fill=c255('#f4f6fa'))
+            dr.rectangle([P2(-w * .45, h * .78), P2(w * .45, h * .47)], fill=c255(p.c1))
+            dr.rectangle([P2(-w * .45, h * .35), P2(-w * .15, h * .15)], fill=c255(p.c2))
+        elif f == 'boule_rita':
+            dr.ellipse([P2(-w * .42, h * .95), P2(w * .42, h * .05)], fill=c255('#f6f6f2'), outline=c255('#c9c6bc'),
+                       width=max(2, int(ppm * .0015)))
+            dr.ellipse([P2(-w * .12, h * .8), P2(w * .08, h * .62)], fill=c255('#ffffff'))
         elif f == 'pochon':
             dr.rectangle([P2(-w / 2, h), P2(w / 2, 0)], fill=c255('#eef2f8'))
             dr.rectangle([P2(-w * .4, h * .6), P2(w * .4, h * .1)], fill=c255(p.c1))

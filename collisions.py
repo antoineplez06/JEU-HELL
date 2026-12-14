@@ -101,6 +101,8 @@ def resolve(x, z, r, ignore=None):
                 d = math.sqrt(d2)
                 x += dx / d * (rr - d)
                 z += dz / d * (rr - d)
+    if abs(x) > 200.0:                       # V31 : les pièces loin de la ville (la pharmacie) : pas de bornes
+        return x, z
     return min(max(x, -70), 70), min(max(z, -34.6), 57.4)
 
 
@@ -143,6 +145,8 @@ def _resolve_complet(x, z, r, ignore=None):
                 d = math.sqrt(d2)
                 x += dx / d * (rr - d)
                 z += dz / d * (rr - d)
+    if abs(x) > 200.0:                       # V31 : les pièces loin de la ville (la pharmacie) : pas de bornes
+        return x, z
     return min(max(x, -70), 70), min(max(z, -34.6), 57.4)
 
 
