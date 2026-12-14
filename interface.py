@@ -8,6 +8,7 @@ bleu nuit a lisere creme avec une ombre portee, de pastilles arrondies et de cou
 (jaune Pakpak, rose Velours, menthe, corail). Titres en Pacifico (neon), etiquettes en Bebas,
 texte courant en Baloo 2.
 """
+import time
 import math
 from ursina import (Entity, Text, Button, camera, color, window, mouse, held_keys, Quad, Vec2, Vec3, destroy,
                     Mesh, time, Texture, curve)
@@ -44,6 +45,8 @@ F_TEXTE = 'Baloo2.ttf'
 
 _QM = {}
 from panda3d.core import NodePath as _NP
+
+VERSION_JEU = 'V30b'         # le badge de l'écran titre
 _HOLDER = _NP('formes_ui')
 
 
@@ -148,6 +151,26 @@ def _clic(f):
             pass
         return f(*a, **k)
     return g
+
+
+def _etat_voix(cfg):
+    """V28 : une ligne qui dit où en sont les voix (hors ligne prêtes, en démarrage, secours par internet...)."""
+    try:
+        import voix as VX
+        if not cfg.get('voix', True):
+            return "Voix coupées (mets l'option sur Oui pour entendre les persos)"
+        b = VX.ETAT.get('backend')
+        if b == 'qwen':
+            return 'Voix hors ligne prêtes (sur ta carte graphique)'
+        if b is None and VX.ETAT.get('dossier'):
+            return 'Voix hors ligne : démarrage en cours...'
+        if b == 'edge':
+            return 'Voix de secours (internet) : voix hors ligne pas installées'
+        if b == 'sapi':
+            return 'Voix de secours (Windows) : voix hors ligne pas installées'
+        return 'Voix indisponibles'
+    except Exception:
+        return ''
 
 
 def _btn(parent, text, pos, scale, on_click, col=None, tsize=1.0, style='normal'):
@@ -377,7 +400,7 @@ class Interface:
         self._popups = []
         self._mad_pops = []
         self._toasts = []
-        self._vis = dict(pv=0.0, argent=0.0, madness=0.0, inv=0.0, taches=0.0)
+        self._vis = dict(pv=0.0, argent=0.0, madness=0.0, inv=0.0, taches=0.0, iv=0.0)
         self.tab = False
         self._ghost = 0.0
         self._vomi_t = 0.0
@@ -417,15 +440,9 @@ class Interface:
         self.iv_nom = _txt(self.tl, '', (.016, -.09), 1.25, MENTHE, origin=(-.5, 0))
         self.ghost_t = _txt(self.tl, '', (W - .1, -.058), .6, color.rgba(1, 1, 1, .6), origin=(.5, 0))
         self.iv_root = Entity(parent=self.tl, position=(.016, -.124))
-        n = len(self.etats) - 1
         self.iv_segs = []
-        w = (W - .032) / n
-        self._segw = w
         _quad(self.iv_root, ((W - .032) / 2 - .002, 0), (W - .026, .026), color.hex('#0e1012'), R=.013, z=.01)
-        for i in range(n):
-            c = color.hex(self.etats[i][3])
-            seg = _quad(self.iv_root, (i * w + w / 2, 0), (w - .004, .016), color.rgba(c[0], c[1], c[2], .22), R=.006)
-            self.iv_segs.append(seg)
+        self.rebatir_segments()
         self.iv_ghost = _quad(self.iv_root, (0, 0), (.01, .016), color.rgba(1, 1, 1, .35), R=.006, origin=(-.5, 0),
                               z=-.01)
         self.iv_curseur = Entity(parent=self.iv_root, model=_triangle(), color=CREME, scale=.018,
@@ -456,6 +473,13 @@ class Interface:
         vert = color.hex('#9cff6a')
         self.L_nausee = ligne(self.tl, -.194, 'NAUSÉE', vert, lambda p, xy: _quad(p, xy, (.014, .014), vert, R=.007))
         self.L_nausee.e.enabled = False
+        # V23 (phase 4, écran épuré) : la carte d'ivresse se range quand tu es à jeun et que rien ne bouge ;
+        # elle revient dès que tu bois, que la vessie se remplit ou que la nausée monte (et toujours avec Tab)
+        self.g_iv = Entity(parent=self.tl)
+        for e_ in (self.iv_carte, self.iv_icone_e, self.iv_titre, self.iv_bac, self.iv_nom, self.ghost_t, self.iv_root,
+                   self.L_vessie.e, self.L_nausee.e):
+            e_.parent = self.g_iv
+        self._iv_actif = False
         # --- carte NICOTINE (separee, n'apparait que si on a fume)
         self.g_nic = Entity(parent=self.tl)
         self.nic_carte = Entity(parent=self.g_nic)
@@ -649,6 +673,10 @@ class Interface:
         self.g_inv.enabled = on and (t or v['inv'] > 0)
         self.g_taches.enabled = on and t
         self.g_titre.enabled = on and t
+        if hasattr(self, 'g_iv'):
+            iv_on = on and (t or v['iv'] > 0 or self._iv_actif)
+            if self.g_iv.enabled != iv_on:
+                self.g_iv.enabled = iv_on
         self.aide_e.enabled = on and t and self.cfg['aide_touches']
         self.tab_t.enabled = on and not t and not (self.g_pv.enabled or self.g_argent.enabled or self.g_madness.enabled)
         y = self._base_y - .002
@@ -705,6 +733,17 @@ class Interface:
         while len(self._toasts) > 2:
             old = self._toasts.pop()
             destroy(old['e'])
+
+    def fondu_noir(self, duree=.45):
+        """V29 : « dip to black » : l'écran passe au noir d'un coup puis revient en douceur ; cache les sauts de
+        caméra quand le perso est déplacé (videur qui te sort de la file, expulsions...)."""
+        try:
+            e = Entity(parent=camera.ui, model='quad', color=color.rgba(0, 0, 0, 1.0),
+                       scale=(window.aspect_ratio * 1.2 + .2, 1.3), z=-30)
+            e.animate_color(color.rgba(0, 0, 0, 0.0), duration=duree, delay=.06, curve=curve.in_out_sine)
+            destroy(e, delay=duree + .12)
+        except Exception:
+            pass
 
     def morceau(self, titre):
         """le DJ change de morceau (petit message discret)."""
@@ -863,6 +902,22 @@ class Interface:
             self._fleche_lab = label
             self._pastille(self.fleche_e, label, JAUNE, NUIT, .76)
 
+    def rebatir_segments(self):
+        """les cases de la jauge d'ivresse (V15 : refaites quand les stades 13-15 sont découverts)."""
+        self._iv_sig = None
+        from ursina import destroy as _d
+        for s in self.iv_segs:
+            _d(s)
+        self.iv_segs = []
+        W = self.iv_w
+        n = len(self.etats) - 1
+        w = (W - .032) / n
+        self._segw = w
+        for i in range(n):
+            c = color.hex(self.etats[i][3])
+            seg = _quad(self.iv_root, (i * w + w / 2, 0), (w - .004, .016), color.rgba(c[0], c[1], c[2], .22), R=.006)
+            self.iv_segs.append(seg)
+
     # ------------------------------------------------------------- jauges
     def set_ivresse(self, bac, etat_i, nausee, dt, a_venir=0.0, vessie=0.0, nausee_nic=0.0):
         n = len(self.etats) - 1
@@ -874,7 +929,16 @@ class Interface:
                 if b < a1:
                     return i + max(0.0, (b - a0) / (a1 - a0))
             return float(n)
-        for i in range(n):
+        sig = (round(bac, 3), n)
+        recolorer = sig != getattr(self, '_iv_sig', None)       # V16 : on ne repeint que si le taux a changé
+        actif = bac >= .02 or vessie >= .35 or nausee > .02 or nausee_nic > .02 or a_venir > .01
+        if actif and not self._iv_actif:
+            self._vis['iv'] = max(self._vis.get('iv', 0.0), 4.0)     # elle reste un peu à l'écran en revenant
+        if self._iv_actif and not actif:
+            self._vis['iv'] = max(self._vis.get('iv', 0.0), 3.0)     # et un peu avant de se ranger
+        self._iv_actif = actif
+        self._iv_sig = sig
+        for i in range(n if recolorer else 0):
             a0 = self.etats[i][0]
             a1 = self.etats[i + 1][0]
             c = color.hex(self.etats[i][3])
@@ -1260,7 +1324,7 @@ class Interface:
         _txt(root, 'NIVEAU 1   ·   LA RUE, LA NUIT', (0, .13), 1.25, CREME, origin=(0, 0), font=F_ETIQ)
         e = Entity(parent=root, position=(.34, .33), rotation_z=14)
         carte(e, (0, 0), (.12, .052), JAUNE, NUIT, R=.012, epais=.003)
-        _txt(e, 'V14', (0, .002), 1.2, NUIT, origin=(0, 0), font=F_ETIQ, z=-.01)
+        _txt(e, VERSION_JEU, (0, .002), 1.2, NUIT, origin=(0, 0), font=F_ETIQ, z=-.01)
         import random as _r
         tag = _r.choice(["Ce soir, tout est possible. Surtout le pire.", "Une canette, deux canettes... trois pigeons.",
                          "Le Pakpak est ouvert. Ton avenir, moins.", "Le videur s'appelle Momo. Retiens-le."])
@@ -1365,6 +1429,55 @@ class Interface:
             _txt(root, nom, (x, -.27), .62, CREME, origin=(0, 0), wordwrap=int(28 * w / .42) + 6)
         _btn(root, 'Fermer', (0, -.34), (.2, .045), self._fermer_jeu, style='doux')
 
+    def inventaire(self, zones, sel, on_clic, msg=''):
+        """V15 : la touche R. zones = [(cle, nom, description, items, capacité)] ; sel = (cle, i) ou None."""
+        root = self._panneau(1.56, .96, voile=.6, titre='Inventaire',
+                             sous="CLIC : PRENDRE UN OBJET  ·  PUIS CLIC SUR UNE AUTRE ZONE  ·  ÉCHAP OU %s : FERMER" %
+                                  RG.nom_touche(self.cfg['touches'].get('inventaire', ['r'])[0]).upper())
+        self.page = 'inventaire'
+        y = .27
+        T = .094
+        cols = {'barre': JAUNE, 'calecon': color.hex('#ff8fd0'), 'poches': color.hex('#9fe0d8')}
+        for (cle, nom, desc, items, cap) in zones:
+            rangs = (cap + 9) // 10
+            hz = rangs * (T + .012) + .05
+            ac = cols.get(cle, CREME)
+            fond = Button(parent=root, model=_qm(1.46, hz, .02), color=color.rgba(1, 1, 1, .04),
+                          highlight_color=color.rgba(1, 1, 1, .09), pressed_color=color.rgba(1, 1, 1, .12),
+                          position=(0, y - hz / 2 + .02, .005), scale=(1.46, hz),
+                          on_click=_clic(lambda c=cle: on_clic(c, None)))
+            fond.highlight_scale = 1.0
+            fond.pressed_scale = 1.0
+            _txt(root, '%s  %d / %d' % (nom, len(items), cap), (-.71, y + .005), 1.0, ac, origin=(-.5, 0), font=F_ETIQ,
+                 z=-.01)
+            _txt(root, desc, (.71, y + .005), .62, LILAS, origin=(.5, 0), z=-.01)
+            for k in range(cap):
+                r_, c_ = divmod(k, 10)
+                x = (c_ - 4.5) * (T + .012)
+                yy = y - .045 - T / 2 - r_ * (T + .012)
+                it = items[k] if k < len(items) else None
+                choisi = sel == (cle, k)
+                bord = ac if choisi else color.rgba(1, 1, 1, .16)
+                _quad(root, (x, yy), (T + .006, T + .006), bord, R=.014, z=-.01)
+                if it is None:
+                    _quad(root, (x, yy), (T, T), color.rgba(.06, .05, .12, .9), R=.012, z=-.012)
+                    continue
+                b = Button(parent=root, model=_qm(T, T, .012), color=NUIT3 if not choisi else NUIT2,
+                           highlight_color=COL_SURVOL, pressed_color=COL_SURVOL, position=(x, yy, -.014), scale=(T, T),
+                           on_click=_clic(lambda c=cle, i=k: on_clic(c, i)))
+                b.highlight_scale = 1.05
+                if it.get('prod') is not None:
+                    Entity(parent=root, model='quad', texture=_icone_tex(it['prod']), position=(x, yy + .01, -.02),
+                           scale=(.04, .062))
+                else:
+                    _quad(root, (x, yy + .01), (.024, .05), color.hex(it.get('c1', '#ffffff')), R=.006, z=-.02)
+                _txt(root, it['nom'][:12], (x, yy - .036), .5, CREME, origin=(0, 0), z=-.02)
+                if it.get('tag'):
+                    _txt(root, it['tag'], (x + T / 2 - .006, yy + T / 2 - .012), .48, JAUNE, origin=(.5, 0), z=-.02)
+            y -= hz + .045
+        if msg:
+            _txt(root, msg, (0, -.43), .8, CREME, origin=(0, 0), z=-.02)
+
     def _fermer_jeu(self):
         self.fermer()
         self.on_jouer() if getattr(self, 'on_reprendre', None) is None else self.on_reprendre()
@@ -1398,10 +1511,10 @@ class Interface:
         self.retour = retour
         self.onglet = onglet
         self.widgets = []
-        tabs = [('controles', 'Contrôles'), ('camera', 'Caméra'), ('affichage', 'Affichage'), ('son', 'Son'),
-                ('touches', 'Touches')]
+        tabs = [('controles', 'Contrôles'), ('camera', 'Caméra'), ('affichage', 'Affichage'), ('qualite', 'Qualité'),
+                ('son', 'Son'), ('touches', 'Touches')]
         for i, (k, label) in enumerate(tabs):
-            _btn(root, label, (-.42 + i * .21, .3), (.195, .05), lambda k=k: self.parametres(retour, k),
+            _btn(root, label, (-.45 + i * .18, .3), (.17, .05), lambda k=k: self.parametres(retour, k),
                  style='primaire' if k == onglet else 'normal')
         body = Entity(parent=root)
         y = .21
@@ -1410,9 +1523,17 @@ class Interface:
             W.append(Slider(self, body, y, 'Sensibilité de la souris', 'sensibilite', .2, 3.0, '{:.2f}'))
             W.append(Toggle(self, body, y - .075, "Inverser l'axe vertical", 'inverser_y'))
             W.append(Toggle(self, body, y - .15, 'Courir', 'courir_bascule', 'Basculer', 'Maintenir'))
-            W.append(Toggle(self, body, y - .225, 'Astuces pour débuter', 'astuces'))
-            W.append(Toggle(self, body, y - .3, "Flèche vers l'objectif", 'indicateur'))
-            W.append(Toggle(self, body, y - .375, 'Contrôles bourrés assistés (plus facile)', 'controles_assistes'))
+            W.append(Toggle(self, body, y - .225, "Flèche vers l'objectif", 'indicateur'))
+            W.append(Toggle(self, body, y - .3, 'Contrôles bourrés assistés (plus facile)', 'controles_assistes'))
+            W.append(Choix(self, body, y - .375, 'Durée d\'une nuit (22 h 30 → 6 h)', 'duree_nuit',
+                           [('courte', 'Courte (35 min)'), ('normale', 'Normale (55 min)'), ('longue', 'Longue (85 min)')]))
+            import sauvegarde as SV
+            st = SV.STATS
+            _txt(body, 'Progression gardée : %d soirée(s), record de madness %d, %d titre(s)' % (
+                st['soirees'], st['record_madness'], len(st['titres'])), (-.46, y - .47), .72, LILAS)
+            self._b_effacer = _btn(body, 'Effacer ma progression', (.3, y - .47), (.3, .042), self._effacer_progression,
+                                   tsize=.76, style='danger')
+            self._effacer_t = 0.0
         elif onglet == 'camera':
             W.append(Slider(self, body, y, 'Champ de vision', 'fov', 55, 100, '{:d}°', step=1))
             W.append(Slider(self, body, y - .075, 'Distance de la caméra', 'distance_camera', 3.0, 16.0, '{:.1f} m'))
@@ -1425,17 +1546,22 @@ class Interface:
             W.append(Toggle(self, body, y - .15, "Aide des touches (avec Tab)", 'aide_touches'))
             W.append(Slider(self, body, y - .225, "Taille de l'interface", 'taille_ui', .8, 1.3, '{:.2f}'))
             W.append(Slider(self, body, y - .3, "Effets d'ivresse à l'écran", 'effets_ivresse', 0.0, 1.0, '{:.0%}'))
-            W.append(Toggle(self, body, y - .375, 'Anticrénelage (bords lisses)', 'fxaa'))
-            W.append(Toggle(self, body, y - .525, 'Style BD (traits d\'encre, trame)', 'style_bd'))
-            W.append(Choix(self, body, y - .45, "Limite d'images par seconde", 'limite_fps',
+        elif onglet == 'qualite':
+            W.append(Choix(self, body, y, "Limite d'images par seconde", 'limite_fps',
                            [('illimite', 'Illimitée'), ('240', '240 max'), ('144', '144 max'), ('60', '60 max'),
-                            ('ecran', 'Synchro écran')]))
+                            ('ecran', 'Synchro écran')], note='La synchro écran complète s\'active au prochain lancement.'))
+            W.append(Choix(self, body, y - .075, 'Persos détaillés (mains, cheveux...)', 'detail_persos',
+                           [('proche', 'Tout près (8 m)'), ('normal', 'Normal (12 m)'), ('loin', 'Loin (18 m)')],
+                           note='Plus près = plus de fps quand il y a du monde.'))
+            W.append(Toggle(self, body, y - .15, 'Anticrénelage (bords lisses)', 'fxaa'))
+            W.append(Toggle(self, body, y - .225, 'Style BD (traits d\'encre, trame)', 'style_bd'))
         elif onglet == 'son':
             W.append(Slider(self, body, y, 'Musique', 'volume_musique', 0.0, 1.0, '{:.0%}'))
             W.append(Slider(self, body, y - .075, 'Bruitages', 'volume_effets', 0.0, 1.0, '{:.0%}'))
             W.append(Slider(self, body, y - .15, 'Ambiance (rue, foule)', 'volume_ambiance', 0.0, 1.0, '{:.0%}'))
-            W.append(Toggle(self, body, y - .225, 'Voix des personnages (internet)', 'voix'))
+            W.append(Toggle(self, body, y - .225, 'Voix des personnages', 'voix'))
             W.append(Slider(self, body, y - .3, 'Volume des voix', 'volume_voix', 0.0, 1.0, '{:.0%}'))
+            _txt(body, _etat_voix(self.cfg), (0, y - .355), .7, JAUNE, origin=(0, 0))      # V28 : où en sont les voix
             _txt(body, 'Ta musique : mets tes MP3 dans le dossier « musique » du jeu,', (0, y - .4), .72, LILAS,
                  origin=(0, 0))
             _txt(body, 'ils passeront dans la boîte (étouffés depuis la rue).', (0, y - .435), .72, LILAS,
@@ -1445,23 +1571,40 @@ class Interface:
         _btn(root, 'Retour', (0, -.39), (.26, .05), self._retour, style='doux')
 
     def _page_touches(self, body):
-        _txt(body, 'ACTION', (-.5, .245), .8, LILAS, font=F_ETIQ)
-        _txt(body, 'TOUCHE', (.08, .245), .8, LILAS, origin=(0, 0), font=F_ETIQ)
-        _txt(body, 'AUTRE TOUCHE', (.33, .245), .8, LILAS, origin=(0, 0), font=F_ETIQ)
+        """V16 : deux colonnes (avant, la liste débordait sous le bouton Retour)."""
         self.key_btns = {}
-        y = .215
+        n_col = (len(RG.ACTIONS) + 1) // 2
+        for c in range(2):
+            x0 = -.535 + c * .545
+            _txt(body, 'ACTION', (x0, .245), .72, LILAS, font=F_ETIQ)
+            _txt(body, 'TOUCHE', (x0 + .355, .245), .72, LILAS, origin=(0, 0), font=F_ETIQ)
+            _txt(body, 'AUTRE', (x0 + .465, .245), .72, LILAS, origin=(0, 0), font=F_ETIQ)
         for n, (k, label) in enumerate(RG.ACTIONS):
-            if n % 2 == 0:
-                carte(body, (-.03, y), (1.04, .028), NUIT2, None, R=.01, ombre=False, alpha=.6, z=.03)
-            _txt(body, label, (-.5, y), .72)
+            c, r = n // n_col, n % n_col
+            x0 = -.535 + c * .545
+            y = .21 - r * .033
+            if r % 2 == 0:
+                carte(body, (x0 + .262, y), (.53, .03), NUIT2, None, R=.01, ombre=False, alpha=.6, z=.03)
+            _txt(body, RG.COURT.get(k, label), (x0 + .008, y), .7)
             for i in range(2):
-                b = _btn(body, RG.nom_touche(self.cfg['touches'][k][i]), (.08 + i * .25, y), (.21, .023),
-                         lambda k=k, i=i: self._capturer(k, i), tsize=.66)
+                b = _btn(body, RG.nom_touche(self.cfg['touches'][k][i]), (x0 + .355 + i * .11, y), (.1, .025),
+                         lambda k=k, i=i: self._capturer(k, i), tsize=.62)
                 self.key_btns[(k, i)] = b
-            y -= .0285
-        _btn(body, 'Réinitialiser les touches', (.2, y - .012), (.34, .032), self._reset_touches, tsize=.76,
-             style='danger')
-        _txt(body, 'Flèches : se déplacer  ·  1 à 6 : objets', (-.5, y - .012), .68, LILAS)
+        y = .21 - n_col * .033 - .02
+        _btn(body, 'Réinitialiser les touches', (.3, y), (.34, .034), self._reset_touches, tsize=.76, style='danger')
+        _txt(body, 'Clique une touche puis appuie sur la nouvelle  ·  1 à 0 : objets', (-.535, y), .66, LILAS)
+
+    def _effacer_progression(self):
+        """deux clics (le second dans les 4 s) : on repart de zéro (l'ancienne sauvegarde est gardée à côté)."""
+        import sauvegarde as SV
+        if time.time() - getattr(self, '_effacer_t', 0.0) > 4.0:
+            self._effacer_t = time.time()
+            self._b_effacer.text = 'Sûr ? Re-clique pour tout effacer'
+            return
+        SV.effacer()
+        self._effacer_t = 0.0
+        self.notif('Progression effacée : compétences et records repartent de zéro.', CORAIL, 4)
+        self.parametres(self.retour, 'controles')
 
     def _capturer(self, k, i):
         if self.capture:
@@ -1580,18 +1723,25 @@ class Interface:
             self._cat_fermer()
 
     # ------------------------------------------------------------- dialogues a choix
-    def dialogue(self, titre, texte, choix, col='#ffd166', traits=None, bonus=None):
+    def dialogue(self, titre, texte, choix, col='#ffd166', traits=None, bonus=None, attendre=False):
+        """V29 : attendre=True : le texte est écrit par parole.py au rythme de la voix, et les choix n'arrivent
+        qu'à la fin (montrer_choix) ; Espace ou clic pour aller plus vite."""
         self.fermer()
         root = Entity(parent=camera.ui, z=-10)
         root.scale = self.cfg['taille_ui']
         self.menu_root = root
         self.page = 'dialogue'
         self._choix = choix
+        self._dlg_rows = []
+        self._dlg_attente = attendre
+        if not attendre:
+            self.sur_choix = None
         mouse.locked = False
         n = len(choix)
         W = 1.16
         t = Text(parent=root, text=texte, position=(-W / 2 + .045, 0, -.03), scale=.98, color=CREME, origin=(-.5, .5),
                  wordwrap=64)
+        self._dlg_txt = t
         lignes = max(1, t.text.count('\n') + 1)
         h_txt = lignes * .031 + .02
         h = .075 + h_txt + n * .047 + .035
@@ -1626,35 +1776,80 @@ class Interface:
             elif any(k in low for k in ('offrir', 'rendre', 'merci', 'payer')):
                 acc = MENTHE
             row = Entity(parent=root, position=(-.05, y))
-            b = _btn(row, label, (0, 0), (W - .07, .04), lambda fn=fn: self._choisir(fn), tsize=.9, col=NUIT2)
+            b = _btn(row, label, (0, 0), (W - .07, .04), lambda fn=fn, lab=label: self._choisir(fn, lab), tsize=.9,
+                     col=NUIT2)
             if b.text_entity:
                 b.text_entity.origin = (-.5, 0)
                 b.text_entity.x = -.44
             _quad(row, (-W / 2 + .066, 0), (.028, .028), acc, R=.014, z=-.03)
             _txt(row, str(i + 1), (-W / 2 + .066, .001), .72, NUIT, origin=(0, 0), z=-.04)
-            row.animate_x(0, duration=.25, delay=.04 + i * .035, curve=curve.out_back)
+            self._dlg_rows.append(row)
+            if attendre:
+                row.enabled = False
+            else:
+                row.animate_x(0, duration=.25, delay=.04 + i * .035, curve=curve.out_back)
             y -= .047
-        _txt(root, '1 - %d  ou clic   ·   Échap : partir' % n, (W / 2 - .04, cy - h / 2 + .018), .6, LILAS,
-             origin=(.5, 0), z=-.03)
+        self._dlg_aide = _txt(root, ('Espace : passer   ·   Échap : partir' if attendre else
+                                     '1 - %d  ou clic   ·   Échap : partir' % n),
+                              (W / 2 - .04, cy - h / 2 + .018), .6, LILAS, origin=(.5, 0), z=-.03)
         _pop(root, .92, .22)
 
-    def _choisir(self, fn):
+    def montrer_choix(self):
+        """V29 : le PNJ a fini sa phrase : les réponses arrivent."""
+        if self.page != 'dialogue' or not getattr(self, '_dlg_attente', False):
+            return
+        self._dlg_attente = False
+        for i, row in enumerate(getattr(self, '_dlg_rows', [])):
+            try:
+                row.enabled = True
+                row.x = -.05
+                row.animate_x(0, duration=.22, delay=.02 + i * .03, curve=curve.out_back)
+            except Exception:
+                pass
+        try:
+            self._dlg_aide.text = '1 - %d  ou clic   ·   Échap : partir' % len(self._choix)
+        except Exception:
+            pass
+
+    def _choisir(self, fn, label=None):
+        cb = getattr(self, 'sur_choix', None)
+        if cb is not None:
+            try:
+                cb(label)                 # V29 : notre perso dit sa réplique (et coupe la parole au PNJ)
+            except Exception:
+                pass
         fn()
 
     # ------------------------------------------------------------- arbre de competences
-    def competences(self):
+    def competences(self, page=None):
         A = self.arbre
-        na = len(A.ARBRES) if A is not None else 2
+        if page is not None:
+            self._comp_page = page
+        pg = getattr(self, '_comp_page', 0)
+        tous = A.ARBRES if A is not None else []
+        npg = max(1, (len(tous) + 3) // 4)                 # V15 : 4 arbres par page (alcool, nicotine, cannabis...)
+        pg = max(0, min(npg - 1, pg))
+        self._comp_page = pg
+        arbres = tous[pg * 4:pg * 4 + 4]
+        na = len(arbres) if A is not None else 2
         ks = 1.0 if na <= 2 else (.8 if na == 3 else .64)    # 3-4 arbres : tout un peu plus petit pour tenir
         sp = .66 if na <= 2 else (.56 if na == 3 else .45)
         WP = 1.36 if na <= 2 else (1.74 if na == 3 else 1.86)
         self._ks = ks
-        root = self._panneau(WP, .92, voile=.62, titre='Compétences', sous='TES EXPÉRIENCES TE RENDENT (UN PEU) MEILLEUR')
+        root = self._panneau(WP, .92, voile=.62, titre='Compétences',
+                             sous=None if npg > 1 else 'TES EXPÉRIENCES TE RENDENT (UN PEU) MEILLEUR')
         self.page = 'competences'
         if A is None:
             return
         self._cn, self._cl, self._parts, self._pts_t = {}, [], [], {}
-        for col_i, arbre in enumerate(A.ARBRES):
+        if npg > 1:
+            for k in range(npg):
+                noms = ' · '.join(a['nom'] for a in tous[k * 4:k * 4 + 4])
+                pts = sum(A.PTS[a['cle']]['pts'] for a in tous[k * 4:k * 4 + 4])
+                lab = noms + ('  (+%d)' % pts if pts else '')
+                _btn(root, lab, ((k - (npg - 1) / 2) * .78, .335), (.74, .036), (lambda k=k: self.competences(k)),
+                     tsize=.62, style='primaire' if k == pg else 'doux')
+        for col_i, arbre in enumerate(arbres):
             x0 = (col_i - (na - 1) / 2) * sp
             ac = color.hex(arbre['col'])
             band = Entity(parent=root, position=(x0, .262), scale=ks)
@@ -1853,8 +2048,19 @@ class Interface:
         if self.ouvert and self.page == 'dialogue':
             if key == 'escape':
                 self._choisir(self._choix[-1][1])
+            elif getattr(self, '_dlg_attente', False):
+                # V29 : il parle encore : Espace, clic ou un chiffre font aller plus vite (sans choisir)
+                if key in ('space', 'left mouse down', 'enter') or (len(key) == 1 and key.isdigit()):
+                    try:
+                        import parole
+                        parole.passer()
+                    except Exception:
+                        self.montrer_choix()
             elif len(key) == 1 and key.isdigit() and 1 <= int(key) <= len(self._choix):
-                self._choisir(self._choix[int(key) - 1][1])
+                self._choisir(self._choix[int(key) - 1][1], self._choix[int(key) - 1][0])
+            return True
+        if self.ouvert and self.page == 'inventaire' and key == self.cfg['touches'].get('inventaire', ['r', ''])[0]:
+            self._fermer_jeu()
             return True
         if self.ouvert:
             if key == 'escape':
@@ -1866,7 +2072,7 @@ class Interface:
                     self.pause()
                 elif self.page == 'catalogue':
                     self._fermer_catalogue()
-                elif self.page == 'portefeuille':
+                elif self.page in ('portefeuille', 'inventaire'):
                     self._fermer_jeu()
                 elif self.page == 'prenom':
                     self.titre()
@@ -1890,10 +2096,13 @@ class Interface:
             ('BOUGER', '%s bouger  ·  %s courir  ·  %s sauter' % (move, n('courir'), n('sauter'))),
             ('AGIR', '%s interagir  ·  %s utiliser l\'objet (maintenir : cul sec)  ·  %s / %s changer d\'objet  ·  %s lancer'
              % (n('interagir'), n('boire'), n('objet_precedent'), n('objet_suivant'), n('lancer'))),
+            ('OBJETS', '%s inventaire  ·  %s mains vides  ·  %s téléphone  ·  %s papiers' % (
+                n('inventaire'), n('mains_vides'), n('telephone'), n('papiers'))),
             ('BASTON', '%s frapper  ·  %s pousser  ·  %s crier / klaxon' % (n('frapper'), n('pousser'), n('crier'))),
-            ('SOIRÉE', '%s danser  ·  %s pisser  ·  %s caleçon  ·  %s tomber' % (n('danser'), n('pisser'), n('cacher'),
-                                                                               n('tomber'))),
-            ('MENUS', '%s compétences  ·  %s vue  ·  Échap pause' % (n('competences'), n('vue'))),
+            ('SOIRÉE', '%s danser  ·  %s pisser  ·  %s caleçon  ·  %s tomber  ·  %s rouler  ·  %s délire' % (
+                n('danser'), n('pisser'), n('cacher'), n('tomber'), n('rouler'), n('delire'))),
+            ('MENUS', '%s compétences  ·  %s vue  ·  F3 performances  ·  F11 plein écran  ·  Échap pause' % (
+                n('competences'), n('vue'))),
         ]
         self.aide.text = '\n'.join('%-7s %s' % l for l in lignes)
         for c in list(self.aide_e.children):

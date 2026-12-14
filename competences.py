@@ -54,6 +54,10 @@ ARBRES = [
              desc="Bourré, la clope te détend encore plus : oscillations -5 % par rang."),
         dict(id='charisme', nom='Charisme enfumé', max=2, col=1, ligne=2, req=['aguerri'],
              desc="L'aura monte 25 % plus vite et redescend moins vite, par rang."),
+        dict(id='suedois', nom='Lèvre de Suédois', max=2, col=0, ligne=2, req=['pause'],
+             desc="Snus : la nausée et le vomi arrivent 30 % moins vite par rang (le fort reste très fort)."),
+        dict(id='vapoteur', nom='Nuage de vapoteur', max=2, col=2, ligne=2, req=['detente'],
+             desc="Puff : nuages plus gros (+ d'aura) et 20 % de nausée en moins par rang."),
     ]),
     dict(cle='cannabis', nom='Cannabis', col='#7dd957', noeuds=[
         dict(id='poumons', nom='Poumons de dragon', max=3, col=0, ligne=0,
@@ -70,6 +74,60 @@ ARBRES = [
              desc="Manger ou boire de l'eau fait passer la crise blanche deux fois plus vite."),
         dict(id='planeur', nom='Planeur', max=1, col=1, ligne=2, req=['partage'],
              desc="Les bons effets (détente, rires, couleurs, aisance en dialogue) 25 % plus forts."),
+    ]),
+    dict(cle='coke', nom='Cocaïne', col='#e9f0ff', noeuds=[
+        dict(id='narine', nom="Narines d'acier", max=3, col=0, ligne=0,
+             desc="Moins d'éternuements et de brûlures au nez : -25 % par rang (trace et clé)."),
+        dict(id='main_sure', nom='Main sûre', max=2, col=1, ligne=0,
+             desc="La main tremble 30 % moins par rang (mini-jeux de la trace et de la clé)."),
+        dict(id='coeur_coke', nom='Cœur solide', max=2, col=2, ligne=0,
+             desc="L'overdose arrive une trace plus tard par rang (le cœur cogne quand même)."),
+        dict(id='flair', nom='Flair', max=2, col=0, ligne=1, req=['narine'],
+             desc="Une trace dure 15 % plus longtemps par rang."),
+        dict(id='ni_vu', nom='Ni vu ni connu', max=2, col=1, ligne=1, req=['main_sure'],
+             desc="Les gens te remarquent 25 % moins quand tu tapes (par rang)."),
+        dict(id='descente_douce', nom='Descente douce', max=2, col=2, ligne=1, req=['coeur_coke'],
+             desc="La descente dure 25 % moins longtemps par rang."),
+        dict(id='roi_nuit', nom='Roi de la nuit', max=1, col=1, ligne=2, req=['ni_vu'],
+             desc="Sous coke, tu cours 10 % plus vite. Et tu le fais savoir."),
+    ]),
+    dict(cle='taz', nom='Taz', col='#ff8fd0', noeuds=[
+        dict(id='machoire', nom='Mâchoire de fer', max=2, col=0, ligne=0,
+             desc="Les dents serrées font perdre 40 % de PV en moins par rang."),
+        dict(id='thermostat', nom='Thermostat', max=3, col=1, ligne=0,
+             desc="Tu chauffes 12 % moins vite par rang quand tu danses ou cours (l'hyperthermie reste possible)."),
+        dict(id='decoupe', nom='Découpe nette', max=2, col=2, ligne=0,
+             desc="Mini-jeu : les cachets cassent plus droit (morceaux plus réguliers) à chaque rang."),
+        dict(id='gorgee_eau', nom="Gorgée d'eau", max=2, col=1, ligne=1, req=['thermostat'],
+             desc="L'eau t'hydrate 20 % mieux par rang (sans diluer plus ton sang)."),
+        dict(id='danseur', nom='Roi du dancefloor', max=2, col=0, ligne=1, req=['machoire'],
+             desc="Sous taz, ta danse est encore plus ample et rapporte 15 % de madness en plus par rang."),
+        dict(id='atterrissage', nom='Atterrissage en douceur', max=2, col=2, ligne=1, req=['decoupe'],
+             desc="La tolérance monte 25 % moins vite par rang : les reprises font un peu plus d'effet."),
+        dict(id='love', nom='Love', max=1, col=1, ligne=2, req=['gorgee_eau'],
+             desc="Sous taz, les gens acceptent tes câlins bien plus souvent."),
+    ]),
+    dict(cle='lsd', nom='LSD', col='#ffd166', noeuds=[
+        dict(id='oeil', nom='Troisième œil', max=2, col=0, ligne=0,
+             desc="Les visuels sont 20 % plus beaux par rang (couleurs, traînées, ondulations)."),
+        dict(id='ancre', nom='Ancrage', max=3, col=1, ligne=0,
+             desc="Le monde tangue 15 % moins par rang : tu marches droit, même en plein trip."),
+        dict(id='serein', nom='Serein', max=2, col=2, ligne=0,
+             desc="Moins d'angoisse : la parano (LSD + beuh) 35 % plus faible par rang."),
+        dict(id='licornes', nom='Ami des licornes', max=1, col=0, ligne=1, req=['oeil'],
+             desc="Les hallucinations viennent plus souvent te rendre visite."),
+        dict(id='guide', nom='Guide intérieur', max=2, col=1, ligne=1, req=['ancre'],
+             desc="Sous LSD, +4 % de réussite en dialogue par rang (tu as des choses profondes à dire)."),
+    ]),
+    dict(cle='poppers', nom='Poppers', col='#ff5f52', noeuds=[
+        dict(id='flush', nom='Bouffée maîtrisée', max=2, col=0, ligne=0,
+             desc="La tête tourne 25 % moins par rang."),
+        dict(id='rush', nom='Rush', max=2, col=1, ligne=0,
+             desc="Le boost (saut, course) est 25 % plus fort par rang."),
+        dict(id='souffle', nom='Grand souffle', max=2, col=1, ligne=1, req=['rush'],
+             desc="L'effet dure 20 % plus longtemps par rang."),
+        dict(id='tension', nom='Tension stable', max=1, col=0, ligne=1, req=['flush'],
+             desc="Poppers + alcool : beaucoup moins de voiles noirs et de chutes."),
     ]),
     dict(cle='debrouille', nom='Débrouille', col='#7dffb0', noeuds=[
         dict(id='crochetage', nom='Crochetage', max=3, col=0, ligne=0,
@@ -91,7 +149,11 @@ ARBRES = [
 NOEUDS = {n['id']: n for a in ARBRES for n in a['noeuds']}
 ARBRE_DE = {n['id']: a['cle'] for a in ARBRES for n in a['noeuds']}
 RANGS = {k: 0 for k in NOEUDS}
-PTS = {k: dict(xp=0.0, niv=1, pts=0, total=0.0) for k in ('alcool', 'nicotine', 'cannabis', 'debrouille')}
+PTS = {k: dict(xp=0.0, niv=1, pts=0, total=0.0) for k in ('alcool', 'nicotine', 'cannabis', 'coke', 'taz', 'lsd',
+                                                             'poppers', 'debrouille')}
+NOMS = {'alcool': 'Alcool', 'nicotine': 'Nicotine', 'cannabis': 'Cannabis', 'coke': 'Cocaïne', 'taz': 'Taz', 'lsd': 'LSD',
+        'poppers': 'Poppers', 'debrouille': 'Débrouille'}
+COULEURS = {a['cle']: a['col'] for a in ARBRES}
 NIC = dict(conc=0.0, sang=0.0, tete=0.0, aura=0.0, trous=0, etats_vus=set(), nausee=0.0)
 TROUS = []
 
@@ -106,11 +168,21 @@ def init(g):
 #  XP / POINTS
 # ---------------------------------------------------------------------------
 def xp_niveau(n):
-    return 55 + 40 * n
+    return 30 + 22 * n           # V15 : on progresse ~45 % plus vite qu'avant (55 + 40 n)
 
 
 def gagner_xp(cle, n):
     if n <= 0:
+        return
+    if cle == 'melanges':        # un mélange découvert : de l'XP dans chaque produit en jeu
+        for k, v, _, _ in getattr(G.corps, 'S', {}).get('inter', []):
+            for c in {'cocaethylene': ('alcool', 'coke'), 'crossfade': ('alcool', 'cannabis'),
+                      'taz_alcool': ('alcool', 'taz'), 'coke_taz': ('coke', 'taz'), 'candyflip': ('lsd', 'taz'),
+                      'lsd_beuh': ('lsd', 'cannabis'), 'poppers_alcool': ('poppers', 'alcool'),
+                      'poppers_stim': ('poppers', 'coke'), 'nicotine_alcool': ('nicotine', 'alcool')}.get(k, ()):
+                gagner_xp(c, n / 2)
+        return
+    if cle not in PTS:
         return
     P = PTS[cle]
     P['xp'] += n
@@ -120,11 +192,11 @@ def gagner_xp(cle, n):
         G.son.jouer('niveau', None, .7, var=0)
         P['niv'] += 1
         P['pts'] += 1
-        nom = {'alcool': 'Alcool', 'nicotine': 'Nicotine', 'cannabis': 'Cannabis', 'debrouille': 'Débrouille'}.get(cle, cle)
+        nom = NOMS.get(cle, cle)
         import noms_jauges
         G.UI.notif('%s niveau %d : « %s » !  +1 point  [%s]' % (nom, P['niv'], noms_jauges.titre_niveau(cle, P['niv']),
                                                               G.nt('competences')),
-                   color.hex({'alcool': '#ffb03a', 'nicotine': '#7fd0ff', 'cannabis': '#7dd957'}.get(cle, '#7dffb0')), 5)
+                   color.hex(COULEURS.get(cle, '#7dffb0')), 5)
 
 
 def rang(i):
@@ -211,6 +283,11 @@ def bonus_tchatche():
         b += G.cannabis.bonus_dialogue()          # beuh : plus à l'aise ; parano : beaucoup moins
     except Exception:
         pass
+    try:
+        if G.substances.k_lsd() > .2:
+            b += .04 * rang('guide')
+    except Exception:
+        pass
     return b
 
 
@@ -261,8 +338,8 @@ def bouffee(prestige=.3):
     if NIC['sang'] > .35:
         NIC['tete'] = min(1.0, NIC['tete'] + .14 * sens)
     if NIC['sang'] > .6:
-        IV.nausee = min(1.2, IV.nausee + .09 * sens)
-        NIC['nausee'] += .09 * sens
+        IV.nausee = min(1.2, IV.nausee + .09 * sens * .6)
+        NIC['nausee'] += .09 * sens * .6
         if sens > .4 and rng.random() < .4:
             j.dire(rng.choice(["Oula... ça tourne...", "J'aurais pas dû enchaîner...", "Ma tête..."]), 1.8, '#ffa0c8')
     # toux (de moins en moins avec l'habitude)
@@ -414,7 +491,7 @@ def maj(dt):
     NIC['sang'] = max(0.0, NIC['sang'] - dt * .0045)
     NIC['tete'] = max(0.0, NIC['tete'] - dt * .045)
     NIC['aura'] = max(0.0, NIC['aura'] - dt * .12 * (1 - .3 * rang('charisme')))
-    NIC['nausee'] = max(0.0, min(NIC['nausee'] - dt * .06, G.soiree.IV.nausee))
+    NIC['nausee'] = max(0.0, min(NIC['nausee'] - dt * .06 * 1.8, G.soiree.IV.nausee))
     IV = G.soiree.IV
     IV.mult_nausee = mult_nausee()
     IV.mult_elim = mult_elim()

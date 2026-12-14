@@ -61,6 +61,258 @@ def au_vip(x, z):
     return any(_dans(v, x, z) for v in VIP_ZONES)
 
 
+# ------------------------------------------------------------------ MARL (V15) : l'habitué du carré VIP
+# Demandé par Enzo : raie au milieu, lunettes, pull gris col rond « Marl Island » (badge boussole), sa 6 L de
+# Grey Gouse sur son guéridon. Interactions classiques + 2 à lui : « sa version des faits » et « boire dans sa 6 L »
+# (il accepte seulement si on a écouté sa version ET qu'on est au moins au niveau 9 d'ivresse). Boire à sa
+# bouteille : niveau 12 direct, et on découvre les stades 13 « Je me connais », 14 « À l'aide », 15 « Au bord du
+# coma ». Au-delà : coma.
+MARL_PLACE = (-26.9, 9.3, 0.0)          # sur la banquette sud du carré, face à la piste
+MARL = dict(p=None, bouteille=None, phase='repos', phase_t=0.0, boire_t=9.0, debout_t=0.0, leve_t=260.0,
+            parle_t=20.0, gorgees=0, version=False, a_bu=False)
+NIVEAU_MARL = 9                          # niveau d'ivresse (1 = Frais comme un gardon) pour qu'il te fasse boire
+MARL_AMBIANCE = ["*gloup gloup gloup*", "Ahhh. Elle est fraîche, ma grosse.", "Six litres. C'est un mode de vie.",
+                 "Je bouge pas, moi. C'est la fête qui vient à moi.", "Santé, la piste !",
+                 "*essuie ses lunettes avec son pull*", "On m'a jamais vu sur la piste. C'est ma force.",
+                 "Si on te parle de moi... demande ma version des faits."]
+
+
+def _m_grey_gouse():
+    """une bouteille de 6 L façon Grey Goose : verre dépoli, bandeau bleu, oies qui volent, bouchon argent.
+    Repère : le fond en 0, 0,72 m de haut."""
+    import formes as F
+    mb = F.MB()
+    verre, verre2 = '#d9e1ea', '#c6d0dc'
+    mb.cyl((0, 0, 0), .088, .46, verre, seg=18)                                   # le corps
+    mb.cyl((0, .0, 0), .089, .012, verre2, seg=18)                                # le fond
+    mb.ell((0, .46, 0), (.088, .07, .088), verre, seg=18, rings=8)                # l'épaule
+    mb.cyl((0, .5, 0), .032, .14, verre, seg=12)                                  # le goulot
+    mb.cyl((0, .62, 0), .036, .1, '#b9bdc9', seg=12)                              # la capsule argent
+    mb.cyl((0, .715, 0), .037, .006, '#e8ebf2', seg=12)
+    mb.cyl((0, .14, 0), .0895, .085, '#2c4a86', seg=18)                           # le bandeau bleu
+    mb.cyl((0, .222, 0), .0897, .008, '#e0e4ee', seg=18)                          # le filet argent
+    for k in range(3):                                                            # les oies (silhouettes)
+        a = math.radians(-25 + k * 22)
+        y = .31 + k * .035
+        x, z = math.sin(a) * .0905, math.cos(a) * .0905
+        mb.ell((x, y, z), (.016, .0035, .003), '#5a6a80', seg=6, rings=3, M=F.rot_y(math.degrees(a)))
+        mb.ell((x, y + .003, z), (.004, .007, .003), '#5a6a80', seg=5, rings=3, M=F.rot_y(math.degrees(a)))
+    return mb
+
+
+def creer_marl(Perso, shader):
+    """appelé avec les autres PNJ de la boîte."""
+    import gens
+    from ursina import Entity
+    ind = gens.generer(random.Random(606), 'teufeur', prenom='Marl', sexe='M', morpho='normal',
+                       look=dict(tenue='pull', haut='#8e8f93', second='#7a7b80', manches='longues',
+                                 coiffure='raie_milieu', cheveux='#3a2a20', bas='#2a2a33', chaussures='#f2f0f5'))
+    L = ind['L']
+    L['acc'] = (set(L['acc']) - {'lunettes_soleil', 'casque', 'bandana', 'chapeau', 'casque_velo', 'barbe', 'echarpe',
+                                 'sac_dos', 'sac', 'tote', 'banane', 'piercing', 'bonnet', 'casque_audio'}) | {'lunettes'}
+    L['patch'] = 'marl_island'                     # le pull gris « Marl Island », badge boussole sur la manche gauche
+    L['ecusson'] = False
+    L['logo'] = False
+    ind['vip'] = True                              # il voit tout ce qui se passe au carré (vol de bouteille)
+    ind['boisson'] = 'vodka'
+    ind['fume'] = False
+    x, z, yaw = MARL_PLACE
+    p = Perso(L, x, z, yaw, role='assis', taille=ind['taille'])
+    p.ind = ind
+    p.marl = True
+    p.talk_lines = None
+    p.nom_pnj = 'Marl'
+    p.choix_uniques = lambda p=p: choix_marl(p)
+    e = Entity(shader=shader)
+    _m_grey_gouse().node('grey_gouse_6l').reparent_to(e)
+    MARL['bouteille'] = e
+    MARL['p'] = p
+    _poser_bouteille()
+    return p
+
+
+def _poser_bouteille():
+    p, e = MARL['p'], MARL['bouteille']
+    if e is None:
+        return
+    if p is not None:
+        p.rig.tenir(None)
+        p.rig.prop_goulot = 0.0
+        p.tient = None
+    import decor as D
+    tx, ty, tz = D.DATA.get('marl_table', (-26.3, 1.45, 9.85))
+    e.reparent_to(scene_racine())
+    e.position = Vec3(tx + .02, ty, tz + .03)
+    e.rotation = (0, 30, 0)
+
+
+def scene_racine():
+    from ursina import scene
+    return scene
+
+
+def _prendre_bouteille():
+    p, e = MARL['p'], MARL['bouteille']
+    p.rig.tenir(e, .5, .045)                       # par le haut de la bouteille (l'épaule), à pleine main
+    p.tient = None                                 # pas « Je peux goûter ? » générique : c'est SA bouteille
+
+
+def maj_marl(dt):
+    """Marl bouge presque jamais : il boit à sa 6 L (prendre, boire, reposer), il commente, et toutes les
+    4 à 7 min il se lève pour trinquer quelques secondes."""
+    p = MARL['p']
+    if p is None:
+        return
+    if p.etat != 'ok':
+        if MARL['phase'] != 'repos':
+            MARL['phase'] = 'repos'
+            _poser_bouteille()
+        return
+    j = G.joueur
+    d = math.hypot(p.x - j.x, p.z - j.z)
+    if not G.JS.get('in_club') or d > 30:
+        return
+    if G.UI.ouvert and G.dialogues.ETAT.get('avec') is p:
+        return                                     # il t'écoute (ou il te raconte sa vie)
+    if MARL['debout_t'] > 0:                      # debout, la bouteille levée vers la piste
+        MARL['debout_t'] -= dt
+        p.assis = False
+        p.danse_ev = 'disco' if MARL['debout_t'] > 1.5 else None
+        if MARL['debout_t'] <= 0:
+            p.danse_ev = None
+            p.x, p.z = MARL_PLACE[0], MARL_PLACE[1]
+            p.assis = True
+            p.yaw = MARL_PLACE[2]
+        return
+    if p.retour:
+        return
+    p.assis = True
+    ph = MARL['phase']
+    MARL['phase_t'] += dt
+    if ph == 'repos':
+        MARL['leve_t'] -= dt
+        if MARL['leve_t'] <= 0:
+            MARL['leve_t'] = rng.uniform(240, 420)
+            MARL['debout_t'] = rng.uniform(8, 12)
+            p.assis = False
+            p.dire(rng.choice(["SANTÉ LE CARRÉ VIP !", "Allez, je me dégourdis les jambes. Dix secondes.",
+                               "C'EST MON SON ! ... Non. Je me rassois."]), 3.0, '#ffd36a')
+            return
+        MARL['boire_t'] -= dt
+        if MARL['boire_t'] <= 0 and p.geste is None:
+            MARL['phase'], MARL['phase_t'] = 'prend', 0.0
+            p.geste, p.gt, p.geste_dur = 'table_d', 0.0, 1.0
+    elif ph == 'prend' and MARL['phase_t'] >= .55:
+        _prendre_bouteille()
+        p.rig.prop_goulot = .72                    # le goulot aux lèvres pendant qu'il boit
+        MARL['phase'], MARL['phase_t'] = 'boit', 0.0
+        p.geste, p.gt, p.geste_dur = 'boire_gros', 0.0, rng.uniform(2.4, 3.4)
+        MARL['gorgees'] += 1
+    elif ph == 'boit' and MARL['phase_t'] >= .35:
+        p.rig.prop_goulot = .72 if MARL['phase_t'] < p.geste_dur - .35 else 0.0
+        p.rig.prop_goulot_phi = 78 + 30 * min(1.0, (MARL['phase_t'] - .35) / max(.5, p.geste_dur - .8))
+        if MARL['phase_t'] >= p.geste_dur or p.geste != 'boire_gros':
+            p.rig.prop_goulot = 0.0
+            MARL['phase'], MARL['phase_t'] = 'pose', 0.0
+            p.geste, p.gt, p.geste_dur = 'table_d', 0.0, 1.0
+    elif ph == 'donne' and MARL['phase_t'] >= 2.6:
+        MARL['phase'], MARL['phase_t'] = 'pose', 0.0
+        p.geste, p.gt, p.geste_dur = 'table_d', 0.0, 1.0
+    elif ph == 'pose' and MARL['phase_t'] >= .55:
+        _poser_bouteille()
+        MARL['phase'], MARL['phase_t'] = 'repos', 0.0
+        MARL['boire_t'] = rng.uniform(14, 26)
+        if d < 9 and not p.bul and rng.random() < .5:
+            p.dire(rng.choice(["Ahhh.", "*rote dans son poing*", "Elle descend toute seule."]), 1.8)
+    MARL['parle_t'] -= dt
+    if MARL['parle_t'] <= 0 and ph == 'repos':
+        MARL['parle_t'] = rng.uniform(18, 35)
+        if d < 9 and not p.bul:
+            p.dire(rng.choice(MARL_AMBIANCE), 2.6)
+
+
+def niveau_ivresse():
+    """niveau affiché à Enzo : 1 = Frais comme un gardon ... 12 = Statue de la rue (13-15 : stades cachés)."""
+    return G.soiree.IV.etat + 1
+
+
+TITRE_MARL = 'Marl  ·  carré VIP'
+VERSION_FAITS = [
+    "Ma version des faits ? Assieds-toi. Alors. On raconte que je me suis fait jeter du Pakpak, que j'ai volé le "
+    "scooter du livreur et que j'ai fini dans la fontaine du parc. Déjà : la fontaine, elle était VIDE.",
+    "Le Pakpak, je me suis pas fait jeter : je suis parti AVANT qu'on me jette. Nuance. Rachid voulait que je paie "
+    "les chips que j'avais ouvertes. Je les avais ouvertes pour vérifier qu'elles étaient fraîches. Service public.",
+    "Le scooter, je l'ai pas volé : je l'ai EMPRUNTÉ pour livrer la pizza à sa place, il était en retard. "
+    "J'ai livré. À moi. Mais j'ai livré. Et tous ceux qui disent le contraire, ils étaient pas là.",
+    "Voilà. C'est ça, la vérité. Maintenant tu sais. Et toi, t'es pas comme les autres : tu m'as écouté.",
+]
+
+
+def choix_marl(p):
+    """les 2 interactions uniques de Marl, ajoutées au menu classique d'un PNJ."""
+    return [("« C'est quoi ta version des faits ? »", lambda: version_faits(p)),
+            ("« Je peux boire dans ta 6 L ? »", lambda: boire_marl(p))]
+
+
+def version_faits(p, k=0):
+    d = G.dialogues
+    MARL['version'] = True
+    if k < len(VERSION_FAITS) - 1:
+        d.ouvrir(p, VERSION_FAITS[k], [('« Et après ? »', lambda: version_faits(p, k + 1)), ('Partir', d.fermer)],
+                 titre=TITRE_MARL, col='#d8d9de')
+    else:
+        d.relation(p, 1) if hasattr(d, 'relation') else None
+        d.ouvrir(p, VERSION_FAITS[k], [('« Respect, Marl. »', d.fermer)], titre=TITRE_MARL, col='#d8d9de')
+    p.geste, p.gt, p.geste_dur = 'parle', 0.0, 3.0
+
+
+def boire_marl(p):
+    d = G.dialogues
+    niv = niveau_ivresse()
+    if MARL['a_bu']:
+        d.ouvrir(p, "Encore ?! T'as déjà goûté à la légende. On n'y goûte qu'une fois. Comme à la vie.",
+                 [('...', d.fermer)], titre=TITRE_MARL, col='#d8d9de')
+        return
+    if niv < NIVEAU_MARL:
+        d.ouvrir(p, rng.choice(["Toi ? T'es frais comme un yaourt. Retourne boire de la tise et reviens me voir.",
+                                "Ma 6 L, c'est pas pour les débutants. Retourne boire de la tise, petit."]),
+                 [('Ok...', d.fermer)], titre=TITRE_MARL, col='#d8d9de')
+        return
+    if not MARL['version']:
+        d.ouvrir(p, "T'es qui fdp ?", [('...', d.fermer)], titre=TITRE_MARL, col='#ff8a8a')
+        p.geste, p.gt, p.geste_dur = 'bras_croises', 0.0, 3.0
+        return
+    d.ouvrir(p, "Toi, t'as écouté ma version, et t'es dans un état honorable. Tu mérites la 6 L. Ouvre grand.",
+             [('*ouvre grand*', lambda: _faire_boire(p))], titre=TITRE_MARL, col='#ffd36a')
+
+
+def _faire_boire(p):
+    """il te fait boire au goulot : niveau 12 tout de suite, et les stades 13 à 15 apparaissent."""
+    G.dialogues.fermer()
+    import ivresse as IVM
+    IV = G.soiree.IV
+    j = G.joueur
+    MARL['a_bu'] = True
+    _prendre_bouteille()
+    p.geste, p.gt, p.geste_dur = 'attrape', 0.0, 1.2
+    j.geste, j.gt, j.geste_dur = 'culsec', 0.0, 2.6
+    for k in range(4):
+        G.son.jouer('gorgee', (j.x, 1.5, j.z), .9, rate=.9 + k * .05)
+    seuil12 = IVM.ETATS[11][0]
+    IV.bac = max(IV.bac, seuil12 + .04)
+    IV.estomac = max(0.0, IV.estomac)
+    neuf = IVM.debloquer_stades()
+    if neuf:
+        G.UI.rebatir_segments()
+        G.UI.banniere('3 STADES DÉCOUVERTS', 'Je me connais  ·  À l\'aide  ·  Au bord du coma',
+                      "La 6 L de Marl t'a ouvert les portes du 13e, 14e et 15e stade. Au-delà : le coma.", '#a0204a')
+    j.dire(rng.choice(["*GLOUP GLOUP GLOUP GLOUP*", "AAAAAH. Je vois. Je VOIS TOUT.", "*tousse de la vodka*"]), 2.6)
+    p.dire("VOILÀ ! Bienvenue de l'autre côté.", 2.8, '#ffd36a')
+    G.combat.madness(150, 'Boire à la 6 L de Marl')
+    p.geste, p.gt, p.geste_dur = 'attrape', 0.0, 2.6     # il te tend la bouteille au goulot
+    MARL['phase'], MARL['phase_t'] = 'donne', 0.0
+
+
 # ------------------------------------------------------------------ bouteilles de VIP posées (à voler)
 def creer_bouteilles():
     import boissons as BO
@@ -201,11 +453,13 @@ def menu_bar():
     argent = G.magasin.ETAT['argent']
     ch = []
     for cle, nom, prix, cl, deg, desc in COCKTAILS:
+        prix = G.programme.prix(prix)                 # V20 : soirée étudiante moins chère, samedi plus cher
         if cle == 'shot' and _ev() == 'happy':
             prix = 1.0
         lab = '%s — %s' % (nom, ('%.0f €' % prix) if prix else 'gratuit')
         ch.append((lab, (lambda c=cle: commander(c))))
-    ch.append(("Offrir un verre à quelqu'un (8 €)", menu_offrir))
+    ch.append(("Offrir un verre à quelqu'un (%.0f €)" % G.programme.prix(8.0), menu_offrir))
+    ch.append(("« Je peux avoir une paille ? » (gratuit)", paille_bar))
     ch.append(("« Rien, je regardais. »", G.dialogues.fermer))
     txt = rng.choice(["Je te sers quoi ? Vite, il y a 40 personnes qui crient derrière toi.",
                       "Ouais ? *essuie un verre avec un torchon plus sale que le verre*",
@@ -215,9 +469,27 @@ def menu_bar():
     G.dialogues.ouvrir(b, txt, ch, titre='Barman')
 
 
+def paille_bar():
+    """V15 : au bar, la paille est gratuite (pour les cocktails. Officiellement)."""
+    import boissons as BO
+    mg = G.magasin
+    if any(o.p is not None and o.p.key == 'paille' for o in mg.INV):
+        G.dialogues.dire_et_fermer(_barman(), "T'en as déjà une. Tu veux en faire quoi, de deux pailles ?", 2.6)
+        return
+    if len(mg.INV) >= mg.MAX_INV:
+        G.dialogues.dire_et_fermer(_barman(), "T'as plus de place dans les mains. Range un truc.", 2.4)
+        return
+    G.dialogues.fermer()
+    o = mg.Objet(BO.PAR_KEY['paille'], (G.joueur.x, 1, G.joueur.z), paye=True)
+    mg.ajouter(o)
+    _barman().dire(rng.choice(["Tiens. Pour ton cocktail, hein.", "Une paille. *te regarde longtemps*",
+                               "Gratuite. Comme mon jugement."]), 2.4)
+
+
 def commander(cle):
     c = next(x for x in COCKTAILS if x[0] == cle)
     _, nom, prix, cl, deg, desc = c
+    prix = G.programme.prix(prix)
     if cle == 'shot' and _ev() == 'happy':
         prix = 1.0
     if prix > G.magasin.ETAT['argent']:
@@ -253,10 +525,12 @@ def menu_offrir():
 
 
 def offrir_a(q):
-    if G.magasin.ETAT['argent'] < 8:
+    pv = G.programme.prix(8.0)
+    if G.magasin.ETAT['argent'] < pv:
         G.dialogues.dire_et_fermer(_barman(), "Avec quel argent ? Celui du Monopoly ?", 3)
         return
-    G.magasin.payer_argent(8)
+    G.magasin.payer_argent(pv)
+    G.memoire.lien(q, 'verre')                    # V20 : il s'en souviendra
     ind = q.ind
     r = G.apparence.regard(ind)
     G.dialogues.relation(q, 2 if r > -1 else 1)
@@ -269,7 +543,9 @@ def offrir_a(q):
     if r <= -1.5:
         txt = "Merci... mais je bois pas avec les gens qui sentent « %s ». Je le garde quand même." % G.apparence.resume()[1]
     G.dialogues.fermer()
-    G.invoke(lambda: G.dialogues.ouvrir(q, txt, [("« Santé ! »", G.dialogues.fermer),
+    G.invoke(lambda: G.dialogues.ouvrir(q, txt, [("« Santé ! »", lambda: (G.dialogues.geste(G.joueur, 'trinque', 1.2),
+                                                                          G.dialogues.geste(q, 'trinque', 1.2),
+                                                                          G.dialogues.fermer())),
                                                   ("« On danse ? »", lambda: _danser_avec(q))]), delay=.4)
 
 
@@ -278,6 +554,7 @@ def _danser_avec(q):
     if ind.get('crush', 0) >= 1 or ind.get('relation', 0) >= 2:
         G.dialogues.dire_et_fermer(q, "Allez ! Mais je mène. Toi tu suis. Et tu marches pas sur mes pieds.", 3)
         G.JS['danse'] = True
+        G.memoire.lien(q, 'danse')
         G.combat.madness(40, 'Danser avec %s' % ind.get('prenom', ''))
         q.role_sauve = q.role
     else:
@@ -347,6 +624,7 @@ def vol_rate_en_boite():
 # ------------------------------------------------------------------ mise à jour
 def maj(dt):
     j = G.joueur
+    maj_marl(dt)
     ETAT['parade'] = max(0.0, ETAT['parade'] - dt)
     o = porte_bouteille()
     if o is not None:

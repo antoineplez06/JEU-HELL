@@ -313,11 +313,29 @@ def _patch_destroy():
     UD._patch_enfants = True
 
 
+_ENABLED_ORIG = [None]
+
+
+def _enabled_setter(self, value):
+    """V16 : Ursina refaisait tout (cacher/montrer, enfants...) même quand rien ne changeait ; l'interface met
+    ces valeurs à chaque image. Si l'état est déjà le bon, on ne fait rien."""
+    if getattr(self, '_enabled', True) == value:
+        try:
+            if bool(value) != self.is_stashed():
+                self._enabled = value                # Ursina relit _enabled ailleurs (changement de parent)
+                return
+        except Exception:
+            pass
+    _ENABLED_ORIG[0](self, value)
+
+
 def installer(app, dossier):
     _patch_destroy()
     from ursina import Text, Entity
     Text.font = property(Text.font_getter, _font_setter)
     Text.resolution = property(Text.resolution_getter, _res_setter)
+    _ENABLED_ORIG[0] = Entity.enabled_setter
+    Entity.enabled = property(Entity.enabled_getter, _enabled_setter)
     _patch_load_model()
     try:
         # shader par defaut d'Ursina : son brouillard n'est jamais utilise, mais il mettait a jour la

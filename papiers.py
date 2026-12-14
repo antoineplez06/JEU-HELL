@@ -266,21 +266,40 @@ def modele_cles():
     return e
 
 
+def a_une_cle():
+    """ses clés, ou une clé prêtée par quelqu'un (V15 : « demander une clé pour se remplir les narines »)."""
+    return ETAT['cles'] or bool(G.substances.S.get('cle_pretee'))
+
+
+def rendre_cle_pretee():
+    q = G.substances.S.get('cle_pretee')
+    if not q:
+        return
+    G.substances.S['cle_pretee'] = None
+    p = q if not isinstance(q, str) else None
+    if p is not None and p.etat == 'ok':
+        p.dire(rng.choice(["Ma clé. Merci. Et t'essuies pas, hein, je la reprends comme ça.", "Rends-moi ma clé. MERCI.",
+                           "Garde-la pas, c'est celle de chez ma mère."]), 2.4)
+    G.UI.notif('Tu rends la clé prêtée.', color.hex('#c8bfae'), 2.2)
+
+
 def pas_de_cles(but='rentrer'):
     j = G.joueur
     if but == 'rentrer':
         j.dire(rng.choice(["Mes clés ?! Où sont mes clés ?!", "*fouille toutes ses poches* ... Non. Non non non.",
-                           "Je les ai perdues... je dors où, moi ?"]), 2.4)
+                           "Je les ai perdues... je dors où, moi ?"]), 2.4, geste=('fouille', 1.6))
         G.UI.notif("Tu n'as plus tes clés : impossible de rentrer chez toi. Elles sont peut-être tombées quelque part...",
                    color.hex('#ff9a9a'), 4)
     else:
-        j.dire(rng.choice(["Il me faut une clé pour taper ça... j'ai perdu mes clés.", "Avec quoi je tape, moi ? Mes clés..."]), 2.2)
+        j.dire(rng.choice(["Il me faut une clé pour taper ça... j'ai perdu mes clés.", "Avec quoi je tape, moi ? Mes clés..."]), 2.2,
+               geste=('fouille', 1.4))
 
 
 def ramasser(c):
     if c in AU_SOL:
         AU_SOL.remove(c)
         destroy(c['e'])
+        G.joueur.geste, G.joueur.gt, G.joueur.geste_dur = 'ramasse', 0.0, 1.0      # V29 : on se baisse
         if c['type'] == 'cles':
             ETAT['cles'] = True
             G.joueur.dire(rng.choice(["MES CLÉS ! Merci le trottoir.", "Ouf, mes clés...", "*ramasse son trousseau*"]), 1.8)

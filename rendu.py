@@ -9,10 +9,12 @@ Direction artistique : "diorama de nuit facon livre d'images".
  - liseré bleute sur les personnages pour qu'ils se detachent du decor
  - brouillard violet qui fond le lointain dans le ciel
 """
+import numpy as np
 from ursina import Shader, Vec3
 from panda3d.core import PTA_LVecBase4f, LVecBase4f
 
-MAX_L = 32
+MAX_L = 16          # V15 : lumières envoyées au shader (les plus utiles autour de la caméra)
+MAX_TOT = 64        # lumières du monde en tout
 
 _VERT = '''
 #version 140
@@ -39,8 +41,8 @@ uniform vec3 sky_amb;
 uniform vec3 gnd_amb;
 uniform vec3 moon_dir;
 uniform vec3 moon_col;
-uniform vec4 lamp_pos[32];
-uniform vec4 lamp_col[32];
+uniform vec4 lamp_pos[16];
+uniform vec4 lamp_col[16];
 uniform vec3 cam_pos;
 uniform vec3 fog_col;
 uniform float fog_near;
@@ -60,10 +62,12 @@ void main() {
     float toon = smoothstep(0.44, 0.56, w);
     light += moon_col * mix(w, toon, 0.85);
     float lampe = 0.0;
-    for (int i = 0; i < 32; i++) {
+    for (int i = 0; i < 16; i++) {
         vec3 d = lamp_pos[i].xyz - wpos;
-        float dist = length(d);
         float r = max(lamp_pos[i].w, 0.001);
+        float d2 = dot(d, d);
+        if (d2 >= r * r) continue;                  // hors de portée : rien à calculer
+        float dist = sqrt(d2);
         float att = clamp(1.0 - dist / r, 0.0, 1.0);
         // flaque de lumiere au bord net (dessin anime) + un peu de degrade
         float flaque = smoothstep(0.28, 0.33, att) * smoothstep(0.4, 0.8, n.y);
@@ -106,18 +110,30 @@ _VERT_SKIN = '''
 #version 140
 uniform mat4 p3d_ModelViewProjectionMatrix;
 uniform mat4 p3d_ModelMatrix;
-uniform mat4 bones[18];
+uniform mat4 bones[51];
 in vec4 p3d_Vertex;
 in vec3 p3d_Normal;
 in vec4 p3d_Color;
 in float bone;
+in vec2 fpk;
 out vec3 wpos;
 out vec3 wnorm;
 out vec4 vcol;
 void main() {
     int bi = int(bone + 0.5);
     mat4 b = bones[bi];
-    if (bi >= 10) b = bones[1] * b;      // visage : expression locale, puis la tete
+    if (fpk.y > 0.5) {
+        // V30 : visage articulé : jusqu'à 3 os du visage (mâchoire, lèvres, joues...) mélangés, le reste suit la tête
+        float i0 = mod(fpk.x, 64.0);
+        float i1 = mod(floor(fpk.x / 64.0), 64.0);
+        float i2 = floor(fpk.x / 4096.0);
+        float w0 = mod(fpk.y, 256.0) / 255.0;
+        float w1 = mod(floor(fpk.y / 256.0), 256.0) / 255.0;
+        float w2 = floor(fpk.y / 65536.0) / 255.0;
+        mat4 L = bones[int(i0 + 0.5)] * w0 + bones[int(i1 + 0.5)] * w1 + bones[int(i2 + 0.5)] * w2
+                 + mat4(1.0) * (1.0 - w0 - w1 - w2);
+        b = b * L;
+    }
     vec4 v = b * p3d_Vertex;
     gl_Position = p3d_ModelViewProjectionMatrix * v;
     wpos = (p3d_ModelMatrix * v).xyz;
@@ -188,12 +204,17 @@ void main() {
 
 LAMP_POS = PTA_LVecBase4f.empty_array(MAX_L)
 LAMP_COL = PTA_LVecBase4f.empty_array(MAX_L)
-_state = dict(n=0, render=None)
+_M_POS = np.tile(np.array([0.0, -500.0, 0.0, .001]), (MAX_TOT, 1))      # toutes les lumières (le shader n'en voit que 16)
+_M_COL = np.zeros((MAX_TOT, 4))
+_state = dict(n=0, render=None, cam=(0.0, 0.0, 0.0), vus=())
 WARM = (1.0, .55, .2)           # lampadaires au sodium (orange)
 
 
 def init(render):
     _state['render'] = render
+    _state['n'] = 0
+    _M_POS[:] = (0.0, -500.0, 0.0, .001)
+    _M_COL[:] = 0.0
     for i in range(MAX_L):
         LAMP_POS[i] = LVecBase4f(0, -500, 0, 0.001)
         LAMP_COL[i] = LVecBase4f(0, 0, 0, 0)
@@ -215,6 +236,8 @@ def init(render):
 
 def add_light(pos, col, radius, intensity=1.0):
     i = _state['n']
+    if i >= MAX_TOT:
+        return MAX_TOT - 1
     _state['n'] += 1
     set_light(i, pos, col, radius, intensity)
     return i
@@ -226,7 +249,7 @@ _ATELIER = []
 def lumieres_atelier():
     """2 lumières réservées aux mini-jeux vus de près (roulage, trace) : chacun les place en entrant."""
     if not _ATELIER:
-        if nb_lights() <= MAX_L - 2:
+        if nb_lights() <= MAX_TOT - 2:
             _ATELIER.extend([add_light((0, -50, 0), (0, 0, 0), .1, 0.0), add_light((0, -50, 0), (0, 0, 0), .1, 0.0)])
     return list(_ATELIER)
 
@@ -236,9 +259,49 @@ def nb_lights():
 
 
 def set_light(i, pos, col, radius, intensity=1.0):
-    LAMP_POS[i] = LVecBase4f(pos[0], pos[1], pos[2], radius)
-    LAMP_COL[i] = LVecBase4f(col[0] * intensity, col[1] * intensity, col[2] * intensity, 1)
+    _M_POS[i] = (pos[0], pos[1], pos[2], radius)
+    _M_COL[i] = (col[0] * intensity, col[1] * intensity, col[2] * intensity, 1)
+
+
+def choisir_lumieres(cam):
+    """V15 : chaque image, les 16 lumières qui comptent le plus autour de la caméra vont au shader (au lieu de
+    32 calculées pour chaque pixel). Celles qui sont à la limite sont atténuées : pas de lumière qui « saute »."""
+    n = _state['n']
+    if n == 0:
+        return
+    P = _M_POS[:n]
+    C = _M_COL[:n]
+    d = np.sqrt(((P[:, :3] - np.asarray(cam, float)) ** 2).sum(1))
+    score = np.maximum(0.0, d - P[:, 3]) - .02 * C[:, :3].sum(1)        # 0 = la caméra est dans la lumière
+    score[C[:, :3].sum(1) <= 1e-6] = 1e9                                # lumières éteintes : en dernier
+    ordre = np.argsort(score)
+    k = min(MAX_L, n)
+    coupe = score[ordre[k]] if n > k else 1e9
+    for j in range(MAX_L):
+        if j < k and score[ordre[j]] < 1e8:
+            i = ordre[j]
+            f = min(1.0, max(0.0, (coupe - score[i]) / 4.0))                # près de la limite : on atténue
+            p, c = P[i], C[i]
+            LAMP_POS[j] = LVecBase4f(p[0], p[1], p[2], p[3])
+            LAMP_COL[j] = LVecBase4f(c[0] * f, c[1] * f, c[2] * f, 1)
+        else:
+            LAMP_POS[j] = LVecBase4f(0, -500, 0, 0.001)
+            LAMP_COL[j] = LVecBase4f(0, 0, 0, 0)
 
 
 def set_cam(pos):
     _state['render'].set_shader_input('cam_pos', Vec3(pos[0], pos[1], pos[2]))
+
+
+def tache_lumieres(camera):
+    """juste avant le rendu de chaque image (après tous les déplacements de caméra, mini-jeux compris) : position
+    de la caméra pour le shader + choix des 16 lumières."""
+    from direct.task import Task
+
+    def _t(task):
+        p = camera.world_position
+        set_cam(p)
+        choisir_lumieres((p[0], p[1], p[2]))
+        return Task.cont
+    import builtins
+    builtins.base.taskMgr.add(_t, 'v15_lumieres', sort=45)

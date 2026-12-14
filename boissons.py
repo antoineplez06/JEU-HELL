@@ -391,7 +391,41 @@ PRODUITS = [
       'Menthe forte. Indispensable quand le taz fait serrer les dents.', [('v', .25, .6, BL)], special='chewing'),
     P('briquet', 'Briquet Bik', 'snacks', 1, 0.0, 1.50, 'briquet', '#ff5f3a', '#c0c4cc', NO,
       'Pour allumer les clopes ramassées par terre. Ou se faire des amis.', [], special='briquet'),
+    P('paille', 'Paille rayée', 'snacks', 1, 0.0, 0.05, 'paille', '#f4f2f8', '#e8356a', NO,
+      'Pour les cocktails, officiellement.', [], special='paille'),
 ]
+# V15 : la VITRINE du Pakpak : snus (on choisit la puissance) et puffs (plein de goûts et de couleurs).
+SNUS = [  # (clé, nom, mg par sachet, prix, couleur du couvercle, couleur du dessous, description)
+    ('snus_4', 'Snus Glacier Mint · 4 mg', 4, 6.5, '#9fe0ff', '#f4f8fc', "Léger. Ça pique, ça rafraîchit. Pour débuter."),
+    ('snus_8', 'Snus Polar Classic · 8 mg', 8, 7.0, '#5fb0e8', '#eef4fa', "Le classique suédois. Comme une clope, en plus sournois."),
+    ('snus_12', 'Snus Viking Strong · 12 mg', 12, 7.5, '#3f6fae', '#e8eef6', "Fort. Ça tape vite dans la tête."),
+    ('snus_16', 'Snus Viking Extra · 16 mg', 16, 8.0, '#2a3f7a', '#dfe6f0', "Très fort. Les débutants deviennent verts."),
+    ('snus_24', 'Snus Sibérie -80° · 24 mg', 24, 9.0, '#c02a3a', '#f0e8e8', "Extrême. Tu vas transpirer et regretter."),
+    ('snus_50', 'Snus Toundra Nucléaire · 50 mg', 50, 12.0, '#141418', '#ffd23a',
+     "« Réservé aux Suédois confirmés. » Vomi quasi garanti si tu n'as pas l'habitude."),
+]
+PUFFS = [  # (clé, nom, couleur 1, couleur 2, couleur de la vapeur)
+    ('puff_fraise_kiwi', 'Fraise-kiwi', '#ff5f8f', '#7dd957', '#ffd0e0'),
+    ('puff_mangue', 'Mangue glacée', '#ffa53d', '#ffe14a', '#ffe8c8'),
+    ('puff_pasteque', 'Pastèque', '#ff4a5a', '#3fa760', '#ffd6dc'),
+    ('puff_myrtille', 'Myrtille-glace', '#4f6fe0', '#9fe0ff', '#dce6ff'),
+    ('puff_cola', 'Cola cerise', '#6a1a24', '#d9262f', '#f0d8dc'),
+    ('puff_menthe', 'Menthe polaire', '#3fd8d0', '#f4fbff', '#e0fbff'),
+    ('puff_raisin', 'Raisin', '#7a3fb0', '#c08aff', '#ecdcff'),
+    ('puff_barbe', 'Barbe à papa', '#ff9ad6', '#8fd0ff', '#fde4f6'),
+    ('puff_citron', 'Citron vert', '#9fe03a', '#f4ff8a', '#effcd4'),
+    ('puff_peche', 'Pêche', '#ffb08a', '#ff7a5a', '#ffe8de'),
+    ('puff_banane', 'Banane glacée', '#ffe14a', '#fff6c8', '#fffbe4'),
+]
+for _k, _n, _mg, _px, _c1, _c2, _d in SNUS:
+    _p = Produit(_k, _n, 'vitrine', 20, 0.0, _px, 'snus', _c1, _c2, NO, _d + ' 20 sachets.', [], special='snus')
+    _p.mg = _mg
+    PRODUITS.append(_p)
+for _k, _n, _c1, _c2, _cv in PUFFS:
+    _p = Produit(_k, 'Puff ' + _n, 'vitrine', 600, 0.0, 9.0, 'puff', _c1, _c2, NO,
+                 "Puff jetable goût %s. ~600 taffes. 20 mg/ml de nicotine." % _n.lower(), [], special='puff')
+    _p.vapeur = _cv
+    PRODUITS.append(_p)
 # ---------------------------------------------------------------------------
 #  TABAC (vendu "sous le comptoir" par le gerant : le Pakpak n'est pas un tabac...)
 #  En France les paquets sont NEUTRES : meme couleur vert-brun, grande photo d'avertissement,
@@ -541,7 +575,8 @@ BOITES = {
     'carree': (.11, .24, .11), 'plate': (.13, .27, .065), 'flasque': (.11, .2, .045),
     'brique': (.1, .21, .07), 'brique_petite': (.07, .12, .05), 'cubi': (.26, .2, .16),
     'sachet': (.2, .25, .07), 'sachet_petit': (.13, .16, .05), 'triangle': (.16, .14, .05),
-    'barre': (.2, .05, .04), 'briquet': (.04, .1, .02), 'clope': (.03, .1, .03), 'clope_neuve': (.03, .14, .03),
+    'barre': (.2, .05, .04), 'briquet': (.04, .1, .02), 'paille': (.05, .2, .02), 'snus': (.075, .03, .075),
+    'puff': (.035, .16, .02), 'clope': (.03, .1, .03), 'clope_neuve': (.03, .14, .03),
     'paquet': (.088, .14, .036), 'paquet_slim': (.066, .152, .03), 'paquet_long': (.088, .165, .036),
     'blague': (.15, .11, .03), 'boite_ciga': (.12, .14, .022),
     'joint': (.03, .13, .03), 'royal': (.045, .18, .045), 'pochon': (.07, .085, .015), 'cachet': (.036, .046, .008), 'buvard': (.05, .05, .004),
@@ -584,6 +619,34 @@ def demi_largeur(f, y):
             return .022
         return w / 2
     return rayon_a(f, y)
+
+
+def prise(p, echelle=1.0):
+    """V15 : où la main tient l'objet : (hauteur de la prise depuis le bas, rayon de l'objet à cet endroit).
+    Bouteilles : au goulot (ou à l'épaule) si elles en ont un ; canettes : au milieu ; boîtes : par la tranche."""
+    f = p.forme
+    H = hauteur_forme(f)
+    if f in PROFILS:
+        best = None
+        y = H * .9
+        while y > H * .5:                                      # le goulot : le premier endroit fin en descendant
+            rr = demi_largeur(f, y)
+            if rr <= .024:
+                best = (y, rr)
+            elif best is not None:
+                break
+            y -= H * .03
+        if best is not None:
+            y, rr = best
+            return (y - .012) * echelle, rr * echelle
+        y = H * .42
+        return y * echelle, demi_largeur(f, y) * echelle
+    w, h, d = BOITES.get(f, (.06, .1, .03))
+    if f in ('cigarette', 'joint', 'royal', 'paille'):
+        return h * .3 * echelle, .005 * echelle
+    if f == 'snus':
+        return h * .5 * echelle, min(w, d) * .5 * echelle
+    return h * .42 * echelle, min(w, d) * .5 * echelle
 
 
 def taille(p):
@@ -1061,6 +1124,23 @@ def modele(p, mb=None, o=(0.0, 0.0, 0.0), M=None, vide=False, seg=14, reste=1.0,
             mb.ell(pt(-w * .15, h * .6, d * .3), (w * .14, h * .14, .01), '#ff7a6a', M=M, seg=8, rings=4)
             mb.cyl(pt(0, h * .85, 0), .004, .022, c3, M=M, seg=6)
             mb.ell(pt(.012, h * .97, 0), (.014, .004, .008), c2, M=M, seg=6, rings=3)
+        elif f == 'snus':                                       # V15 : la boîte ronde de snus
+            mb.cyl(pt(0, 0, 0), w / 2, h * .62, c2, M=M, seg=seg + 4)
+            mb.cyl(pt(0, h * .55, 0), w / 2 + .002, h * .45, c1, M=M, seg=seg + 4)
+            mb.cyl(pt(0, h * .99, 0), w * .38, .002, mix(c1, '#ffffff', .35), M=M, seg=seg + 4)
+            mb.cyl(pt(0, h * .62, 0), w / 2 + .003, .003, dark(c1, .7), M=M, seg=seg + 4)
+        elif f == 'puff':                                       # V15 : la puff jetable (deux couleurs, embout)
+            mb.rbox(pt(0, h * .42, 0), (w, h * .84, d), .008, c1, M)
+            mb.rbox(pt(0, h * .6, 0), (w * 1.01, h * .42, d * 1.01), .008, c2, M)
+            mb.rbox(pt(0, h * .92, 0), (w * .62, h * .16, d * .72), .005, '#1c1c24', M)
+            mb.box(pt(0, h * .25, d * .51), (w * .6, h * .1, .001), '#ffffff', M)
+        elif f == 'paille':
+            for k in range(3):
+                x = (k - 1) * .012
+                mb.cyl(pt(x, 0, 0), .0035, h, c1, M=M, seg=8)
+                for j in range(6):
+                    mb.cyl(pt(x, .01 + j * h / 6, 0), .0037, h / 14, c2, M=M, seg=8)
+            mb.rbox(pt(0, h * .4, 0), (w, h * .5, d), .004, '#eaf2ff', M)
         elif f == 'briquet':
             mb.rbox(pt(0, h * .42, 0), (w, h * .84, d), .008, c1, M)
             mb.rbox(pt(0, h * .92, 0), (w * .95, h * .16, d * .95), .004, c2, M)
@@ -1214,6 +1294,14 @@ def icone(p, W=56, Hp=112):
             dr.rectangle([P2(-w * .38, h), P2(w * .38, h * .78)], fill=c255(p.c3))
         elif f == 'cachet':
             _cachet_icone(img, dr, P2, ppm, w, h, p)
+        elif f == 'snus':
+            dr.ellipse([P2(-w / 2, h * 2.2), P2(w / 2, -h * .2)], fill=c255(p.c2))
+            dr.ellipse([P2(-w * .47, h * 2.1), P2(w * .47, h * .15)], fill=c255(p.c1))
+            dr.ellipse([P2(-w * .2, h * 1.35), P2(w * .2, h * .9)], fill=c255(mix(p.c1, '#ffffff', .4)))
+        elif f == 'puff':
+            dr.rounded_rectangle([P2(-w / 2, h * .84), P2(w / 2, 0)], radius=int(.008 * ppm), fill=c255(p.c1))
+            dr.rounded_rectangle([P2(-w / 2, h * .8), P2(w / 2, h * .4)], radius=int(.008 * ppm), fill=c255(p.c2))
+            dr.rounded_rectangle([P2(-w * .3, h), P2(w * .3, h * .84)], radius=int(.004 * ppm), fill=c255('#1c1c24'))
         elif f == 'pochon':
             dr.rectangle([P2(-w / 2, h), P2(w / 2, 0)], fill=c255('#eef2f8'))
             dr.rectangle([P2(-w * .4, h * .6), P2(w * .4, h * .1)], fill=c255(p.c1))

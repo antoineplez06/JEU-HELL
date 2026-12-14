@@ -116,7 +116,24 @@ def contexte(p):
     return dict(p=p, ind=ind, idt=idt, lieu=lieu_joueur(), ivre=e, style=AP.style(), odeur=AP.odeur(), flow=AP.flow(),
                 regard=AP.regard(ind), argent=G.magasin.ETAT['argent'], rel=ind.get('relation', 0),
                 arch=ind.get('arch'), traits=ind.get('traits', []), sexe=ind.get('sexe', 'M'),
-                vip=bool(G.JS.get('vip')), rep=G.dialogues.ETAT.get('rep', 0), presente_par=ind.get('presente_par'))
+                vip=bool(G.JS.get('vip')), rep=G.dialogues.ETAT.get('rep', 0), presente_par=ind.get('presente_par'),
+                **_contexte_v24(p))
+
+
+def _contexte_v24(p):
+    """V24 : la nuit (type, heure), la mémoire (ce PNJ se souvient-il de toi ?) et la gueule de bois."""
+    try:
+        soir = G.programme.soir()['cle']
+    except Exception:
+        soir = 'classique'
+    try:
+        heure = G.nuit.minutes()
+        gueule = G.nuit.gueule_restante()
+    except Exception:
+        heure, gueule = 25 * 60, 0
+    souv = getattr(p, 'souvenir', None) or {}
+    return dict(soir=soir, heure=heure, gueule=gueule, souvenir=bool(souv), souv_tags=set(souv.get('tags') or []),
+                souv_quand=(G.memoire.quand(souv) if souv else ''))
 
 
 class _Fmt(dict):
@@ -128,6 +145,7 @@ def texte(t, C):
     import apparence as AP
     ind, idt = C['ind'], C['idt']
     d = _Fmt(prenom=ind.get('prenom', '?'), toi=idt['adresse'], metier=idt['metier'], obsession=idt['obsession'],
+             quand=C.get('souv_quand') or "l'autre soir",
              tic=idt['tic'], secret=idt['secret'], reve=idt['reve'], pote=C.get('presente_par') or 'quelqu\'un',
              etat=G.IVM.ETATS[C['ivre']][1] if hasattr(G, 'IVM') else '', argent='%.2f €' % C['argent'],
              look=AP.resume()[0], odeur=AP.resume()[1])

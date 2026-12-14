@@ -302,6 +302,60 @@ def _choix(r, v):
     return r.choice(v) if isinstance(v, (list, tuple)) else v
 
 
+# V28 : chaque tribu a ses coupes de pantalon, ses chaussures, et parfois une des nouvelles pièces (doudoune, bomber,
+# veste en jean, maillot de foot). Tiré avec un dé à part (graine = le perso) : le reste du perso ne bouge pas.
+#            coupes                              chaussures                                   (proba, nouvelles pièces)
+STYLE = {
+    'etudiant': (['droit', 'troue', 'jogging', 'large'], ['basket', 'basket', 'basket', 'claquette'],
+                 (.3, ['doudoune', 'bomber', 'maillot', 'veste_jean'])),
+    'hipster': (['slim', 'troue', 'droit', 'slim'], ['bottine', 'basket', 'mocassin'], (.3, ['veste_jean', 'bomber'])),
+    'cadre': (['pince', 'pince', 'slim'], ['ville', 'ville', 'mocassin'], (.12, ['doudoune'])),
+    'teufeur': (['cargo', 'large', 'jogging', 'cargo'], ['basket', 'rangers', 'claquette'],
+                (.3, ['bomber', 'doudoune', 'maillot'])),
+    'mamie': (['droit', 'large'], ['mocassin', 'basket', 'bottine'], (.15, ['doudoune'])),
+    'sportif': (['jogging', 'short', 'jogging'], ['basket'], (.35, ['maillot', 'maillot', 'doudoune'])),
+    'influenceur': (['slim', 'troue', 'pince'], ['basket', 'bottine', 'ville'], (.25, ['bomber', 'doudoune'])),
+    'gothique': (['slim', 'droit'], ['rangers', 'bottine', 'rangers'], (.15, ['bomber'])),
+    'touriste': (['short', 'cargo', 'short'], ['claquette', 'basket', 'claquette'], (.2, ['maillot', 'doudoune'])),
+    'punk': (['troue', 'slim', 'troue'], ['rangers', 'rangers', 'basket'], (.2, ['veste_jean', 'bomber'])),
+    'bobo': (['droit', 'slim', 'large'], ['bottine', 'basket', 'mocassin'], (.25, ['veste_jean', 'doudoune'])),
+    'skateur': (['large', 'cargo', 'troue'], ['basket'], (.3, ['bomber', 'veste_jean', 'doudoune'])),
+    'vieux_beau': (['pince', 'droit'], ['mocassin', 'ville', 'bottine'], (.12, ['veste_jean'])),
+}
+_COUL_POMPES = {'rangers': ['#141418', '#2a2022', '#4a3426'], 'ville': ['#141418', '#3a2418', '#2a1a14'],
+                'mocassin': ['#6a4028', '#4a2a20', '#7a2e2e', '#2a2a36'], 'bottine': ['#8a6040', '#2a2224', '#5a3a28'],
+                'claquette': ['#1d1d26', '#2a3a6a', '#3a3a46']}
+_COUL_NEUF = {'doudoune': ['#1d1d26', '#2a3a6a', '#d9433b', '#efe3c8', '#3f5a4a', '#e0b045'],
+              'bomber': ['#3f4a34', '#1d1d26', '#2a3a6a', '#7a2e3e'],
+              'veste_jean': ['#3f5f8a', '#5a7aa6', '#2f4366'],
+              'maillot': ['#d9433b', '#2a5fb0', '#f2f0f5', '#1d8a5a', '#f2c230']}
+
+
+def habiller(L, arch, prenom, force=None):
+    """V28 : coupe, chaussures, nouvelle pièce éventuelle, numéro de maillot (sans toucher au dé principal)."""
+    import zlib
+    force = force or {}
+    rr = random.Random(zlib.crc32(('%s|%s|%s|%s' % (arch, prenom, L.get('haut'), L.get('peau'))).encode()))
+    coupes, pompes, (p_neuf, neufs) = STYLE.get(arch, (['droit'], ['basket'], (0.0, [])))
+    if 'tenue' not in force and neufs and rr.random() < p_neuf:
+        t = rr.choice(neufs)
+        L['tenue'] = t
+        L['haut'] = rr.choice(_COUL_NEUF[t])
+        if t == 'veste_jean':
+            L['second'] = rr.choice(['#f2f0f5', '#1d1d26', '#d9433b', '#efe3c8'])
+        elif t == 'maillot':
+            L['second'] = rr.choice(['#f2f0f5', '#1d1d26', '#f2c230'])
+    if 'coupe' not in force:
+        L['coupe'] = 'jogging' if L['tenue'] == 'jogging' else rr.choice(coupes)
+    if 'pompes' not in force:
+        L['pompes'] = rr.choice(pompes)
+        if L['pompes'] in _COUL_POMPES and 'chaussures' not in force:
+            L['chaussures'] = rr.choice(_COUL_POMPES[L['pompes']])
+    L['chaussettes'] = rr.choice(['#efedf2', '#efedf2', '#2a2a36', '#d9433b', '#c9c6dc'])
+    L['numero'] = rr.choice([7, 9, 10, 10, 11, 23, 4, 17])
+    return L
+
+
 PRENOMS_F = {'Ambre', 'Apolline', 'Bérénice', 'Capucine', 'Chloé', 'Clémence', 'Constance', 'Elvire', 'Gemma', 'Ginette',
              'Huguette', 'Ines_Off', 'Ingrid', 'Inès', 'Jade', 'Jessica', 'Kenza', 'Lilith', 'Lola', 'Lou-Ann', 'Léa',
              'Manon', 'Margaux', 'Mimi', 'Morgane', 'Nadège', 'Odette', 'Paulette', 'Raymonde', 'Romane', 'Sarah',
@@ -353,8 +407,17 @@ def generer(r=None, arch=None, **force):
     kw['casquette_col'] = r.choice(['#d9433b', '#2a2a36', '#3f7dd6', '#ffffff', '#4f7a4f'])
     kw['bonnet_col'] = r.choice(['#d9433b', '#2a2a36', '#ffd166', '#5fb7a0'])
     kw['moustache_col'] = kw.get('cheveux', '#2a2230')
-    kw.update(force.pop('look', {}))
+    if sexe == 'F' and kw['coiffure'] in ('court', 'chauve', 'gomina', 'crete') and r.random() < .75:
+        kw['coiffure'] = r.choice(['longs', 'longs', 'carre', 'queue', 'chignon', 'boucles', 'raie_milieu'])
+    elif sexe == 'F' and kw['coiffure'] in ('meches', 'queue', 'chignon') and r.random() < .35:
+        kw['coiffure'] = r.choice(['longs', 'carre', 'boucles'])
+    elif sexe == 'M' and kw['coiffure'] in ('court', 'meches') and r.random() < .18:
+        kw['coiffure'] = r.choice(['raie_milieu', 'boucles', 'longs'])
+    force_look = force.pop('look', {})
+    kw.update(force_look)
+    kw['sexe'] = sexe
     L = PS.look(r, **kw)
+    habiller(L, arch, prenom, force_look)
     if arch in ('skateur', 'teufeur', 'etudiant', 'punk', 'sportif') and L['tenue'] in ('jogging', 'sweat', 'cuir', 'manteau') \
             and r.random() < .35:
         L['ecusson'] = True                       # écusson de manche (streetwear)
@@ -530,7 +593,8 @@ def _donner_boisson(p, prod):
     n = mb.node('boisson_pnj')
     n.reparent_to(e)
     e.scale = .8
-    p.rig.tenir(e, .08 if BO.taille(prod) < .3 else .14)
+    dy_, r_ = BO.prise(prod, .8)
+    p.rig.tenir(e, dy_, r_)
     p.tient = (e, prod)
 
 
@@ -705,8 +769,12 @@ def ia_groupe(p, dt):
     p.vit = 0.0
     p.vx = p.vz = 0.0
     j = G.joueur
+    loc = G.parole.locuteur_groupe(p.groupe)
     if gr['hostile'] and math.hypot(j.x - p.x, j.z - p.z) < 6 and j.etat == 'ok':
         p.yaw = G.lerp_angle(p.yaw, math.degrees(math.atan2(j.x - p.x, j.z - p.z)), dt * 4)
+    elif loc is not None and loc is not p:
+        # V29 : quelqu'un du groupe parle : les autres le regardent
+        p.yaw = G.lerp_angle(p.yaw, math.degrees(math.atan2(loc.x - p.x, loc.z - p.z)), dt * 3)
     else:
         p.yaw = G.lerp_angle(p.yaw, math.degrees(math.atan2(cx - p.x, cz - p.z)), dt * 2)
     if getattr(p, 'fige', 0) > 0:
@@ -748,7 +816,7 @@ def ia_groupe(p, dt):
         p.act, p.act_t = 'parle', rng.uniform(3, 7)
         p.geste, p.gt, p.geste_dur = 'parle', 0.0, 2.5
         if pres and not p.bul and rng.random() < .55:
-            if rng.random() < .3:
+            if G.parole.locuteur_groupe(p.groupe) is not None or rng.random() < .3:     # V29 : on réagit à celui qui parle
                 p.dire(rng.choice(['HAHAHA !', 'Mdr !', 'Non mais grave !', 'C\'est clair.', 'Trop pas !']), 1.8)
             else:
                 p.dire(ligne(ind), 3.6)
@@ -795,7 +863,7 @@ def coeurs(x, z, n=6):
         COEURS.append([e, rng.uniform(1.4, 2.2), rng.uniform(-.3, .3), rng.uniform(-.3, .3)])
 
 
-def fumee(pos, n=3, col='#d8d8e4'):
+def fumee(pos, n=3, col='#d8d8e4', echelle=1.0):
     for k in range(n):
         if len(FUMEES) > 45:
             return
@@ -805,10 +873,38 @@ def fumee(pos, n=3, col='#d8d8e4'):
         else:
             e = Entity(model='sphere', shader=G.RD.LUMINEUX)
         e.color = color.hex(col)
-        e.scale = .06
+        e.scale = .06 * echelle
         e.position = Vec3(*pos) + Vec3(rng.uniform(-.05, .05), k * .04, rng.uniform(-.05, .05))
         e.alpha = .45
         FUMEES.append([e, 1.6 + k * .2, Vec3(rng.uniform(-.15, .15), .45, rng.uniform(-.15, .15))])
+
+
+def souffle(pos, av, p=None, n=4, col=None):
+    """V30 : la fumée qu'on SOUFFLE : elle sort de la bouche, part devant (et un peu vers le bas) puis monte."""
+    if math.hypot(pos[0] - G.joueur.x, pos[2] - G.joueur.z) > 25:
+        return
+    if col is None:
+        col = '#dcdce6'
+        try:
+            if p is G.joueur and G.nicotine.ETAT['nuage']:
+                col = G.nicotine.ETAT['nuage'][-1].get('col', col)
+        except Exception:
+            pass
+    for k in range(n):
+        if len(FUMEES) > 45:
+            return
+        if _FUM_LIBRES:
+            e = _FUM_LIBRES.pop()
+            e.enabled = True
+        else:
+            e = Entity(model='sphere', shader=G.RD.LUMINEUX)
+        e.color = color.hex(col)
+        e.scale = .028 + .012 * k
+        e.position = Vec3(pos[0] + av[0] * .015 * k, pos[1] - .006 * k, pos[2] + av[2] * .015 * k)
+        e.alpha = .5
+        v = .5 - .07 * k
+        FUMEES.append([e, 1.3 + k * .25, Vec3(av[0] * v + rng.uniform(-.04, .04), -.05 + .09 * k,
+                                               av[2] * v + rng.uniform(-.04, .04))])
 
 
 def fumee_de(p):
@@ -896,6 +992,7 @@ class Megot:
         o = magasin.Objet(BO.PAR_KEY['clope'], (self.x, .1, self.z), paye=True)
         o.bouffees = self.bouffees
         magasin.ajouter(o)
+        G.joueur.geste, G.joueur.gt, G.joueur.geste_dur = 'ramasse', 0.0, 1.0      # V29 : on se baisse
         destroy(self.ent)
         MEGOTS.remove(self)
         G.combat.madness(20, 'Ramasser un mégot par terre')

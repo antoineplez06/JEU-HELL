@@ -179,7 +179,7 @@ class Objet:
         self.bascule = Entity(parent=self.axe)
         self.mesh = Entity(parent=self.bascule)
         _mesh(kind, rng).node(kind).reparent_to(self.mesh)
-        self.ombre = G.PS.ombre(self.root)
+        self.ombre = G.PS.ombre(self.root, lot=True)
         self.ombre.set_scale(r * 2.4)
         if kind in ('canette', 'bouteille', 'ballon') and rng.random() < .6 and kind != 'ballon':
             self.tombe, self.tilt = True, 90.0
@@ -486,7 +486,7 @@ class Module:
 
     def construire(self):
         mb = F.MB()
-        bois, beton, metal = '#c49a64', '#a9a6bd', '#c9c6dc'
+        bois, beton, metal = '#c49a64', '#7c7a90', '#b8b5cc'     # V26 : béton assorti au sol (plus de blanc cramé)
         W2 = self.W / 2
         if self.kind == 'kicker':
             ang = math.degrees(math.atan2(self.H, self.L))

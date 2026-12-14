@@ -679,9 +679,8 @@ def _salto_maj(dt, c):
                 G.UI.figure('SALTO ARRIÈRE !')
                 _dire("TA-DAAAA !", 2.0, '#ffd166')
                 _reagir('salto_ok', 12, 3, 'rire')
-                for p in G.NPCS:
-                    if p.etat == 'ok' and math.hypot(p.x - j.x, p.z - j.z) < 10 and not p.bul and rng.random() < .5:
-                        p.dire(rng.choice(["WOW !", "Trop fort !", "Il l'a fait !"]), 2.0)
+                G.parole.reaction_foule(j.x, j.z, 10.0, ["WOW !", "Trop fort !", "Il l'a fait !"], '#ffffff',
+                                        'applaudit', proba=.7)          # V29 : on applaudit
                 G.combat.madness(40, 'Salto arrière réussi')
             else:
                 ETAT['rot'] = None
@@ -690,10 +689,8 @@ def _salto_maj(dt, c):
                 j.ko(2.6, (-math.sin(a) * 2.0, 1.0, -math.cos(a) * 2.0))
                 G.combat.degats(5, txt='Salto raté')
                 G.son_bulle(Vec3(j.x, 1.2, j.z), 'CRAC !', '#ff9a9a')
-                for p in G.NPCS:
-                    if p.etat == 'ok' and math.hypot(p.x - j.x, p.z - j.z) < 10 and not p.bul and rng.random() < .5:
-                        p.dire(rng.choice(["AÏE !", "Il s'est éclaté...", "Ouch, ça a fait mal ça."]), 2.0)
-                        p.geste, p.gt, p.geste_dur = 'sursaut', 0.0, 1.0
+                G.parole.reaction_foule(j.x, j.z, 10.0, ["AÏE !", "Il s'est éclaté...", "Ouch, ça a fait mal ça."],
+                                        '#ffffff', 'choc', proba=.7)    # V29 : les mains devant la bouche
                 G.combat.madness(25, 'Salto arrière raté')
                 return
     if ETAT['etape'] == 2 and u - ETAT['t_fin'] > 1.2:

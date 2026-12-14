@@ -314,8 +314,8 @@ def _m_main_fp(L, pose, droite):
     P = L['peau']
     Pd = F_.dark(P, .86)
     manche = L['haut'] if L.get('tenue') != 'gilet' else L.get('second', L['haut'])
-    longues = L.get('manches') == 'longues' or L.get('tenue') in ('manteau', 'sweat', 'costume', 'cuir', 'cardigan',
-                                                                  'jogging', 'carreaux')
+    import persos as PS_
+    longues = PS_.manches_longues(dict(L, manches=L.get('manches', 'longues')))      # V28 : même règle partout
     sx = 1.0 if droite else -1.0
     # avant-bras
     mb.cyl((0, 0, 0), .036, LF, P, seg=12, top=False, r2=.026)

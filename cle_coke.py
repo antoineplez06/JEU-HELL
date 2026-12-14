@@ -4,10 +4,12 @@ LA CLÉ (V14) : la trace « vite fait », debout, un peu caché, quand on ne peu
 On plonge sa clé dans le pochon, on remonte jusqu'au nez sans renverser la poudre posée dans la fente, et on
 sniffe au bon moment. Vue à la 1re personne, de près, avec tes deux mains (les mêmes que dans le roulage).
 
-  1. Charger  : Espace maintenu avec la clé dans le pochon (jauge : relâcher dans le vert).
+  1. Charger  : Espace maintenu, enfoncer la clé dans le pochon et la faire glisser : la poudre se dépose TOUT LE
+                LONG de la fente (V15), pas seulement au bout. Le but : une fente pleine, sans que ça déborde.
   2. Remonter : la souris guide la clé jusqu'au nez (le rond en haut). Bouger trop vite ou de travers penche
                 la clé : la poudre tombe. Bourré, la main tremble.
-  3. Sniffer  : arrivé au nez, Espace quand le curseur passe dans le vert.
+  3. Sniffer  : arrivé au nez, Espace MAINTENU : on aspire le long de la fente, de la pointe vers la tête, sans
+                pencher la clé. Relâcher trop tôt : il en reste (on peut reprendre).
 Un coup de clé est bien plus petit qu'une ligne (deux coups ≈ une demi-trace) et fait moins d'effet. Échap : ranger.
 C'est un jeu satirique : les règles ci-dessous sont des règles de jeu.
 """
@@ -23,8 +25,11 @@ OEIL = Vec3(0.0, 1.55, 0.0)
 Z_MAINS = .3
 POCHON = (-.09, 1.33)                  # l'ouverture du pochon (x, y)
 NEZ = (0.0, 1.47)                      # là où il faut amener la clé (juste sous les yeux)
-CHARGE_OK = (.17, .29)                 # un coup de clé : bien plus petit qu'une ligne (2 coups ≈ une demi-trace)
-EFFET = .8                             # et ça passe moins bien qu'une ligne bien faite
+CHARGE_OK = (.1, .17)                  # V15 (liste d'Enzo) : un coup de clé = ~1/20 du sachet, peu d'effet
+N_FENTE = 8                            # V15 : la fente découpée en 8 bouts (pointe -> tête)
+X_FENTE = [.006 + k * .042 / (N_FENTE - 1) for k in range(N_FENTE)]
+DOSE_SEG = .15 / N_FENTE               # fente pleine = .15 trace = 1/20 du gramme (3 traces)
+EFFET = .6                             # V15 : la clé, ça fait pas grand-chose (moins qu'une trace)
 ETAT = dict(actif=False, root=None, o=None, t=0.0, etape='charger', charge=0.0, pris=0.0, absorbe=0.0, renverse=0.0,
             coups=0, notes=[], qte=None, ui=None, note_ui=None, verdict_t=0.0, jauge_t=0.0, cle=(.07, 1.33), v=(0.0, 0.0),
             incl=0.0, chute=[], fin=None, temoins=0)
@@ -119,6 +124,16 @@ def _construire():
     ETAT['cle_e'] = _ent(_m_cle(), 'cle_coke')
     ETAT['tas_e'] = _ent(_m_tas(), 'tas_cle', parent=ETAT['cle_e'])
     ETAT['tas_e'].position = Vec3(.004, .003, 0)
+    ETAT['tas_e'].enabled = False
+    ETAT['segs'] = []
+    for k, xk in enumerate(X_FENTE):                                          # la poudre dans la fente
+        mbs = F.MB()
+        mbs.box((0, 0, 0), (1.0, 1.0, 1.0), '#fbfbfd')
+        mbs.ell((0, .5, 0), (.5, .5, .5), '#ffffff', seg=6, rings=3)
+        es = _ent(mbs, 'fente_%d' % k, parent=ETAT['cle_e'])
+        es.position = Vec3(xk, .0024, .002)
+        es.enabled = False
+        ETAT['segs'].append(es)
     ETAT['pochon_e'] = _ent(_m_pochon(), 'pochon_ouvert')
     g = _m_grain().node('grain_cle')
     ETAT['grains'] = []
@@ -145,7 +160,8 @@ def entrer(o):
     if ETAT['root'] is None:
         _construire()
     ETAT.update(actif=True, o=o, t=0.0, etape='charger', charge=0.0, pris=0.0, absorbe=0.0, renverse=0.0, coups=0,
-                notes=[], qte=None, fin=None, cle=(.07, 1.33), v=(0.0, 0.0), incl=0.0, chute=[])
+                notes=[], qte=None, fin=None, cle=(.07, 1.33), v=(0.0, 0.0), incl=0.0, chute=[],
+                fente=np.zeros(N_FENTE), aspire=0.0, souffle=0.0)
     ETAT['root'].enabled = True
     for e in ETAT['grains']:
         e.enabled = False
@@ -177,6 +193,7 @@ def sortir():
     j = G.joueur
     o = ETAT['o']
     ETAT['actif'] = False
+    G.papiers.rendre_cle_pretee()
     if ETAT['root'] is not None:
         ETAT['root'].enabled = False
     mouse.visible = True
@@ -201,8 +218,8 @@ def sortir():
 # ---------------------------------------------------------------------------------------------- interface
 def _ui(on):
     if ETAT['ui'] is None:
-        ETAT['ui'] = Text("Espace maintenu dans le pochon : charger la clé   ·   Souris : remonter jusqu'au nez sans pencher\n"
-                          "Au nez : Espace dans le vert pour sniffer   ·   Petit coup (moins d'effet qu'une ligne)   ·   Échap : ranger",
+        ETAT['ui'] = Text("Espace maintenu, la clé enfoncée dans le pochon : la faire glisser pour remplir toute la fente\n"
+                          "Remonter au nez sans pencher   ·   Au nez : Espace maintenu pour aspirer   ·   Échap : ranger",
                           parent=camera.ui, origin=(0, 0), position=(0, -.455), scale=.68, color=color.rgba(1, 1, 1, .62))
         jg = ETAT['jauge'] = Entity(parent=camera.ui, position=(.42, -.34))
         Entity(parent=jg, model='quad', scale=(.42, .032), color=color.rgba(0, 0, 0, .65))
@@ -290,7 +307,6 @@ def entree(key):
             sortir()
         return True
     if key == 'space' and ETAT['etape'] == 'sniffer':
-        _sniff()
         return True
     if key == 'space up' and ETAT['etape'] == 'charger' and ETAT['charge'] > 0:
         _fin_charge()
@@ -305,7 +321,7 @@ def maj(dt):
     T = ETAT['t']
     sx, sy = _souris()
     b = _bac()
-    k = .002 + b * .006 + (.003 if G.substances.S.get('coke_t', 0) > 0 else 0)
+    k = (.002 + b * .006 + (.003 if G.substances.S.get('coke_t', 0) > 0 else 0)) * (1 - .3 * G.competences.rang('main_sure'))
     sx += (math.sin(T * 12.3) * .6 + math.sin(T * 6.1 + 1) * .4) * k
     sy += (math.sin(T * 10.7 + 2) * .6 + math.sin(T * 5.3) * .4) * k
     ox, oy = ETAT['cle']
@@ -339,36 +355,63 @@ def maj(dt):
         ETAT['jauge'].enabled = False
 
 
+BORD_POCHON = POCHON[0] + .02             # le bord droit de l'ouverture du pochon
+
+
 def _dans_pochon():
     x, y = ETAT['cle']
-    return abs(x - POCHON[0]) < .03 and abs(y - POCHON[1]) < .035
+    return x < BORD_POCHON and x > POCHON[0] - .09 and abs(y - POCHON[1]) < .024
+
+
+def _segs_dedans():
+    """les bouts de fente qui sont dans la poudre (la clé enfoncée plus ou moins loin dans le pochon)."""
+    x, y = ETAT['cle']
+    if abs(y - POCHON[1]) > .024:
+        return []
+    c = math.cos(math.radians(18))
+    return [k for k, xk in enumerate(X_FENTE) if x + xk * c < BORD_POCHON]
+
+
+def _maj_charge():
+    ETAT['charge'] = float(ETAT['fente'].sum()) * DOSE_SEG
 
 
 def _charger(dt, esp):
     o = ETAT['o']
-    if esp and _dans_pochon() and o is not None and o.cl > 1e-3:
-        d = dt * (.2 + .14 * abs(math.sin(ETAT['t'] * 5.5)))      # des petits paquets : pas régulier
-        d = min(d, o.cl)
-        o.cl -= d
-        ETAT['charge'] += d
-        ETAT['pris'] += d
+    dedans = _segs_dedans()
+    if esp and dedans and o is not None and o.cl > 1e-3:
+        vx = abs(ETAT['v'][0])
+        vitesse = .9 + min(2.5, vx * 18)                      # faire glisser la clé remplit plus vite
+        f = ETAT['fente']
+        for k in dedans:
+            add = dt * vitesse * (.7 + .3 * rng.random())
+            add = min(add, o.cl / DOSE_SEG, 1.45 - f[k])
+            if add > 0:
+                f[k] += add
+                o.cl -= add * DOSE_SEG
+                ETAT['pris'] += add * DOSE_SEG
+        _maj_charge()
         if rng.random() < dt * 4:
             _son('pieces', .12, rate=2.4)
-        _jauge('Charger la clé : relâche dans le vert', ETAT['charge'], CHARGE_OK, .5)
-    elif esp and not _dans_pochon():
-        _jauge('Mets la clé dans le pochon (à gauche)', 0, CHARGE_OK, .5)
+        plein = float(np.minimum(f, 1.0).mean())
+        _jauge('Fente remplie : %d %%  (enfonce et fais glisser la clé)' % (100 * plein), plein * 1.3,
+               (.85 * 1.3, 1.3), 1.3)
+    elif esp and not dedans:
+        _jauge('Enfonce la clé dans le pochon (à gauche)', 0, (.85 * 1.3, 1.3), 1.3)
     elif o is not None and o.cl <= 1e-3 and ETAT['charge'] <= 0:
         _verdict("Le pochon est vide.", '#ffd166')
 
 
 def _fin_charge():
+    f = ETAT['fente']
     c = ETAT['charge']
-    if c < CHARGE_OK[0]:
-        _verdict("Petit coup de clé.", '#ffd166')
-    elif c <= CHARGE_OK[1]:
-        _verdict("Bien chargée.", '#7dffb0')
-    else:
+    plein = float(np.minimum(f, 1.0).mean())
+    if plein < .6:
+        _verdict("Que le bout de la fente : petit coup.", '#ffd166')
+    elif f.max() > 1.25:
         _verdict("Elle déborde...", '#ff7b6b')
+    else:
+        _verdict("Toute la fente est pleine.", '#7dffb0')
     ETAT['etape'] = 'remonter'
     ETAT['charge0'] = c
 
@@ -381,7 +424,15 @@ def _remonter(dt):
     lim = 22.0 if c <= CHARGE_OK[1] else 12.0
     if c > 0 and (abs(ETAT['incl']) > lim or vit > .9):
         perte = min(c, dt * (.6 + .02 * max(0.0, abs(ETAT['incl']) - lim)))
-        ETAT['charge'] -= perte
+        f = ETAT['fente']
+        reste = perte / DOSE_SEG
+        for k in np.argsort(-f):                              # ce qui dépasse tombe en premier
+            if reste <= 0:
+                break
+            q = min(f[k], reste)
+            f[k] -= q
+            reste -= q
+        _maj_charge()
         ETAT['renverse'] += perte
         if rng.random() < dt * 20:
             _chute()
@@ -391,36 +442,54 @@ def _remonter(dt):
     pres = math.hypot(x - NEZ[0], y - NEZ[1]) < .03
     if ETAT['etape'] == 'remonter' and pres and c > 0:
         ETAT['etape'] = 'sniffer'
-        ETAT['qte'] = dict(pos=0.0, sens=1.0, zone=(rng.uniform(.38, .6), 0), ph=rng.uniform(0, 6))
-        z0 = ETAT['qte']['zone'][0]
-        ETAT['qte']['zone'] = (z0, z0 + .17)
+        ETAT['qte'] = dict(pos=0.0)
+        ETAT['aspire'] = 0.0
+        ETAT['charge0'] = ETAT.get('charge0', c)
     if ETAT['etape'] == 'sniffer':
         if not pres:
             ETAT['etape'] = 'remonter'
             ETAT['qte'] = None
             return
-        q = ETAT['qte']
-        q['pos'] += q['sens'] * dt * (1.05 + .3 * _bac()) * (1 + .35 * math.sin(ETAT['t'] * 3.3 + q['ph']))
-        if q['pos'] > 1 or q['pos'] < 0:
-            q['sens'] *= -1
-            q['pos'] = max(0.0, min(1.0, q['pos']))
-        a, b = q['zone']
-        _jauge('Sniffer : Espace dans le vert', q['pos'] * 1.3, (a * 1.3, b * 1.3), 1.3)
+        from ursina import held_keys
+        hk = ETAT.get('touches_test') or {}
+        esp = held_keys['space'] or hk.get('space', 0)
+        f = ETAT['fente']
+        if esp:                                               # on aspire le long de la fente, pointe -> tête
+            ETAT['aspire'] = min(1.0, ETAT['aspire'] + dt / 1.1)
+            stable = abs(ETAT['incl']) < 14
+            n_ok = int(ETAT['aspire'] * N_FENTE + .001)
+            for k in range(min(n_ok, N_FENTE)):
+                if f[k] > 0:
+                    pris = f[k] * DOSE_SEG * (1.0 if stable else .55)
+                    ETAT['absorbe'] += pris
+                    ETAT['renverse'] += f[k] * DOSE_SEG - pris
+                    ETAT.setdefault('pris_coup', 0.0)
+                    ETAT['pris_coup'] += pris
+                    f[k] = 0.0
+            _maj_charge()
+            if rng.random() < dt * 6:
+                _son('renifler', .4, rate=rng.uniform(.95, 1.15))
+            if not stable and ETAT['verdict_t'] <= .4:
+                _verdict("Tiens la clé droite !", '#ffd166')
+        _jauge('Espace maintenu : aspirer le long de la fente', ETAT['aspire'] * 1.3, (1.25, 1.3), 1.3)
+        if ETAT['aspire'] >= 1.0 or float(f.sum()) <= 1e-4:
+            _sniff()
     elif c > 0:
         _jauge('Stabilité (ne penche pas la clé)', max(0.0, 1.3 - abs(ETAT['incl']) / lim * .65), (.65, 1.3), 1.3)
 
 
 def _sniff():
-    q = ETAT['qte']
-    if q is None:
+    """fin d'un coup : ce qui reste dans la fente tombe."""
+    if ETAT['qte'] is None:
         return
-    a, b = q['zone']
-    p = q['pos']
-    eff = 1.0 if a <= p <= b else max(.35, 1 - min(abs(p - a), abs(p - b)) * 2.2)
-    pris = ETAT['charge'] * eff
-    ETAT['absorbe'] += pris
-    ETAT['renverse'] += ETAT['charge'] - pris
-    ETAT['notes'].append(dict(charge=ETAT.get('charge0', ETAT['charge']), garde=ETAT['charge'], eff=eff))
+    reste = ETAT['charge']
+    pris = ETAT.pop('pris_coup', 0.0)
+    ETAT['renverse'] += reste
+    ch0 = ETAT.pop('charge0', pris + reste)
+    eff = pris / max(1e-6, pris + reste)
+    ETAT['notes'].append(dict(charge=ch0, garde=pris + reste, eff=eff,
+                              plein=float(min(1.0, ch0 / (N_FENTE * DOSE_SEG)))))
+    ETAT['fente'][:] = 0.0
     ETAT['charge'] = 0.0
     ETAT['coups'] += 1
     ETAT['qte'] = None
@@ -452,15 +521,17 @@ def _note():
     if not n:
         sortir()
         return
-    s_ch = sum(4.0 if CHARGE_OK[0] <= x['charge'] <= CHARGE_OK[1] else 2.0 for x in n) / len(n) * (6 / 4)
+    s_ch = sum(6.0 * min(1.0, x.get('plein', 0.0) / .85) - (1.5 if x['charge'] > CHARGE_OK[1] else 0.0)
+               for x in n) / len(n)
     gard = sum(x['garde'] for x in n) / max(1e-6, sum(x['charge'] for x in n))
     s_st = 7 * min(1.0, gard)
     s_sn = 7 * sum(x['eff'] for x in n) / len(n)
     note = round(s_ch + s_st + s_sn, 1)
     ETAT['note'] = note
-    crit = [('Charge', round(s_ch, 1), 6, '%d coup%s de clé' % (len(n), 's' * (len(n) > 1))),
+    crit = [('Fente', round(max(0.0, s_ch), 1), 6, '%d coup%s, fente remplie à %d %%' % (
+                len(n), 's' * (len(n) > 1), 100 * sum(x.get('plein', 0) for x in n) / len(n))),
             ('Stabilité', round(s_st, 1), 7, '%d %% gardé' % (100 * min(1.0, gard))),
-            ('Sniff', round(s_sn, 1), 7, 'au bon moment' if s_sn > 6.5 else 'à côté')]
+            ('Sniff', round(s_sn, 1), 7, 'tout aspiré' if s_sn > 6.5 else 'une partie à côté')]
     p = ETAT['note_ui'] = Entity(parent=camera.ui, z=-.3)
     Entity(parent=p, model='quad', scale=(.66, .42), color=color.rgba(.05, .04, .09, .92))
     Entity(parent=p, model='quad', scale=(.67, .43), color=color.rgba(1, .82, .35, .9), z=.01)
@@ -478,18 +549,21 @@ def _visuels(dt):
     x, y = ETAT['cle']
     e = ETAT['cle_e']
     e.position = Vec3(x, y, Z_MAINS)
-    e.rotation = (0, 18, ETAT['incl'])                     # la tête dans la main droite, la pointe vers la gauche
-    c = ETAT['charge']
-    t = ETAT['tas_e']
-    t.enabled = c > 0.01
-    if t.enabled:
-        r = .0018 + .006 * min(.6, c) ** .6
-        t.scale = (r, r * .8, r * .9)
+    e.rotation = (-34, 18, ETAT['incl'])                   # la tête dans la main droite, la pointe vers la gauche,
+                                                           # la fente tournée vers les yeux (on voit la poudre dedans)
+    f = ETAT.get('fente')
+    if f is not None:
+        for k, es in enumerate(ETAT['segs']):
+            v = float(f[k])
+            es.enabled = v > .03
+            if es.enabled:
+                h = .0006 + .0011 * min(v, 1.0) + .0028 * max(0.0, v - 1.0)
+                es.scale = (.0069, h, .0026 + .002 * max(0.0, v - 1.0))
     po = ETAT['pochon_e']
-    po.position = Vec3(POCHON[0], POCHON[1] - .005, Z_MAINS + .01)
-    po.rotation = (-10, 0, 6)
+    po.position = Vec3(BORD_POCHON, POCHON[1], Z_MAINS - .012)     # V15 : couché, l'ouverture vers la clé,
+    po.rotation = (-8, 0, 90)                                       # devant elle : la lame entre dedans
     # les mains : la gauche tient le pochon, la droite la clé (les avant-bras arrivent du bas)
-    TC._orienter(ETAT['mains'][False], [POCHON[0] - .012, POCHON[1] - .03, Z_MAINS + .005], (-.35, -.75, -.55), .55)
+    TC._orienter(ETAT['mains'][False], [POCHON[0] - .03, POCHON[1] - .022, Z_MAINS - .006], (-.35, -.75, -.55), .55)
     TC._orienter(ETAT['mains'][True], [x + .075, y - .006, Z_MAINS + .006], (.35, -.75, -.55), .55)
     # la poudre qui tombe
     for g in ETAT['grains']:
@@ -507,7 +581,8 @@ def _visuels(dt):
 
 
 def _textes():
-    lst = [('charger', 'Charger la clé'), ('remonter', 'Remonter au nez'), ('sniffer', 'Sniffer')]
+    lst = [('charger', 'Remplir la fente (glisser la clé dans le pochon)'), ('remonter', 'Remonter au nez'),
+           ('sniffer', 'Aspirer le long de la fente (Espace maintenu)')]
     out = []
     for k, n in lst:
         out.append(('>>  ' if ETAT['etape'] == k else '      ') + n)
@@ -522,10 +597,14 @@ def jouer_auto(bonne=True):
         for _ in range(n):
             maj(dt)
     for coup in range(2):
-        ETAT['souris_test'] = POCHON
+        ETAT['souris_test'] = (POCHON[0] - .02, POCHON[1])
         frames(3)
         ETAT['touches_test'] = {'space': 1}
-        frames(int(.23 / .27 * 30) if bonne else 70)
+        n = 34 if bonne else 70
+        for k in range(n):                                    # on enfonce et on fait glisser la clé
+            u = (math.sin(k / n * math.pi * 3) + 1) / 2
+            ETAT['souris_test'] = (POCHON[0] - .05 + .045 * u if bonne else POCHON[0] - .055, POCHON[1])
+            frames(1)
         ETAT['touches_test'] = {}
         entree('space up')
         frames(2)
@@ -535,13 +614,13 @@ def jouer_auto(bonne=True):
             ETAT['souris_test'] = (POCHON[0] + (NEZ[0] - POCHON[0]) * u, POCHON[1] + (NEZ[1] - POCHON[1]) * u)
             frames(1)
         frames(2)
-        if bonne:
-            for _ in range(200):                             # attendre que le curseur passe dans le vert
-                q = ETAT['qte']
-                if q is not None and q['zone'][0] + .02 <= q['pos'] <= q['zone'][1] - .02:
-                    break
-                frames(1)
-        entree('space')
+        ETAT['touches_test'] = {'space': 1}
+        frames(40 if bonne else 14)
+        ETAT['touches_test'] = {}
         frames(3)
+        if ETAT['etape'] == 'sniffer':                        # relâché trop tôt : le reste tombe
+            _sniff()
+            ETAT['etape'] = 'charger' if ETAT['coups'] < 2 else ETAT['etape']
+        frames(2)
     frames(40)
     return ETAT.get('note')

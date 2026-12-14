@@ -165,9 +165,10 @@ def _barre(e, titre=None, col='#ffffff', fond=None):
 
 
 def _heure():
-    t = G.game['t'] if G else 0
-    m = int(23 * 60 + 31 + t / 8.0) % (24 * 60)
-    return '%02d:%02d' % (m // 60, m % 60)
+    try:
+        return G.nuit.heure_txt()               # V19 : la même heure partout (celle de la nuit)
+    except Exception:
+        return '23:31'
 
 
 def _rendre():
@@ -450,9 +451,12 @@ def photo():
     try:
         tex = G.app.win.get_screenshot()
         ETAT['photo'] = tex
+        G.nuit.photo_joueur(tex)                # V19 : dans la pellicule du lendemain
     except Exception:
         ETAT['photo'] = None
     G.combat.madness(5, 'Prendre une photo')
+    j = G.joueur
+    j.geste, j.gt, j.geste_dur = 'photo', .35, 1.2              # V29 : le téléphone à deux mains, clic
     ETAT['envoi'] = None
     _aller('photo_vue')
 

@@ -33,7 +33,7 @@ def init(g):
     G = g
     car = Entity(shader=G.RD.MONDE)
     mb, lum = G.D.voiture_mesh('#f4f2f8')
-    mb.rbox((0, .66, 0), (1.99, .14, 4.0), .04, '#2f4fae')
+    G.D.bande_voiture(mb, .6, .72, '#2f4fae')          # V22 : la bande suit la carrosserie
     mb.rbox((0, 1.52, -.25), (1.1, .1, .3), .03, '#2a2a36')
     mb.node('police').reparent_to(car)
     l = lum.node('phares')
@@ -146,8 +146,8 @@ def maj(dt):
                 dmin = min(dmin, d)
                 f.course = 1.0
                 if d > .9:
-                    f.aller_vers(tx, tz, 7.2, dt, poursuite=True)
-                if d < 1.15:
+                    f.aller_vers(tx, tz, 5.7, dt, poursuite=True)        # V27 : un peu moins vite que toi en sprint
+                if d < 1.15 and not G.minijeu():
                     arreter()
                     return
                 if rng.random() < dt * .08:
@@ -209,10 +209,16 @@ def _maj_sequence(dt):
             if amende > 0:
                 G.magasin.payer_argent(amende)
             G.magasin.vider_vole()
+            pris = G.inventaire.confisquer_poches()          # V15 : fouille au poste (le caleçon, jamais)
+            for o in [x for x in G.magasin.INV if G.substances.cachable(x)]:
+                G.magasin.retirer(o)
+                pris.append(o.p.nom)
+                o.detruire()
             G.soiree.IV.bac = max(0.0, G.soiree.IV.bac - 1.0)
             G.soiree.IV.estomac = 0.0
-            G.UI.gros('ARRÊTÉ !', 'Nuit au poste. Amende : %s. Ce que tu as volé est confisqué.' %
-                      (('%.2f' % amende).replace('.', ',') + ' €'), color.hex('#ff6b6b'), 4.0)
+            sortie = G.nuit.arrestation()                     # V19 : 1 h 15 au poste
+            G.UI.gros('ARRÊTÉ !', 'Tu ressors du poste à %s. Amende : %s. Ce que tu as volé est confisqué.' %
+                      (sortie, ('%.2f' % amende).replace('.', ',') + ' €'), color.hex('#ff6b6b'), 4.5)
             G.au_depart()
             j.geste, j.geste_dur = None, 0.0
             P['car'].enabled = False

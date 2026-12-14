@@ -269,6 +269,7 @@ def faire_tirer(p):
     if rng.random() > pc:
         _refus(p, arch)
         return
+    D.geste(G.joueur, 'tend', .9)
     _tire(p, o)
 
 
@@ -388,7 +389,7 @@ def _peut_demander():
     j = G.joueur
     if G.TEST_MODE and not DEM.get('test'):
         return False
-    return (G.game['started'] and not G.UI.ouvert and j.etat == 'ok' and not G.roulage.actif()
+    return (G.game['started'] and not G.UI.ouvert and j.etat == 'ok' and not G.minijeu()
             and not G.police.P['actif'] and not G.combat.PV.get('mort') and not G.telephone.actif())
 
 
@@ -483,6 +484,8 @@ def _dit_non(p, quoi, menteur=True):
 def _donne(p, quoi, o):
     D = G.dialogues
     mg = G.magasin
+    D.geste(G.joueur, 'tend', 1.0)                  # V29 : on lui tend le truc, il l'attrape
+    D.geste(p, 'attrape', .8)
     D.relation(p, 2)
     G.combat.madness(10, 'Dépanner un inconnu')
     G.competences.gagner_xp('cannabis', 3)
@@ -596,8 +599,9 @@ def maj(dt):
         C['souffle'][i] -= dt
         if C['souffle'][i] <= 0:
             C['souffle'].pop(i)
-            try:
-                G.gens.fumee(j.rig.tete, 6, '#d8e8d0')
+            try:                                   # V30 : la fumée sort de la BOUCHE, soufflée devant
+                pos, av = j.rig.bouche_monde()
+                G.gens.souffle(pos, av, j, 6, '#d8e8d0')
             except Exception:
                 pass
     kk = k()

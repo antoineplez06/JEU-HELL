@@ -58,6 +58,17 @@ def rep(d):
     ETAT['rep'] = max(-10.0, min(10.0, ETAT['rep'] + d))
 
 
+def geste(q, nom, d=1.2):
+    """V29 : un geste à soi pour chaque action (physique.py : préparation, temps fort, retour)."""
+    if q is not None and getattr(q, 'etat', 'ok') == 'ok':
+        q.geste, q.gt, q.geste_dur = nom, 0.0, d
+
+
+INSULTES = ["T'as une tête de pigeon mouillé, toi.", "Ton style, c'est un accident de machine à laver.",
+            "Toi, t'es le genre à applaudir quand l'avion atterrit.", "T'as l'air d'un mot de passe oublié.",
+            "Même ton ombre a honte de te suivre."]
+
+
 def info(k):
     if k in ETAT['infos']:
         return
@@ -67,6 +78,7 @@ def info(k):
 
 def ouvrir(p, texte, choix, titre=None, col='#ffd166'):
     import gens
+    G.nuit.rencontre(p)                         # V19 : les gens croisés de la nuit (pour le lendemain)
     try:
         G.telephone.fermer()                    # on range le téléphone pour parler
     except Exception:
@@ -75,12 +87,15 @@ def ouvrir(p, texte, choix, titre=None, col='#ffd166'):
         ind = getattr(p, 'ind', None)
         titre = gens.nom_complet(ind) if ind else getattr(p, 'nom_pnj', '...')
     j = G.joueur
+    if ETAT.get('avec') is not None and ETAT['avec'] is not p:
+        G.parole.couper(ETAT['avec'], fenetre_seule=True)
     ETAT['avec'] = p                              # V14 : il te regarde dans les yeux (expressions.py)
     j.yaw = math.degrees(math.atan2(p.x - j.x, p.z - j.z))
     G.son.jouer('ui_ouvre', None, .45, var=0)
-    if p.etat == 'ok' and p.role not in ('danseur',):
-        p.yaw = math.degrees(math.atan2(j.x - p.x, j.z - p.z))
-    p.geste, p.gt, p.geste_dur = 'parle', 0.0, 2.0
+    # V29 : il s'arrête de marcher et se tourne vers nous (en douceur : personnages.ia, conv_t)
+    p.conv_t = max(getattr(p, 'conv_t', 0.0), 2.0)
+    p.vx = p.vz = 0.0
+    p.vit = 0.0
     traits = None
     ind = getattr(p, 'ind', None)
     if ind:
@@ -89,11 +104,19 @@ def ouvrir(p, texte, choix, titre=None, col='#ffd166'):
             traits.append(('ton pote', '#7dffb0'))
         elif ind['relation'] <= -2:
             traits.append(('te déteste', '#ff6b6b'))
-    G.UI.dialogue(titre, texte, choix, col, traits, G.competences.libelle_bonus())
-    G.voix.dire(p, texte)
+    G.UI.dialogue(titre, texte, choix, col, traits, G.competences.libelle_bonus(), attendre=True)
+    # V29 : le texte s'écrit au rythme de sa voix, après que notre perso a fini sa phrase ; les choix arrivent ensuite
+    G.UI.sur_choix = G.parole.choix_joueur
+    G.parole.dire(p, texte, cible=G.UI._dlg_txt, fin_cb=G.UI.montrer_choix)
+    # V29b : les répliques que notre perso pourra dire sont fabriquées pendant que l'autre parle
+    for lab, _f in choix:
+        t_ = G.parole.texte_parle(lab)
+        if t_:
+            G.voix.preparer(G.joueur, t_, 1)
 
 
 def fermer():
+    G.parole.couper(ETAT.get('avec'), fenetre_seule=True)
     G.UI.fermer()
     G.mouse_reprendre()
     G.son.jouer('ui_ferme', None, .35, var=0)
@@ -141,19 +164,45 @@ def parler(p):
         relation(p, 1) if 'aura' not in ind['deja'] else None
         ind['deja'].add('aura')
     elif 'salut' not in ind['deja']:
-        txt = rng.choice(A['salut'])
+        pret = ind.pop('accueil_pret', None)       # V29b : choisi (et sa voix fabriquée) quand on s'est approché
+        if pret is not None and pret[0] == 'salut':
+            txt = pret[1]
+        else:
+            txt = rng.choice(A['salut'])
+            rq = G.apparence.remarque(ind)
+            if rq:
+                txt = txt + '\n' + rq                  # V29b : le salut (voix déjà prête) d'abord, la remarque ensuite
         ind['deja'].add('salut')
-        rq = G.apparence.remarque(ind)
-        if rq:
-            txt = rq + '\n' + txt
+        geste(p, 'salut', 1.3)                    # V29 : petit coucou au premier contact
         r = G.apparence.regard(ind)
         if r >= 1.5:
             relation(p, 1)
         elif r <= -1.5:
             relation(p, -1)
     else:
-        txt = gens.ligne(ind)
+        pret = ind.pop('accueil_pret', None)
+        txt = pret[1] if pret is not None and pret[0] == 'ligne' else gens.ligne(ind)
     menu(p, txt)
+
+
+def preparer_accueil(p):
+    """V29b : on s'approche de quelqu'un : on choisit déjà ce qu'il dira en premier et on fait fabriquer sa voix,
+    pour qu'il réponde tout de suite quand on lui parle (la voix met 1 à 4 s à être fabriquée)."""
+    import gens
+    ind = getattr(p, 'ind', None)
+    if ind is None or ind.get('accueil_pret') is not None or ind.get('arch') not in gens.ARCH:
+        return
+    A = gens.ARCH[ind['arch']]
+    if 'salut' not in ind['deja']:
+        txt = rng.choice(A['salut'])
+        rq = G.apparence.remarque(ind)
+        if rq:
+            txt = txt + '\n' + rq                      # le salut d'abord : sa voix est déjà prête
+        ind['accueil_pret'] = ('salut', txt)
+    else:
+        txt = gens.ligne(ind)
+        ind['accueil_pret'] = ('ligne', txt)
+    G.voix.preparer(p, txt, 2)
 
 
 def menu(p, txt):
@@ -162,6 +211,8 @@ def menu(p, txt):
     ind = p.ind
     ch = []
     ch.append(('Discuter', lambda: discuter(p)))
+    uniques = p.choix_uniques() if hasattr(p, 'choix_uniques') else []    # V15 : Marl et ses 2 interactions à lui
+    ch += uniques
     t = magasin.tenu()
     clope = t is not None and t.p is not None and t.p.key == 'clope'
     if clope and not getattr(t, 'allumee', False) and not magasin.a_briquet():
@@ -192,7 +243,7 @@ def menu(p, txt):
     e = iv()
     if e >= 3:
         ch.append(('Philosopher sur la vie', lambda: philosopher(p)))
-    if e >= 4:
+    if e >= 4 or G.taz.calin_auto():
         ch.append(('Lui faire un câlin', lambda: calin(p)))
     if e >= 6:
         ch.append(('Lui réciter un poème', lambda: poeme(p)))
@@ -202,15 +253,54 @@ def menu(p, txt):
         ch.append(("L'embrasser", lambda: embrasser(p)))
     elif ind['relation'] > -2 and 'drague_non' not in ind['deja'] and p.role != 'flic':
         ch.append(('Draguer', lambda: menu_drague(p)))
+    if not G.papiers.ETAT['cles'] and 'cle_non' not in ind['deja'] and _a_coke() \
+            and not G.substances.S.get('cle_pretee'):
+        ch.insert(1 + len(uniques), ('Demander une clé pour se remplir les narines', lambda: demander_cle(p)))
+        uniques = uniques + [ch[1 + len(uniques)]]          # toujours gardé dans le menu
     if 'roulage' not in ind['deja'] and (G.roulage.a_de_quoi_rouler() or G.roulage.ETAT['roules'] < 3):
         ch.append(('« Tu sais rouler ? »', lambda: demander_rouler(p)))
     if G.cannabis.peut_faire_tirer() and 'tirer' not in ind['deja']:
         ch.append(('« Tu veux tirer ? »', lambda: G.cannabis.faire_tirer(p)))
     ch.append(("L'insulter", lambda: insulter(p)))
     ch.append(('Partir', fermer))
-    if len(ch) > 7:
-        ch = ch[:1] + ch[-6:]          # on garde toujours « Discuter »
+    if len(ch) > 7 + len(uniques):
+        n0 = 1 + len(uniques)
+        ch = ch[:n0] + ch[-6:]         # on garde toujours « Discuter » (et les choix uniques)
     ouvrir(p, txt, ch)
+
+
+def _a_coke():
+    import magasin
+    return next((o for o in magasin.INV if o.p is not None and o.p.special == 'coke' and o.cl > 0), None)
+
+
+CLE_ARCH = {'teufeur': .45, 'etudiant': .25, 'punk': .35, 'skateur': .3, 'influenceur': .1, 'hipster': .15,
+            'gothique': .15, 'cadre': -.15, 'mamie': -.4, 'touriste': -.1, 'vieux_beau': .05, 'sportif': -.2}
+
+
+def demander_cle(p):
+    """V15 : on a perdu ses clés : on demande la sienne à quelqu'un pour taper (la clé ou la ligne sur le tel)."""
+    ind = p.ind
+    o = _a_coke()
+    ch = .3 + .12 * ind['relation'] + CLE_ARCH.get(ind['arch'], 0.0) + .1 * G.competences.rang('discret') \
+        if hasattr(G.competences, 'rang') else .3
+    ch = max(.05, min(.92, ch))
+    if o is None:
+        fermer()
+        return
+    if rng.random() < ch:
+        G.substances.S['cle_pretee'] = p
+        relation(p, 1) if ind['arch'] in ('teufeur', 'punk') else None
+        ouvrir(p, rng.choice(["Ah ouais, je vois le genre... Tiens. Mais tu me la rends, hein.",
+                              "Vas-y, tape. Mais la clé, elle revient direct dans ma main.",
+                              "*te tend son trousseau* Prends la petite, la grosse c'est celle de ma boîte aux lettres."]),
+              [('*prend la clé*', lambda: (fermer(), G.substances.trace(o)))])
+        G.combat.madness(20, 'Emprunter une clé pour taper')
+    else:
+        ind['deja'].add('cle_non')
+        relation(p, -1) if ind['arch'] in ('mamie', 'cadre', 'sportif') else None
+        ouvrir(p, rng.choice(["Ma clé ? Pour ton nez ? Non mais t'es sérieux ?", "Non. Et je vais faire semblant d'avoir "
+                              "rien entendu.", "Mes clés restent dans MA poche. Va voir ailleurs."]), [('Ok...', fermer)])
 
 
 # ---------------------------------------------------------------------------
@@ -253,7 +343,7 @@ def draguer(p, style, phrase):
     import gens
     ind = p.ind
     j = G.joueur
-    j.dire(phrase, 3.0, '#ffb3e6')
+    j.dire(phrase, 3.0, '#ffb3e6', geste=('drague', 2.4))
     ind['deja'].add('drague')
     if 'M' not in _attire(ind):
         ind['deja'].add('drague_non')
@@ -390,6 +480,7 @@ def menu_sujets(p, opts):
 def detourner(p, sujet):
     import gens
     ind = p.ind
+    geste(G.joueur, 'pointe' if rng.random() < .5 else 'raconte', 1.6)
     A = gens.ARCH[ind['arch']]
     if sujet in ind['sujets']:
         ind['detourne'] = 1.0
@@ -421,6 +512,7 @@ def voler(p):
     ind = p.ind
     pc = chance_vol(p)
     ind['detourne'] = 0.0
+    geste(G.joueur, 'pique', .95)                 # V29 : la main file, puis se cache dans le dos
     if rng.random() < pc:
         if ind['briquet']:
             ind['briquet'] = False
@@ -451,7 +543,8 @@ def voler(p):
         p.dire(rng.choice(["TU ME PRENDS POUR UN CON ?!", "Ah ouais ?! Viens là !"]), 2.5, '#ff6b6b')
         G.combat.bagarre(p)
     else:
-        p.dire(rng.choice(["HÉ ! Voleur !", "Mais ça va pas ?! Je t'ai vu !", "Rends ça ! Au voleur !"]), 3, '#ff9a9a')
+        p.dire(rng.choice(["HÉ ! Voleur !", "Mais ça va pas ?! Je t'ai vu !", "Rends ça ! Au voleur !"]), 3, '#ff9a9a',
+               geste=('insulte', 1.6))
         G.combat.alerte_voisins(p, 'vol')
 
 
@@ -472,12 +565,13 @@ def feu(p):
         magasin.ajouter(o)
         magasin.selectionner(magasin.INV.index(t)) if t in magasin.INV else None
         relation(p, 1)
+        geste(p, 'tend', 1.1)
         ouvrir(p, A['feu_oui'] + " Garde-le, je t'en fais cadeau.", [('« Merci, t\'es un vrai ! »', fermer)])
         return
     if ind['gen'] + G.competences.bonus_tchatche() > .35 or ind['relation'] >= 1:
         G.soiree.allumer(t)
         relation(p, 1)
-        p.geste, p.gt, p.geste_dur = 'fume', 0.0, 1.2
+        geste(p, 'briquet', 1.4)                  # V29 : il tend la flamme (avant : il faisait semblant de fumer)
         ouvrir(p, A['feu_oui'], [('« Merci ! »', fermer),
                                   ('Lui demander de te prêter le briquet', lambda: preter(p))])
         return
@@ -497,6 +591,7 @@ def preter(p):
     o.pret = p
     p.pret_briquet = True
     magasin.ajouter(o)
+    geste(p, 'tend', 1.1)
     ouvrir(p, "Ok, mais tu me le rends, hein. Je te surveille.", [('« Promis ! »', fermer)])
 
 
@@ -509,14 +604,18 @@ def rendre_briquet(p):
             break
     p.pret_briquet = False
     p.ind['briquet'] = True
+    geste(G.joueur, 'tend', 1.0)
+    geste(p, 'attrape', .8)
     relation(p, 2)
     p.ind['deja'].add('gentil')
     ouvrir(p, "Ah, t'es honnête toi. C'est rare ce soir.", [('De rien', fermer)])
 
 
 def _a_clope_a_offrir():
+    """(V15 : jamais la clope du bonheur, ni la dernière du paquet si c'est elle)"""
     import magasin
-    return any(o.p is not None and (o.p.special == 'paquet' and o.cl >= 1 or o.p.key == 'cigarette')
+    return any(o.p is not None and (o.p.special == 'paquet' and o.cl >= (2 if getattr(o, 'bonheur', False) else 1)
+                                    or (o.p.key == 'cigarette' and not getattr(o, 'bonheur', False)))
                for o in magasin.INV)
 
 
@@ -544,7 +643,7 @@ def gratter(p):
     c.prestige = getattr(marque, 'aura', .5)
     c.marque = marque.nom if marque else 'Cigarette'
     magasin.ajouter(c)
-    p.geste, p.gt, p.geste_dur = 'payer', 0.0, .6
+    geste(p, 'tend', 1.0)                          # V29 : il nous tend la clope
     G.combat.madness(10, 'Gratter une clope')
     txt = rng.choice(["Tiens. Une %s, rien que ça." % marque.nom, "Allez, tiens. Mais c'est la dernière.",
                       "Vas-y, sers-toi. C'est des %s." % marque.nom])
@@ -558,11 +657,11 @@ def offrir_clope(p):
     import magasin
     p.ind['deja'].add('clope_offerte')
     for o in list(magasin.INV):
-        if o.p is not None and o.p.key == 'cigarette':
+        if o.p is not None and o.p.key == 'cigarette' and not getattr(o, 'bonheur', False):
             magasin.retirer(o)
             o.detruire()
             break
-        if o.p is not None and o.p.special == 'paquet' and o.cl >= 1:
+        if o.p is not None and o.p.special == 'paquet' and o.cl >= (2 if getattr(o, 'bonheur', False) else 1):
             o.cl -= 1
             if o.cl < 1:
                 magasin.retirer(o)
@@ -574,9 +673,10 @@ def offrir_clope(p):
     p.ind['deja'].add('gentil')
     G.combat.madness(10, 'Offrir une clope')
     fermer()
+    geste(G.joueur, 'tend', 1.0)                   # V29 : on lui tend la clope, il l'attrape
+    geste(p, 'attrape', .8)
     p.dire(rng.choice(["Oh, merci ! T'es un vrai.", "Trop gentil, je te revaudrai ça.", "Ah, enfin quelqu'un de partageur !"]),
            2.8, '#7dffb0')
-    p.geste, p.gt, p.geste_dur = 'fume', 0.0, 1.5
 
 
 def offrir(p):
@@ -597,6 +697,8 @@ def offrir(p):
 def _donner(p, t):
     import magasin
     import gens
+    geste(G.joueur, 'tend', 1.0)
+    geste(p, 'attrape', .8)
     magasin.retirer(t)
     if p.tient:
         p.tient[0].enabled = False
@@ -649,14 +751,17 @@ def philosopher(p):
         rep_ = "Le sens de la vie, c'est le retour sur investissement. Next question."
     else:
         rep_ = rng.choice(["Euh... t'as bu combien, toi ?", "Ok. D'accord. Je vais aller par là."])
-    ouvrir(p, '« ' + q + ' »\n\n' + rep_, [('Hocher la tête gravement', fermer)], titre='Toi')
+    # V29 : c'est notre perso qui dit la phrase (sa voix), puis l'autre répond (avant : tout dans la bouche du PNJ)
+    G.joueur.dire(q, 3.0, geste=('reflechit', 3.0))
+    ouvrir(p, rep_, [('Hocher la tête gravement', fermer)])
 
 
 def calin(p):
     import gens
     ind = p.ind
     ok = (gens.a_trait(ind, 'Généreux') or gens.a_trait(ind, 'Fêtard') or gens.a_trait(ind, 'Romantique')
-          or ind['arch'] in ('teufeur', 'touriste', 'mamie') or ind['relation'] >= 2)
+          or ind['arch'] in ('teufeur', 'touriste', 'mamie') or ind['relation'] >= 2
+          or (G.taz.calin_auto() and rng.random() < (.6 + .3 * G.competences.rang('love'))))   # V15 : sous taz
     no = gens.a_trait(ind, 'Parano') or gens.a_trait(ind, 'Snob') or ind['relation'] <= -2
     fermer()
     j = G.joueur
@@ -688,7 +793,8 @@ def poeme(p):
         r = "*larme* ... C'est la plus belle chose que j'aie jamais entendue."
     else:
         r = rng.choice(["... Ok. Je vais faire semblant d'avoir rien entendu.", "T'as besoin d'eau. Beaucoup d'eau."])
-    ouvrir(p, v + '\n\n' + r, [('S\'incliner', fermer)], titre='Toi (Poète du caniveau)', col='#c9b6ff')
+    G.joueur.dire(v.replace('\n', ' '), 5.0, '#c9b6ff', geste=('declame', 4.5))
+    ouvrir(p, r, [('S\'incliner', fermer)])
 
 
 def raconter(p):
@@ -701,18 +807,26 @@ def raconter(p):
     else:
         relation(p, -1)
         r = rng.choice(["Mmh mmh. Fascinant. Bon, je dois y aller.", "*regarde son téléphone*"])
-    ouvrir(p, '« ' + rng.choice(VIE) + ' »\n\n' + r, [('Continuer quand même', fermer)], titre='Toi')
+    G.joueur.dire(rng.choice(VIE), 4.0, geste=('raconte', 4.0))
+    ouvrir(p, r, [('Continuer quand même', fermer)])
 
 
 def insulter(p):
     import gens
     ind = p.ind
     A = gens.ARCH[ind['arch']]
+    if G.taz.calin_auto():                         # V15 : sous taz, impossible d'être méchant
+        relation(p, 1)
+        ouvrir(p, "(Tu ouvres la bouche pour l'insulter... et il sort : « T'as des yeux magnifiques, tu sais ? »)",
+               [('*câlin*', lambda: calin(p)), ('Partir', fermer)])
+        return
     relation(p, -3)
     rep(-1)
     G.combat.madness(25, 'Insulter un inconnu')
     fermer()
-    p.dire(A['insulte'], 3, '#ff9a9a')
+    # V29 : on l'insulte vraiment (doigt pointé), puis il répond
+    G.joueur.dire(rng.choice(INSULTES), 2.6, '#ffb08a', geste=('insulte', 1.8))
+    p.dire(A['insulte'], 3, '#ff9a9a', geste=('insulte', 1.6))
     if ind['agr'] > .55 or (gens.a_trait(ind, 'Susceptible') and rng.random() < .7):
         G.combat.bagarre(p)
     elif getattr(p, 'groupe', None) is not None:
@@ -730,6 +844,11 @@ def parler_videur():
         ouvrir(b, rng.choice(["Vas-y, entre. Amuse-toi bien.", "T'es encore là ? Allez, rentre."]),
                [('Merci', fermer)], titre='Momo  ·  Videur')
         return
+    if V.get('banni_nuit') and G.nuit.minutes() < 24 * 60 + 30:      # V20 : il se souvient de la dernière fois
+        ouvrir(b, "Toi... Je me souviens de toi. T'as fait le malin la dernière fois. Pas avant minuit et demi.",
+               [('« Mais j\'ai changé ! »', lambda: dire_et_fermer(b, "Moi aussi. J'ai changé d'avis : non.")),
+                ('Partir', fermer)], titre='Momo  ·  Videur', col='#ff6b6b')
+        return
     if V['banni'] > 0:
         ch = [('« Pardon... »', lambda: dire_et_fermer(b, "Pardon rien du tout. Dégage."))]
         if 'videur_chat' in ETAT['infos'] and 'chat' not in V['vus']:
@@ -740,6 +859,9 @@ def parler_videur():
     premier = G.boite.est_premier()
     if premier:
         txt = rng.choice(["Suivant. Bonsoir. Tu viens pour quoi ?", "Ouais ? C'est à toi. Je t'écoute."])
+        if V.get('cafe_souvenir') and not V.get('cafe_dit'):
+            V['cafe_dit'] = True
+            txt = "Ah ! Le gars au café de la dernière fois ! T'es un bon, toi. " + txt
     else:
         txt = rng.choice(["Hop, hop. La file, c'est derrière.", "Tu fais la queue comme tout le monde.",
                           "T'es pas en tête de file, toi. Tu veux quoi ?"])

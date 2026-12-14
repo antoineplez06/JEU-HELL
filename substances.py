@@ -216,21 +216,27 @@ def acheter_dealer(p, prod, n=1):
 #  CALECON : on y planque le poppers (et le reste) pour passer le videur
 # ---------------------------------------------------------------------------
 def cachable(o):
+    """ce que le videur et la police confisquent s'ils le trouvent (dans la barre ou les poches)."""
     return o is not None and o.p is not None and o.p.special in ILLICITES and o.paye
+
+
+def planquable(o):
+    """V15 : le caleçon prend tous les petits trucs (7 places), pas seulement l'illicite."""
+    return o is not None and o.p is not None and G.inventaire.rentre_calecon(o)
 
 
 def cacher():
     mg = G.magasin
     j = G.joueur
     o = mg.tenu()
-    if cachable(o):
-        if len(CALECON) >= 3:
+    if planquable(o):
+        if len(CALECON) >= G.inventaire.MAX_CALECON:
             G.UI.notif("Ton caleçon est plein. Il y a des limites.", color.hex('#ffd166'), 3)
             return
         mg.retirer(o)
         o.montrer(False)
         CALECON.append(o)
-        j.geste, j.gt, j.geste_dur = 'attrape', 0.0, .6
+        j.geste, j.gt, j.geste_dur = 'planque', 0.0, 1.1          # V29 : la main plonge, on regarde autour
         j.dire(rng.choice(['*planque discrètement*', '*regarde à gauche, à droite...*', 'Personne a rien vu.']), 1.8)
         G.UI.notif('Caché dans le caleçon : %s' % o.p.nom, color.hex('#7dffb0'), 3)
         G.combat.madness(15, 'Planquer un truc dans son caleçon')
@@ -243,12 +249,13 @@ def cacher():
                     break
         return
     if CALECON:
-        if len(mg.INV) >= 6:
-            G.UI.notif('Tes mains sont pleines.', color.hex('#ff6b6b'))
+        if len(mg.INV) >= mg.MAX_INV:
+            G.UI.notif('Ta barre est pleine.', color.hex('#ff6b6b'))
             return
         o = CALECON.pop()
         mg.ajouter(o)
         o.montrer(True)
+        j.geste, j.gt, j.geste_dur = 'planque', 0.0, .9
         j.dire(rng.choice(['*ressort le truc du caleçon*', 'Il est encore tiède.']), 1.6)
         return
     j.dire(rng.choice(["J'ai rien à planquer.", "Mon caleçon est vide. Triste."]), 1.4)
@@ -258,18 +265,18 @@ def fouille():
     """appele par le videur quand il va laisser entrer : renvoie un texte de refus, ou None."""
     mg = G.magasin
     vus = [o for o in mg.INV if cachable(o)]
-    if vus:
+    poches = [o.p.nom for o in G.inventaire.POCHES if cachable(o)]
+    if vus or poches:
         for o in vus:
             mg.retirer(o)
             o.detruire()
-        noms = ', '.join(sorted(set(o.p.nom for o in vus)))
+        for o in [x for x in G.inventaire.POCHES if cachable(x)]:
+            G.inventaire.POCHES.remove(o)
+            o.detruire()
+        noms = ', '.join(sorted(set([o.p.nom for o in vus] + poches)))
         G.combat.madness(40, 'Se faire confisquer son matos')
-        return ("Fouille. ... C'est quoi ça ? (%s) Ça rentre pas. Je garde. Et toi tu recules." % noms)
-    if CALECON and rng.random() < .12 * (1 - .4 * G.competences.rang('discret')):
-        o = CALECON.pop()
-        o.detruire()
-        return "Il te palpe... jusqu'au caleçon. « Ah ouais, carrément. » Il confisque ton %s. Recule." % o.p.nom
-    if CALECON:
+        return ("Fouille. Il vide tes poches... C'est quoi ça ? (%s) Ça rentre pas. Je garde. Et toi tu recules." % noms)
+    if CALECON:                                    # V15 : le caleçon, il ne le trouve jamais
         G.UI.notif("Il te palpe vite fait... il n'a rien trouvé. Ouf.", color.hex('#7dffb0'), 3.5)
         G.combat.madness(80, 'Passer la fouille avec un truc dans le caleçon')
     return None
@@ -300,7 +307,7 @@ def macher(o):
     j = G.joueur
     S['gum_t'] = 240.0
     o.cl -= 1
-    j.geste, j.gt, j.geste_dur = 'boire', 0.0, .5
+    j.geste, j.gt, j.geste_dur = 'mange', 0.0, 1.0               # V29 : avant, il « buvait » son chewing-gum
     j.dire(rng.choice(["*mâche*", "Menthe forte. Ça pique les yeux.", "*mâche la bouche ouverte*"]), 1.4)
     if o.cl <= 0:
         _fini(o)
@@ -318,7 +325,7 @@ def _dents(dt):
         return
     if S.get('dents_perdu', 0.0) >= 20.0:
         return
-    S['dents_acc'] = S.get('dents_acc', 0.0) + dt * 5.0 / 60.0
+    S['dents_acc'] = S.get('dents_acc', 0.0) + dt * 5.0 / 60.0 * (1 - .4 * G.competences.rang('machoire'))
     if S['dents_acc'] >= 1.0:
         S['dents_acc'] -= 1.0
         S['dents_perdu'] = S.get('dents_perdu', 0.0) + 1.0
@@ -342,7 +349,7 @@ def trace(o):
     j = G.joueur
     if S.get('trace_cd', 0) > 0:
         return
-    if not G.papiers.ETAT['cles']:                 # on tape avec ses clés... qu'on a perdues
+    if not G.papiers.a_une_cle():                  # on tape avec ses clés... qu'on a perdues (ou une clé prêtée)
         S['trace_cd'] = 2.0
         G.papiers.pas_de_cles('coke')
         return
@@ -377,12 +384,18 @@ def appliquer_trace(dose, finesse_finale=.8):
     j = G.joueur
     if dose <= 0:
         return
-    j.geste, j.gt, j.geste_dur = 'boire', 0.0, .8
+    j.geste, j.gt, j.geste_dur = 'renifle', .3, 1.0          # V30 : la tête qui remonte, le nez qui pique
     G.son.jouer('renifler', (j.x, 1.6, j.z), .8)
     j.dire(rng.choice(['*sniiiif*', '*SNIF*', 'Hmpf !']) if dose > .3 else '*renifle*', 1.2)
+    try:
+        G.expressions.apres_trace(j, finesse_finale > .7)       # poudre sous le nez, reniflements qui reviennent
+    except Exception:
+        pass
     S['coke_traces'] += dose
     k = min(1.6, dose)
-    S['coke_t'] = min(DUREE_COKE * 2.2, (S['coke_t'] + DUREE_COKE * .55 * k) if S['coke_t'] > 0 else DUREE_COKE * k)
+    D = DUREE_COKE * (1 + .15 * G.competences.rang('flair'))
+    S['coke_t'] = min(D * 2.2, (S['coke_t'] + D * .55 * k) if S['coke_t'] > 0 else D * k)
+    G.competences.gagner_xp('coke', 8 + 14 * k)
     S['coke_monte'] = 6.0 if S['coke_t'] <= DUREE_COKE else 0.0
     S['coke_chat'] = 20.0 * k
     G.combat.madness(int(50 * max(.3, k)), 'Une trace')
@@ -390,16 +403,32 @@ def appliquer_trace(dose, finesse_finale=.8):
     if finesse_finale < .55 and rng.random() < .5:      # des cailloux dans le nez...
         j.dire(rng.choice(["Aïe, ça brûle le nez...", "*saigne un peu du nez*", "J'ai un caillou dans la narine."]), 2.2)
     n = int(round(S['coke_traces']))
-    if n >= 10:
+    seuil = int(round(G.corps.seuil_od_coke())) + G.competences.rang('coeur_coke')
+    if n >= seuil:
         overdose()
-    elif n >= 8:
+    elif n >= seuil - 2:
         G.UI.notif('Ton cœur fait de la techno hardcore. %d traces : encore une et c\'est l\'hôpital.' % n,
                    color.hex('#ff5f52'), 4.5)
 
 
 def avaler_taz(o):
+    """V15 : le mini-jeu du taz (couper, choisir, avaler avec une boisson) : voir taz_jeu.py et taz.py."""
+    if not G.TEST_MODE or S.get('taz_jeu_test'):
+        G.taz_jeu.entrer(o)
+        return
+    G.taz.avaler(1.0)                      # (tests rapides : un cachet entier)
+    o.cl -= 1
+    if getattr(o, 'morceaux', None):
+        o.morceaux = o.morceaux[1:]
+    if o.cl <= 0:
+        _fini(o)
+    else:
+        remodeler_taz(o)
+
+
+def _avaler_taz_ancien(o):
     j = G.joueur
-    j.geste, j.gt, j.geste_dur = 'boire', 0.0, .7
+    j.geste, j.gt, j.geste_dur = 'avale', 0.0, 1.2
     S['taz_prises'] += 1
     force = max(0.0, 1.0 - S['taz_tol'])
     S['taz_tol'] = min(1.2, S['taz_tol'] + .3)
@@ -422,7 +451,7 @@ def avaler_taz(o):
 
 def buvard(o):
     j = G.joueur
-    j.geste, j.gt, j.geste_dur = 'boire', 0.0, .7
+    j.geste, j.gt, j.geste_dur = 'langue', 0.0, 1.1
     j.dire(rng.choice(["*le pose sur la langue*", "Ça a un goût de papier.", "Bon. Et maintenant ?"]), 1.8)
     if S['lsd_t'] > 0:                         # un 2e buvard : plus long, plus fort
         S['lsd_t'] = min(DUREE_LSD * 1.5, S['lsd_t'] + DUREE_LSD * .4)
@@ -430,6 +459,7 @@ def buvard(o):
     else:
         S['lsd_t'] = S['lsd_dur'] = DUREE_LSD
     G.combat.madness(70, 'Un buvard')
+    G.competences.gagner_xp('lsd', 30)
     _fini(o)
 
 
@@ -438,13 +468,18 @@ def renifler(o):
     if S.get('pop_cd', 0) > 0:
         return
     S['pop_cd'] = 1.2
-    j.geste, j.gt, j.geste_dur = 'boire', 0.0, .6
+    j.geste, j.gt, j.geste_dur = 'renifle', 0.0, 1.1             # V29 : la fiole sous le nez, la tête qui part
     G.son.jouer('renifler', (j.x, 1.6, j.z), .9, rate=.85)
+    try:
+        G.expressions.apres_poppers(j)
+    except Exception:
+        pass
     j.dire(rng.choice(["*SNIIIF*", "Ouh là là...", "WOOOAH"]), 1.4)
-    S['pop_t'] = DUREE_POP
+    S['pop_t'] = DUREE_POP * (1 + .2 * G.competences.rang('souffle'))
     S['pop_tete'] = 14.0
     o.cl -= 1
     G.combat.madness(30, 'Poppers')
+    G.competences.gagner_xp('poppers', 12)
     if G.magasin.ETAT['dans_pak']:
         G.magasin.boit_dans_pak(fume=True)
     if o.cl <= 0:
@@ -508,6 +543,7 @@ def _maj_noir(dt):
             S['coke_traces'] = 0.0
             S['coke_t'] = S['coke_chat'] = 0.0
             S['taz_t'] = 0.0
+            G.taz.reinit()
             G.combat.madness(600, 'Overdose')
             G.au_depart()
         j.ko(1.5, (0, 0, 0))
@@ -534,11 +570,11 @@ def k_coke():
 
 
 def k_taz():
-    if S['taz_t'] <= 0:
+    """V15 : l'intensité du taz vient de taz.py (latence, montée vers 1 h, plateau, redescente, tolérance)."""
+    try:
+        return min(1.0, G.taz.k_effet())
+    except Exception:
         return 0.0
-    monte = min(1.0, max(0.0, (DUREE_TAZ - S['taz_t']) / 45.0) + .1)
-    descend = min(1.0, S['taz_t'] / 90.0)
-    return S['taz_force'] * monte * descend
 
 
 def k_lsd():
@@ -557,16 +593,19 @@ def k_descente_coke():
 
 
 def yeux_chat():
-    return max(min(1.0, S['coke_chat'] / 2.0), min(1.0, k_taz() * 1.5))
+    """(V15 : le taz ne donne plus des yeux de chat, mais de vraies pupilles dilatées - expressions.py)"""
+    return min(1.0, S['coke_chat'] / 2.0)
 
 
 def mult_vitesse():
-    b = .42 * k_coke() + .36 * k_taz() + .16 * k_pop() - .1 * k_joint() - .08 * k_descente_coke()
+    R = G.competences.rang
+    b = (.42 + (.1 if R('roi_nuit') else 0)) * k_coke() + .36 * k_taz() + .16 * (1 + .25 * R('rush')) * k_pop() \
+        - .1 * k_joint() - .08 * k_descente_coke()
     return 1.0 + max(-.1, min(.75, b))
 
 
 def mult_saut():
-    b = .55 * k_coke() + .5 * k_taz() + .22 * k_pop()
+    b = .55 * k_coke() + .5 * k_taz() + .22 * (1 + .25 * G.competences.rang('rush')) * k_pop()
     return 1.0 + min(.95, b)
 
 
@@ -575,13 +614,37 @@ def fx(f):
     kj, kp, kl = k_joint(), k_pop(), k_lsd()
     tete = min(1.0, S['pop_tete'] / 4.0) if S['pop_tete'] > 0 else 0.0
     f = dict(f)
-    f['vague'] = min(1.0, f.get('vague', 0) + .8 * tete + .45 * kl)
-    f['roulis'] = min(1.0, f.get('roulis', 0) + .9 * tete + .2 * kl)
+    R = G.competences.rang
+    ancre = 1 - .15 * R('ancre')
+    tete *= 1 - .25 * R('flush')
+    f['vague'] = min(1.0, f.get('vague', 0) + .8 * tete + .45 * kl * ancre)
+    f['roulis'] = min(1.0, f.get('roulis', 0) + .9 * tete + .2 * kl * ancre)
     f['balance'] = min(1.0, f.get('balance', 0) + .5 * tete + .1 * kj)
     f['ecran'] = min(1.0, f.get('ecran', 0) + .25 * kj + .3 * kl)
     f['lent'] = min(1.0, f.get('lent', 0) + .15 * kj)
-    f['psy'] = kl
-    f['chat'] = yeux_chat()
+    oeil = 1 + .2 * R('oeil')
+    f['psy'] = min(1.0, kl * oeil)
+    f['chat'] = yeux_chat() * .5
+    # V15 : effets visuels d'après les descriptions réelles (et dosés, sans exagérer)
+    kc, kt = k_coke(), k_taz()
+    f['pupille'] = min(1.0, kt * 1.2 + .55 * kc)
+    f['eblouit'] = .35 * f['pupille']                              # pupilles dilatées : la lumière éblouit
+    f['contraste'] = .35 * kj                                      # cannabis : un voile, moins de contraste
+    f['hue'] = .45 * kl * oeil                                     # LSD : les couleurs glissent
+    f['trainee'] = .5 * kl * oeil                                  # LSD : traînées douces derrière ce qui bouge
+    f['couleurs'] = .12 * kt + .22 * kl                            # taz / LSD : couleurs plus vives
+    nyst = 0.0
+    try:
+        if G.taz.phase() == 'plateau':
+            nyst = kt * min(1.0, .3 + .35 * G.taz.dose_active())    # taz : les yeux qui tremblent (« eye wiggles »)
+    except Exception:
+        pass
+    if S['coke_traces'] > 4:
+        nyst = max(nyst, .2 * kc)
+    f['nystag'] = min(.8, nyst)
+    f['pulse'] = max(f.get('pulse', 0.0), .5 * kp)                  # poppers : ça cogne dans la tête
+    f['flou'] = min(1.0, f.get('flou', 0.0) + .25 * kp)
+    f['teinte'] = min(1.0, f.get('teinte', 0.0) + .6 * kp)          # poppers : bouffée de chaleur
     return G.cannabis.fx(f)
 
 
@@ -614,10 +677,8 @@ def _maj_perso():
     yr = k_joint()
     yc = yeux_chat()
     for rouge, chat in _yeux():
-        rouge.enabled = yr > .03 and yc < .5
-        if rouge.enabled:
-            rouge.set_color_scale(1, 1, 1, .25 + .7 * yr)
-        chat.enabled = yc >= .5
+        rouge.enabled = False                      # V30 : les yeux rougis sont de vrais vaisseaux (visage.py)
+        chat.enabled = False                       # V15 : plus d'yeux jaunes : le blanc reste blanc, la pupille grandit
     kp = k_pop()
     tete = G.joueur.rig.tete
     if kp > .01:
@@ -669,6 +730,8 @@ def _poisson(col):
 def _creer_hallus():
     j = G.joueur
     items = [(_licorne(), 3.0, 'licorne', 9.0), (_meduse(), 2.5, 'meduse', 6.0)]
+    if G.competences.rang('licornes'):                      # Ami des licornes : elles viennent à plusieurs
+        items += [(_licorne(), 2.2, 'licorne', 7.0), (_meduse(), 1.8, 'meduse', 4.5)]
     for c in ('#ff5f8f', '#ffd23a', '#4fc3ff', '#7dd957'):
         items.append((_poisson(c), 1.2, 'poisson', 3.5))
     for mb, sc, kind, haut in items:
@@ -703,7 +766,8 @@ def _maj_hallus(dt, kl):
     # les pigeons et les passants disent des choses bizarres
     S['pigeon_cd'] = S.get('pigeon_cd', 3.0) - dt
     if S['pigeon_cd'] <= 0:
-        S['pigeon_cd'] = rng.uniform(5, 9)
+        S['pigeon_cd'] = rng.uniform(5, 9) * (.6 if G.competences.rang('licornes') else 1.0)
+        G.competences.gagner_xp('lsd', 2)
         pg = [p for p in getattr(G.vie, 'PIGEONS', []) if math.hypot(p.e.x - j.x, p.e.z - j.z) < 14]
         if pg:
             p = rng.choice(pg)
@@ -723,18 +787,24 @@ def cartes():
         out.append(('coke', 'COCAÏNE', '#e9f0ff', NJ.nom(NJ.COKE, S['coke_traces']), min(1.0, S['coke_traces'] / 10.0),
                     '%d / 10 traces%s' % (round(S['coke_traces']), ('  ·  boost %d s' % S['coke_t']) if S['coke_t'] > 0 else
                                           ('  ·  descente %d s' % S.get('coke_down', 0) if S.get('coke_down', 0) > 0 else ''))))
-    if S['taz_t'] > 0 or S['taz_tol'] > .05:
-        out.append(('taz', 'TAZ', '#ff8fd0', NJ.nom(NJ.TAZ, S['taz_tol'] if S['taz_t'] > 0 or S['taz_tol'] < 1 else 2),
-                    min(1.0, S['taz_t'] / DUREE_TAZ), (('%d s' % S['taz_t']) + (
-                        '  ·  chewing-gum %d s' % S['gum_t'] if S.get('gum_t', 0) > 0 else
-                        ('  ·  dents serrées -%d PV' % S.get('dents_perdu', 0) if S.get('dents_perdu', 0) > 0 else '')))
-                    if S['taz_t'] > 0 else 'redescente'))
+    TZ = G.taz
+    ph = TZ.phase()
+    if ph != 'rien':
+        a = TZ.dose_active()
+        nom_ph = {'latence': 'ça se digère...', 'montee': 'la montée', 'plateau': 'en pétard', 'descente': 'redescente'}[ph]
+        extra = ('  ·  chewing-gum %d s' % S['gum_t'] if S.get('gum_t', 0) > 0 else
+                 ('  ·  dents serrées -%d PV' % S.get('dents_perdu', 0) if S.get('dents_perdu', 0) > 0 else ''))
+        out.append(('taz', 'TAZ', '#ff5f52' if a > TZ.SEUIL_SYNDROME else '#ff8fd0', nom_ph, min(1.0, TZ.k_effet()),
+                    '%s taz actifs  ·  %s%s' % (TZ._fr(round(a, 2)), nom_ph, extra)))
     if S['lsd_t'] > 0:
         ecoule = S['lsd_dur'] - S['lsd_t']
         out.append(('lsd', 'LSD', '#ffd166', NJ.nom(NJ.LSD, ecoule / max(1.0, S['lsd_dur'])),
                     S['lsd_t'] / max(1.0, S['lsd_dur']), '%d s' % S['lsd_t']))
+    ct = G.toilettes.carte() if hasattr(G, 'toilettes') else None
+    if ct is not None:
+        out.append(ct)
     if S['pop_t'] > 0:
-        out.append(('poppers', 'POPPERS', '#ff5f52', NJ.nom(NJ.POPPERS, S['pop_t']), S['pop_t'] / DUREE_POP,
+        out.append(('poppers', 'POPPERS', '#ff5f52', NJ.nom(NJ.POPPERS, S['pop_t']), min(1.0, S['pop_t'] / DUREE_POP),
                     '%d s' % S['pop_t']))
     return out
 
@@ -753,11 +823,10 @@ def maj(dt):
     S['coke_t'] = max(0.0, S['coke_t'] - dt)
     S['coke_monte'] = max(0.0, S.get('coke_monte', 0.0) - dt)
     if fin_coke:
-        S['coke_down'] = 60.0 + 10.0 * min(6.0, S['coke_traces'])
+        S['coke_down'] = (60.0 + 10.0 * min(6.0, S['coke_traces'])) * (1 - .25 * G.competences.rang('descente_douce'))
         G.joueur.dire(rng.choice(["Oh... la descente...", "Je me sens tout mou d'un coup.", "Encore une ? Non. Si ?"]), 2.0)
     S['coke_down'] = max(0.0, S.get('coke_down', 0.0) - dt)
     S['coke_chat'] = max(0.0, S['coke_chat'] - dt)
-    S['taz_t'] = max(0.0, S['taz_t'] - dt)
     S['taz_tol'] = max(0.0, S['taz_tol'] - dt / 900.0)
     S['lsd_t'] = max(0.0, S['lsd_t'] - dt)
     S['pop_t'] = max(0.0, S['pop_t'] - dt)

@@ -92,6 +92,10 @@ def maj_feux(dt):
             FEU['t'] = 0.0
             break
     ph = FEU['phase']
+    sig = (ph, ph == 'pietons' and FEU['t'] > 5.0 and int(FEU['t'] * 4) % 2)
+    if sig == FEU.get('_vu'):                           # V15 : on ne repeint les feux que quand ils changent
+        return
+    FEU['_vu'] = sig
     for bulbes, pie in AMPOULES:
         etats = {'voitures': (0, 0, 1), 'orange': (0, 1, 0), 'pietons': (1, 0, 0)}[ph]
         for b, on in zip(bulbes, etats):
@@ -151,21 +155,27 @@ class Pigeon:
                 self.e.rotation_y = math.degrees(math.atan2(ax - self.e.x, az - self.e.z))
                 self.e.rotation_x = 30 * abs(math.sin(self.t * 7)) if int(self.t * 1.7) % 2 == 0 else 0
             self.etat = 'sol'
+            self._au_sol = False
             return
         if self.etat == 'sol' and d > 25:
             return
         if self.etat == 'sol':
-            self.e.y = 0
+            if not getattr(self, '_au_sol', False):    # V16 : posé une fois (avant : à chaque image)
+                self._au_sol = True
+                self.e.y = 0
+                for a, s in self.ailes:
+                    a.rotation_z = 0
             if int(self.t * 2.3) % 3 == 0:
                 self.e.rotation_x = 25 * abs(math.sin(self.t * 9))
-            else:
+                self._picore = True
+            elif getattr(self, '_picore', True):
                 self.e.rotation_x = 0
+                self._picore = False
             if rng.random() < dt * .3:
                 self.e.rotation_y += rng.uniform(-60, 60)
-            for a, s in self.ailes:
-                a.rotation_z = 0
             if d < (3.2 if j.vit < 5 else 5.5):
                 self.etat = 'vol'
+                self._au_sol = False
                 ax, az = self.e.x - j.x, self.e.z - j.z
                 l = max(.1, math.hypot(ax, az))
                 self.vel = Vec3(ax / l * rng.uniform(3, 5), rng.uniform(3, 4.5), az / l * rng.uniform(3, 5))
@@ -203,9 +213,18 @@ class Pigeon:
 
 def maj(dt):
     maj_feux(dt)
-    for p in PIGEONS:
-        p.maj(dt)
     cp = camera.world_position
+    FEU['_n'] = FEU.get('_n', 0) + 1
+    for k, p in enumerate(PIGEONS):                    # V15 : les pigeons loin bougent 1 image sur 4
+        ex, ez = p.e.x, p.e.z
+        if abs(ex - cp[0]) + abs(ez - cp[2]) > 40:
+            p._acc = getattr(p, '_acc', 0.0) + dt
+            if (FEU['_n'] + k) & 3:
+                continue
+            d_, p._acc = min(.2, p._acc), 0.0
+            p.maj(d_)
+            continue
+        p.maj(dt)
     for v in VAPEUR:
         v['cd'] -= dt
         if v['cd'] <= 0:

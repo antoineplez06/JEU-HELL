@@ -23,6 +23,7 @@ G = None
 ICI = os.path.dirname(os.path.abspath(__file__))
 D_BRUITS = os.path.join(ICI, 'sons', 'bruits')
 D_MUSIQUE = os.path.join(ICI, 'sons', 'musique')
+D_TECHNO = os.path.join(ICI, 'sons', 'musique_techno')
 D_PERSO = os.path.join(ICI, 'musique')
 D_CACHE = os.path.join(ICI, 'musique_cache')
 EXTS = ('.mp3', '.ogg', '.wav', '.flac', '.m4a', '.opus')
@@ -126,6 +127,13 @@ def _ecoute():
 
 
 def _maj_ecoute():
+    try:                                      # V15 : pendant un mini-jeu, on entend depuis le perso (bulle.py)
+        o = G.minijeu_bulle.oreille()
+    except Exception:
+        o = None
+    if o is not None:
+        ETAT['lis'] = o
+        return
     cam = G.camera
     p = cam.world_position
     r, f, u = cam.right, cam.forward, cam.up
@@ -218,15 +226,22 @@ def _preparer_musique():
                 lst.append(dict(chemin=os.path.join(D_PERSO, f), titre=nom.replace('_', ' '), artiste='', bpm=120.0,
                                 et=os.path.join(D_CACHE, nom + '.wav'), perso=True))
     if not lst:
+        dm = D_MUSIQUE
         try:
-            meta = json.load(open(os.path.join(D_MUSIQUE, 'morceaux.json'), encoding='utf-8'))
+            import programme                    # V20 : la nuit hard techno a ses propres morceaux
+            if programme.soir().get('musique') == 'techno' and os.path.isdir(D_TECHNO):
+                dm = D_TECHNO
+        except Exception:
+            pass
+        try:
+            meta = json.load(open(os.path.join(dm, 'morceaux.json'), encoding='utf-8'))
         except Exception:
             meta = {}
         for k, m in meta.items():
-            p = os.path.join(D_MUSIQUE, k + '.ogg')
+            p = os.path.join(dm, k + '.ogg')
             if os.path.exists(p):
                 lst.append(dict(chemin=p, titre=m.get('titre', k), artiste=m.get('artiste', ''),
-                                bpm=float(m.get('bpm', 120)), et=os.path.join(D_MUSIQUE, k + '_etouffe.ogg'),
+                                bpm=float(m.get('bpm', 120)), et=os.path.join(dm, k + '_etouffe.ogg'),
                                 perso=False))
     _RNG.shuffle(lst)
     MUS['liste'] = lst
@@ -331,7 +346,8 @@ def _maj_musique(dt):
         return
     j = G.joueur
     dedans = G.JS['in_club']
-    vm = _vol('volume_musique', .8) * MUS.get('mult', 1.0)      # coupure de courant, slow, demande en mariage...
+    vm = _vol('volume_musique', .8) * MUS.get('mult', 1.0) * MUS.get('mult_nuit', 1.0)      # coupure de courant, slow, demande en mariage...
+    vm *= 1.0 - .45 * _duck()                     # V29 : on parle avec quelqu'un : la musique baisse (-5 dB)
     d = _dist_club(j.x, j.z)
     porte = G.D.DATA.get('club_porte_xz', (-12.0, 27.0))
     dp = math.hypot(j.x - porte[0], j.z - porte[1])
@@ -371,12 +387,43 @@ def _maj_musique(dt):
             ui.morceau(MUS['titre'])
 
 
+FONDUS = []         # V29 : sons qu'on arrête en douceur (une voix qu'on interrompt ne doit pas « claquer »)
+
+
+def fondu(s, duree=.12):
+    try:
+        FONDUS.append([s, s.get_volume(), duree, duree])
+    except Exception:
+        try:
+            s.stop()
+        except Exception:
+            pass
+
+
+def _duck():
+    """V29 : 0..1, à quel point on baisse la musique et l'ambiance parce qu'on parle avec quelqu'un."""
+    try:
+        return G.parole.ETAT['duck']
+    except Exception:
+        return 0.0
+
+
 # ------------------------------------------------------------------ mise a jour
 def maj(dt):
     if not ETAT['ok']:
         return
     ETAT['t'] += dt
     _maj_ecoute()
+    for f in list(FONDUS):
+        f[3] -= dt
+        try:
+            if f[3] <= 0:
+                f[0].stop()
+                FONDUS.remove(f)
+            else:
+                f[0].set_volume(f[1] * f[3] / f[2])
+        except Exception:
+            FONDUS.remove(f)
     ETAT['acc'] += dt
     if ETAT['acc'] < 1 / 30:
         return
@@ -404,7 +451,7 @@ def maj(dt):
         del BOUCLES[cle]
     # ambiances
     js = G.JS
-    va = _vol('volume_ambiance', .7)
+    va = _vol('volume_ambiance', .7) * (1.0 - .4 * _duck())
     dedans = js['in_club'] or js.get('in_pak')
     j = G.joueur
     porte = G.D.DATA.get('club_porte_xz', (-12.0, 27.0))

@@ -19,13 +19,14 @@ import numpy as np
 import formes as F
 from formes import MB, dark, mix
 
-LONGUES = ('manteau', 'sweat', 'costume', 'cuir', 'cardigan', 'jogging', 'carreaux')
+LONGUES = ('manteau', 'sweat', 'costume', 'cuir', 'cardigan', 'jogging', 'carreaux', 'pull',
+           'doudoune', 'bomber', 'veste_jean')
 TETE_R = np.array([.2511, .2673, .2565])           # le crâne (r * (.93, .99, .95))
 OREILLE_X, OREILLE_R = .2457, (.032, .062, .045)
 
 
 def _longues(L):
-    return L.get('manches') == 'longues' or L.get('tenue') in LONGUES
+    return (L.get('manches') == 'longues' and L.get('tenue') != 'maillot') or L.get('tenue') in LONGUES
 
 
 def _rng(L, sel=0):
@@ -89,68 +90,181 @@ def _ligne(mb, pts, rr, col):
 
 
 # ---------------------------------------------------------------------------------------------- mains et bras
+def tube(mb, pts, rs, col, seg=8, sub=3):
+    """V21 : un tube lisse et effilé le long d'une courbe (un doigt d'un seul tenant, bouts arrondis) : pas de
+    jointures visibles, pas de traits d'encre entre les phalanges."""
+    P = np.asarray(pts, dtype=np.float64)
+    R = np.asarray(rs, dtype=np.float64)
+    if len(P) > 2 and sub > 1:                                     # lissage (Catmull-Rom)
+        Q, RR = [], []
+        Pe = np.vstack([P[0] * 2 - P[1], P, P[-1] * 2 - P[-2]])
+        for i in range(len(P) - 1):
+            p0, p1, p2, p3 = Pe[i], Pe[i + 1], Pe[i + 2], Pe[i + 3]
+            for s_ in range(sub):
+                t = s_ / sub
+                Q.append(.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t +
+                               (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+                RR.append(R[i] + (R[i + 1] - R[i]) * t)
+        Q.append(P[-1])
+        RR.append(R[-1])
+        P, R = np.array(Q), np.array(RR)
+    T = np.gradient(P, axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9)
+    ref = np.array([1.0, 0, 0]) if abs(T[0][0]) < .9 else np.array([0, 0, 1.0])
+    Nn = [np.cross(T[0], ref)]
+    Nn[0] /= np.linalg.norm(Nn[0])
+    for i in range(1, len(P)):                                     # repères qui suivent la courbe sans tourner
+        n = Nn[-1] - T[i] * np.dot(Nn[-1], T[i])
+        Nn.append(n / max(np.linalg.norm(n), 1e-9))
+    Nn = np.array(Nn)
+    B = np.cross(T, Nn)
+    a = np.linspace(0, 2 * math.pi, seg, endpoint=False)
+    ca, sa = np.cos(a), np.sin(a)
+    D = ca[None, :, None] * Nn[:, None, :] + sa[None, :, None] * B[:, None, :]       # (n, seg, 3)
+    V = P[:, None, :] + R[:, None, None] * D
+    vs, ns = [], []
+    for i in range(len(P) - 1):
+        for k in range(seg):
+            k2 = (k + 1) % seg
+            for (ii, kk) in ((i, k), (i + 1, k), (i + 1, k2), (i, k), (i + 1, k2), (i, k2)):
+                vs.append(V[ii, kk])
+                ns.append(D[ii, kk])
+    for bout, sens in ((len(P) - 1, 1.0), (0, -1.0)):             # bouts arrondis (demi-sphères)
+        c, r, t_, d_ = P[bout], R[bout], T[bout] * sens, D[bout]
+        anneaux = [d_]
+        for ph in (.55, 1.05, 1.4):
+            anneaux.append(d_ * math.cos(ph) + t_ * math.sin(ph))
+        pole = t_
+        for j in range(len(anneaux)):
+            a0 = anneaux[j]
+            a1 = anneaux[j + 1] if j + 1 < len(anneaux) else None
+            for k in range(seg):
+                k2 = (k + 1) % seg
+                if a1 is None:
+                    tri = (a0[k], pole, a0[k2]) if sens > 0 else (a0[k], a0[k2], pole)
+                else:
+                    tri = ((a0[k], a1[k], a1[k2]), (a0[k], a1[k2], a0[k2]))
+                    if sens < 0:
+                        tri = ((a0[k], a1[k2], a1[k]), (a0[k], a0[k2], a1[k2]))
+                    for tt in tri:
+                        for dd in tt:
+                            vs.append(c + r * dd)
+                            ns.append(dd)
+                    continue
+                for dd in tri:
+                    vs.append(c + r * dd)
+                    ns.append(dd)
+    mb.add(np.array(vs), np.array(ns), col)
+    return mb
+
+
+def _ongle(mb, L, P, pos, taille):
+    """V21 : ongle discret (façon animé) ; bien visible seulement avec du vernis."""
+    if 'vernis' in L['acc']:
+        mb.ell(pos, taille, L.get('vernis_col', '#c2185b'), seg=6, rings=3)
+    else:
+        mb.ell(pos, (taille[0] * .8, taille[1] * .85, taille[2] * .85), mix(P, '#ffffff', .16), seg=6, rings=3)
+
+
 def main(L, LA, droite):
     """main détaillée dans le repère de l'avant-bras (poignet en y = LA). La paume regarde le corps
-    (vers -x pour la main droite, +x pour la gauche), le pouce est devant (-z)."""
+    (vers -x pour la main droite, +x pour la gauche), le pouce est devant (-z).
+    V21 : style animé : paume douce, doigts lisses et rapprochés, légèrement repliés, pas de tendons ni de
+    jointures (avant : des « griffes de squelette »)."""
     mb = MB()
     P = L['peau']
-    Pd = dark(P, .86)
-    Pt = dark(P, .93)
-    ongle = mix(P, '#ffffff', .38)
-    if 'vernis' in L['acc']:
-        ongle = L.get('vernis_col', '#c2185b')
     ps = -1.0 if droite else 1.0                 # côté paume
-    mb.ell((0, LA + .004, 0), (.028, .024, .034), P, seg=10, rings=6)                       # poignet
-    mb.rbox((0, LA + .046, .0), (.03, .086, .074), .013, P)                                  # paume
-    mb.ell((ps * .007, LA + .05, .002), (.013, .038, .033), P, seg=10, rings=5)              # paume bombée
-    mb.ell((ps * .009, LA + .03, -.024), (.014, .026, .017), P, seg=8, rings=5)              # éminence du pouce
-    mb.ell((ps * .009, LA + .04, .024), (.012, .03, .012), P, seg=8, rings=4)                # bord de la paume
-    for zz in (-.022, -.007, .008, .023):                                                    # tendons du dos
-        mb.capsule((-ps * .0135, LA + .02, zz * .7), (-ps * .0135, LA + .08, zz), .003, Pt, seg=4, rings=2)
-    longs = (.92, 1.0, .93, .76)
-    zs = (-.0255, -.0085, .0085, .025)
-    courbe = ((10, 14, 8), (13, 18, 10), (16, 22, 12), (20, 26, 14))
+    mb.ell((0, LA + .008, 0), (.021, .02, .026), P, seg=10, rings=6)                        # poignet
+    mb.ell((0, LA + .048, 0), (.0165, .046, .0375), P, seg=14, rings=8)                      # paume (douce)
+    mb.ell((ps * .005, LA + .05, .002), (.013, .036, .03), P, seg=10, rings=5)               # creux de la paume
+    mb.ell((ps * .007, LA + .03, -.021), (.0135, .023, .016), P, seg=8, rings=5)             # éminence du pouce
+    longs = (.8, .86, .82, .68)
+    zs = (-.0222, -.0074, .0074, .0218)
+    courbe = ((14, 20, 14), (17, 24, 16), (20, 27, 17), (23, 30, 18))
+    rb = _rng(L, 3 + int(droite))
+    doigt_bague = rb.choice((1, 2, 3)) if 'bagues' in L['acc'] and rb.random() < .8 else -1
+    for k in range(4):
+        z = zs[k] * (1.0 - .04 * (k == 3))
+        r = (.0112, .0114, .011, .0098)[k]
+        x, y, a = 0.0, LA + .082, 0.0
+        pts = [(x, y - .008, z)]
+        pts.append((x, y, z))
+        for ln in (.036, .023, .018):
+            a += math.radians(courbe[k][len(pts) - 2])
+            x += ps * math.sin(a) * ln * longs[k]
+            y += math.cos(a) * ln * longs[k]
+            pts.append((x, y, z))
+        tube(mb, pts, [r * 1.04, r * 1.02, r, r * .94, r * .84], P, seg=8)
+        tx, ty, _ = pts[-1]
+        aa = math.radians(sum(courbe[k]))
+        nx, ny = -ps * math.cos(aa), math.sin(aa)
+        _ongle(mb, L, P, (tx + nx * r * .45 - ps * math.sin(aa) * .003, ty + ny * r * .45 - math.cos(aa) * .003, z),
+               (r * .36, r * .62, r * .6))
+        if k == doigt_bague:
+            (x0, y0, _), (x1, y1, _) = pts[1], pts[2]
+            cx, cy = x0 + (x1 - x0) * .5, y0 + (y1 - y0) * .5
+            mb.torus((cx, cy, z), r + .0012, .0022, L.get('bague_col', '#f2c94c'), seg=10, sides=4)
+    tube(mb, [(ps * .006, LA + .018, -.018), (ps * .012, LA + .036, -.03), (ps * .017, LA + .052, -.034),
+              (ps * .022, LA + .064, -.031)], [.0132, .0128, .0118, .0104], P, seg=8)                  # pouce
+    _ongle(mb, L, P, (ps * .016, LA + .064, -.036), (.0044, .0068, .0062))
+    return mb
+
+
+PRISE_R = .02          # V15 : rayon du « trou » de la main qui tient quelque chose
+PRISE_Y = .058         # hauteur du centre de la prise au-dessus du poignet (repère de l'avant-bras)
+
+
+def centre_prise(droite, r=PRISE_R):
+    """(x, y - LA) du centre de l'objet tenu, dans le repère de l'avant-bras : contre la paume."""
+    ps = -1.0 if droite else 1.0
+    return ps * (.012 + r), PRISE_Y
+
+
+def main_prise(L, LA, droite):
+    """V15 : la main qui TIENT un objet : les doigts s'enroulent autour (axe de l'objet = axe z de l'avant-bras,
+    côté paume), le pouce passe de l'autre côté. Même repère que main(). V21 : même style animé que main()."""
+    mb = MB()
+    P = L['peau']
+    ps = -1.0 if droite else 1.0
+    cx, cy0 = centre_prise(droite)
+    cy = LA + cy0
+    mb.ell((0, LA + .008, 0), (.021, .02, .026), P, seg=10, rings=6)                        # poignet
+    mb.ell((-ps * .002, LA + .047, 0), (.0155, .046, .037), P, seg=14, rings=8)              # paume (dos de main)
+    mb.ell((ps * .006, LA + .03, -.022), (.014, .025, .016), P, seg=8, rings=5)              # éminence du pouce
+    zs = (-.0236, -.0079, .0079, .023)
+    R = PRISE_R + .0098
     rb = _rng(L, 3 + int(droite))
     doigt_bague = rb.choice((1, 2, 3)) if 'bagues' in L['acc'] and rb.random() < .8 else -1
     for k in range(4):
         z = zs[k]
-        r = .0098 - k * .0005 if k < 3 else .0083
-        x, y, a = 0.0, LA + .088, 0.0
-        pts = [(x, y)]
-        for j, ln in enumerate((.04, .026, .021)):
-            a += math.radians(courbe[k][j])
-            x += ps * math.sin(a) * ln * longs[k]
-            y += math.cos(a) * ln * longs[k]
-            pts.append((x, y))
-        for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
-            mb.capsule((x0, y0, z), (x1, y1, z), r, P, seg=8, rings=3)
-        mb.ell((-ps * .006, LA + .088, z), (r * .75, r * .85, r * .95), Pd, seg=7, rings=4)   # jointure
-        mx, my = pts[1]
-        mb.ell((mx - ps * r * .4, my, z), (r * .7, r * .75, r * .9), Pd, seg=6, rings=3)     # 2e jointure
-        tx, ty = pts[-1]
-        aa = math.radians(sum(courbe[k]))
-        nx, ny = -ps * math.cos(aa), math.sin(aa)                 # dos du doigt au bout
-        mb.ell((tx + nx * r * .6 - ps * math.sin(aa) * .004, ty + ny * r * .6 - math.cos(aa) * .004, z),
-               (r * .42, r * .78, r * .72), ongle, seg=6, rings=3)                                     # ongle
+        r = (.0112, .0114, .011, .0098)[k]
+        kx, ky = 0.0, LA + .082                                                               # jointure (articulation)
+        a0 = math.atan2(ky - cy, kx - cx)
+        lng = (.08 if k < 3 else .063) * (1.0 if k != 1 else 1.05)
+        da = lng / R
+        sens = -ps                                                                            # on s'enroule côté paume
+        pts = [(kx, ky - .008, z), (kx, ky, z)]
+        for j in range(1, 5):
+            a = a0 + sens * da * j / 4
+            pts.append((cx + math.cos(a) * R, cy + math.sin(a) * R, z))
+        tube(mb, pts, [r * 1.04, r * 1.03, r * 1.01, r, r * .95, r * .86], P, seg=8)
+        tx, ty, _ = pts[-1]
+        _ongle(mb, L, P, (tx + (tx - cx) / R * r * .45, ty + (ty - cy) / R * r * .45, z), (r * .5, r * .5, r * .62))
         if k == doigt_bague:
-            (x0, y0), (x1, y1) = pts[0], pts[1]
-            cx, cy = x0 + (x1 - x0) * .45, y0 + (y1 - y0) * .45
-            mb.torus((cx, cy, z), r + .0012, .0022, L.get('bague_col', '#f2c94c'), seg=10, sides=4)
-    b0 = (ps * .01, LA + .018, -.024)
-    mid = (ps * .015, LA + .046, -.036)
-    tip = (ps * .021, LA + .07, -.034)
-    mb.capsule(b0, mid, .0118, P, seg=8, rings=3)
-    mb.capsule(mid, tip, .0098, P, seg=8, rings=3)
-    mb.ell(mid, .0108, Pd, seg=6, rings=3)
-    mb.ell((tip[0] - ps * .006, tip[1] - .003, tip[2] - .004), (.004, .0075, .0068), ongle, seg=6, rings=3)
+            mb.torus((pts[2][0], pts[2][1], z), r + .0012, .0022, L.get('bague_col', '#f2c94c'), seg=10, sides=4)
+    # le pouce : part du talon de la main, passe devant l'objet (côté -z) et appuie de l'autre côté
+    b0 = (ps * .008, LA + .02, -.024)
+    mid = (cx * .6, cy - .006, -.038)
+    tip = (cx + ps * R * .25, cy + R * .45, -.036)
+    tube(mb, [b0, ((b0[0] + mid[0]) / 2, (b0[1] + mid[1]) / 2, -.033), mid, tip], [.0128, .0124, .0114, .0098], P,
+         seg=8)
+    _ongle(mb, L, P, (tip[0], tip[1] + .004, tip[2] - .005), (.006, .0068, .0038))
     return mb
 
 
 def _rayon_avb(L, y, LAV):
-    ep = L.get('membres', 1.0)
-    if _longues(L):
-        return .046 * ep + (.036 * ep - .046 * ep) * y / LAV
-    return .04 + (.03 - .04) * y / LAV
+    import persos as PS
+    return float(PS.rayon_membre(L, 'avb', y))           # V21 : le même profil que le modèle
 
 
 def avant_bras_acc(L, LAV, droite):
@@ -240,6 +354,10 @@ def _pts_ellipsoide(cen, R, n):
 def _cheveux(L, mb):
     """les mèches, posées sur la coiffure de base (mêmes ellipsoïdes que tete_mesh)."""
     c = L['coiffure']
+    import cheveux
+    if c in cheveux.STYLES:                       # V15 : de vraies mèches (cheveux.py)
+        cheveux.hd(L, mb)
+        return
     Hc = L['cheveux']
     P = L['peau']
     rb = _rng(L, 5)
@@ -303,6 +421,27 @@ def _cheveux(L, mb):
                 ox, oz = math.cos(a) * .056, math.sin(a) * .056
                 _ligne(mb, [(ox * .6, .1, -.3 + oz * .6), (ox, -.02, -.31 + oz), (ox * .5, -.17, -.31 + oz * .5)],
                        .016, rb.choice(tons))
+    elif c == 'raie_milieu':
+        cen, R = (0, .08, -.05), (r * 1.06, r * .88, r * 1.05)
+        for p, n in _pts_ellipsoide(cen, R, 170):                       # chaque mèche part de la raie, vers le côté
+            if p[1] < cen[1] - R[1] * .5 or not visible(p, visage=False):
+                continue
+            if p[2] > .1 and p[1] < .12:
+                continue
+            s = 1.0 if p[0] >= 0 else -1.0
+            if abs(p[0]) < .012 and p[1] > .2:
+                continue                                                # la raie : on voit le cuir chevelu
+            meche(p, n, (s * .9, -.55, -.25 if p[2] < .05 else .1), .02, .011, .058, rb.choice(tons))
+        for s in (-1, 1):                                               # les deux rideaux sur le front
+            for k in range(7):
+                t = k / 6.0
+                x = s * (.02 + .17 * t)
+                y = .2 - .14 * t * t
+                z = _sur_crane(x * .935, y, .02) if abs(x) < .2 else .12
+                p = np.array([x, y, z])
+                n = np.array([s * .35, .2, .9])
+                meche(p, n / np.linalg.norm(n), (s * .8, -1.0, .15), .022, .011, .07 - .02 * t, rb.choice(tons))
+        mb.box((0, .258, .02), (.006, .003, .24), mix(P, Hc, .3))
     elif c == 'afro':
         for p, n in _pts_ellipsoide((0, .16, -.1), (.36, .31, .33), 140):
             if visible(p):
@@ -324,14 +463,14 @@ def _cheveux(L, mb):
             for k in range(28):                                                                  # mailles côtelées
                 a = k * 2 * math.pi / 28
                 pts = []
-                for yy in (.17, .24, .31, .36):
-                    ry = (yy - .14) / .24
+                for yy in (.22, .29, .36, .41):                      # V15 : le bonnet remonte (on voit les sourcils)
+                    ry = (yy - .19) / .24
                     rad = math.sqrt(max(0.0, 1 - ry * ry))
                     pts.append((math.cos(a) * .292 * rad, yy, -.02 + math.sin(a) * .292 * rad))
                 _ligne(mb, pts, .0065, dark(bc, .85))
             for k in range(24):
                 a = k * 2 * math.pi / 24
-                mb.box((math.cos(a) * .322, .12, -.015 + math.sin(a) * .322), (.012, .09, .012), dark(bc, .7),
+                mb.box((math.cos(a) * .315, .17, -.015 + math.sin(a) * .315), (.012, .09, .012), dark(bc, .7),
                        M=F.rot_y(-math.degrees(a)))
         elif c in ('casquette', 'casquette_inv'):
             cc = L.get('casquette_col', L['second'])
@@ -347,7 +486,8 @@ def _cheveux(L, mb):
             mb.rbox((0, .1, zb), (.11, .05, .02), .008, dark(cc, .8))                            # réglage
             mb.box((0, .1, zb * 1.03), (.03, .02, .01), '#c9c6dc')
         if c != 'chauve':
-            for p, n in _pts_ellipsoide((0, .03, -.04), (r * 1.04, r * .86, r * 1.04), 120):
+            # (V30b : posées SUR le crâne, plus en l'air derrière les oreilles)
+            for p, n in _pts_ellipsoide((0, .03, -.04), (r * .995, r * .84, r * .995), 120):
                 if not (-.11 < p[1] < .06) or p[2] > .1 or not visible(p):
                     continue
                 meche(p, n, (0, -1, -.2), .018, .009, .036, rb.choice(tons))                   # nuque, tempes
@@ -377,9 +517,10 @@ def tete(L, r=.27):
             _ligne(vis, [(s * (ox + OREILLE_R[0] + .008), -.012, .02), (s * (ox + OREILLE_R[0] + .009), -.04, .024)],
                    .0045, '#f4f2f8')
     pli = dark(P, .9)
-    for s in (-1, 1):                                                                             # plis nez-bouche
-        _ligne(vis, [(s * (.032 + .012 * t), -.045 - .055 * t, _sur_crane(s * (.032 + .012 * t), -.045 - .055 * t, .002))
-                     for t in (0, .5, 1)], .0026, pli)
+    if _lum(L['cheveux']) > 2.3:                       # plis nez-bouche : seulement les âgés (visages d'animé nets)
+        for s in (-1, 1):
+            _ligne(vis, [(s * (.032 + .012 * t), -.045 - .055 * t, _sur_crane(s * (.032 + .012 * t), -.045 - .055 * t, .002))
+                         for t in (0, .5, 1)], .0026, pli)
     rb = _rng(L, 9)
     if 'taches' in a:
         for _ in range(16):
@@ -401,6 +542,8 @@ def tete(L, r=.27):
     if 'piercing' in a and L.get('nez', True):
         s = rb.choice((-1, 1))
         vis.torus((s * .02, -.046, .266), .008, .0016, '#d0d0dc', M=F.rot_z(90), seg=10, sides=4)
+    import visage as VS                        # V30 : plis, taches, piercing... suivent la peau qui bouge
+    VS.taguer(vis, 0, 'tache', L.get('sexe', 'M'))
     ch = MB()
     _cheveux(L, ch)
     for v in ch.V:
@@ -413,12 +556,13 @@ def tete(L, r=.27):
 
 
 # ---------------------------------------------------------------------------------------------- torse
-def torse(L):
+def torse(L, mob=None):
     """coutures, ourlets, passants, poches arrière, braguette, fermeture éclair, fils des boutons, colliers, banane.
     Construit sur le torse « brut » (avant remodelage), puis remodelé exactement comme lui : chaque détail reste
     collé à sa couture, son bouton, sa poche."""
     import persos as PS
     mb = MB()
+    loc = PS.mob_vide() if mob is not None else None      # V28 : ce qui pend (cordons) suit son propre os
     base = PS._torse_brut(L)
     banane_base(L, base)
     S = Surface(base)
@@ -429,34 +573,47 @@ def torse(L):
     haut = H if t != 'gilet' else Sc
     cH, cB = dark(haut, .76), dark(B, .72)
     robe = t in ('robe', 'robe_soiree')
-    if not robe:
+    couvre = PS.haut_couvre_ceinture(t)
+    if not robe and not couvre:
         for x in (-.13, .13):                                                                  # passants
             mb.rbox((x, .1, S.avant(x, .1) + .002), (.016, .046, .006), .003, dark(B, .8))
             mb.rbox((x, .1, S.arriere(x, .1) - .002), (.016, .046, .006), .003, dark(B, .8))
         for s in (-1, 1):
             mb.rbox((S.cote(.1, 0, s) + s * .002, .1, 0), (.006, .046, .016), .003, dark(B, .8))
+    if not robe:
+        for s in (-1, 1):
             x = s * .11                                                                        # poches arrière
             zb = S.arriere(x, -.04, .03)
             mb.rbox((x, -.04, zb - .002), (.1, .1, .005), .012, dark(B, .9))
             _ligne(mb, [(x - .045, -.0, zb - .005), (x + .045, -.0, zb - .005)], .0022, cB)
             _ligne(mb, [(x - .045, -.075, zb - .005), (x, -.09, zb - .005), (x + .045, -.075, zb - .005)], .0022, cB)
-            _ligne(mb, [(S.cote(y, 0, s) + s * .0015, y, 0) for y in (.08, .0, -.08, -.15)], .0026, cB)
-        _ligne(mb, [(x, y, S.avant(x, y) + .0015) for x, y in ((.0, .03), (.026, .02), (.03, -.04), (.012, -.075))],
+            _ligne(mb, [(S.cote(y, 0, s) + s * .0015, y, 0) for y in ((.0 if couvre else .08), -.04, -.08, -.15)], .0026, cB)
+        _ligne(mb, [(x, y, S.avant(x, y) + .0015) for x, y in (((.026, .005), (.03, -.04), (.012, -.075)) if couvre else
+                                                                ((.0, .03), (.026, .02), (.03, -.04), (.012, -.075)))],
                .0024, cB)                                                                       # braguette
     if not robe and t not in ('costume', 'manteau'):
         for s in (-1, 1):
             _ligne(mb, [(S.cote(y, 0, s) + s * .0015, y, 0) for y in (.12, .26, .4, .5)], .003, cH)
             _ligne(mb, [(x, S.dessus(x, -.01) + .0015, -.01) for x in (s * .1, s * .17, s * .24 * lw)], .003, cH)
         xs = np.linspace(-.22 * lw, .22 * lw, 7)
-        _ligne(mb, [(x, .085, S.avant(x, .085) + .0012) for x in xs], .0022, cH)               # ourlet
-        _ligne(mb, [(x, .085, S.arriere(x, .085) - .0012) for x in xs], .0022, cH)
+        yo = .026 if couvre else .085
+        _ligne(mb, [(x, yo, S.avant(x, yo) + .0012) for x in xs], .0022, cH)                  # ourlet
+        _ligne(mb, [(x, yo, S.arriere(x, yo) - .0012) for x in xs], .0022, cH)
+    if t == 'pull':
+        for k in range(13):                                                                    # bord-côte du bas
+            x = -.24 * lw + k * .04 * lw
+            mb.box((x, .05, S.avant(x, .05) + .0012), (.004, .055, .004), dark(H, .72))
+        for k in range(16):                                                                    # côtes du col
+            ang = k * 2 * math.pi / 16
+            mb.box((math.sin(ang) * .132, .535, math.cos(ang) * .132), (.006, .03, .006), dark(H, .7),
+                   M=F.rot_y(math.degrees(ang)))
     if t == 'sweat':
         for k in range(11):                                                                    # bord-côte
             x = -.22 * lw + k * .044 * lw
-            mb.box((x, .075, S.avant(x, .075) + .001), (.004, .05, .004), dark(H, .74))
+            mb.box((x, .045, S.avant(x, .045) + .001), (.004, .05, .004), dark(H, .74))
         for s in (-1, 1):
             x = s * .056
-            mb.cyl((x, .34, S.avant(x, .35) + .004), .0062, .03, '#c9c6dc', seg=6)            # embouts des cordons
+            (loc['pend'] if loc else mb).cyl((x, .34, S.avant(x, .35) + .004), .0062, .03, '#c9c6dc', seg=6)  # embouts
             _ligne(mb, [(s * .15, y, S.avant(s * .15, y) + .0012) for y in (.21, .15, .09)], .0026, dark(H, .7))
     if t in ('jogging', 'cuir'):
         x0 = 0.0 if t == 'jogging' else .075
@@ -493,7 +650,12 @@ def torse(L):
             x = -.08 + k * .027
             mb.box((x, .05, S.avant(x, .05, .03) + .0015), (.02, .006, .004), '#9a98a8')        # fermeture
         mb.rbox((.06, .02, S.avant(.06, .02, .03) + .002), (.035, .02, .004), .004, dark(c, .6))
-    PS._remodeler_torse(mb)
+    PS._remodeler_torse(mb, L.get("large", 1.0), L.get('sexe', 'M'))
+    if loc is not None:
+        for k in PS.MOB_CLES:
+            if loc[k].V:
+                PS._remodeler_torse(loc[k], L.get("large", 1.0), L.get('sexe', 'M'))
+                mob[k].merge(loc[k])
     return mb
 
 
@@ -521,7 +683,9 @@ def banane_base(L, mb):
 
 # ---------------------------------------------------------------------------------------------- membres
 def membre(L, kind, LB, LAV, LC, LT):
-    """coutures et plis des manches et jambes (au rayon exact du membre), chaussures détaillées."""
+    """coutures et plis des manches et jambes (au rayon exact du membre), chaussures détaillées.
+    V21 : le rayon vient de persos.rayon_membre (profil anatomique), la chaussure de persos.chaussure_haut."""
+    import persos as PS
     mb = MB()
     t = L['tenue']
     P = L['peau']
@@ -532,68 +696,75 @@ def membre(L, kind, LB, LAV, LC, LT):
     ep = L.get('membres', 1.0)
     longues = _longues(L)
 
-    def rad(y, y0, y1, r0, r1):
-        return r0 + (r1 - r0) * (y - y0) / max(1e-6, y1 - y0)
+    def R(k, y, cle=None):
+        return float(PS.rayon_membre(L, k, y, cle))
     if kind == 'bras':
         if longues:
-            mb.torus((0, .035, 0), .0575 * ep, .0045, dark(manche, .76), seg=12, sides=3)       # couture d'épaule
+            mb.torus((0, .035, 0), R('bras', .035) + .0035, .0045, dark(manche, .76), seg=12, sides=3)  # couture d'épaule
             for k in range(3):                                                                   # plis du coude
                 y = LB * (.8 + k * .07)
-                rr = rad(y, 0, LB, .056 * ep, .046 * ep) + .001
+                rr = R('bras', y) + .001
                 _ligne(mb, [(-.025, y, -rr * .96), (.0, y + .006, -rr), (.025, y, -rr * .96)], .0035,
                        dark(manche, .8))
-            _ligne(mb, [(0, .06, rad(.06, 0, LB, .056 * ep, .046 * ep) + .001),
-                        (0, LB * .9, rad(LB * .9, 0, LB, .056 * ep, .046 * ep) + .001)], .0028, dark(manche, .78))
+            _ligne(mb, [(0, y_, R('bras', y_) + .001) for y_ in (.06, LB * .35, LB * .65, LB * .9)], .0028,
+                   dark(manche, .78))
         else:
             y = LB * .45 - .014
-            mb.torus((0, y, 0), rad(y, 0, LB * .45, .06 * ep, .055 * ep) + .0015, .0035, dark(manche, .66),
-                     seg=12, sides=3)
+            mb.torus((0, y, 0), R('bras', y, 'bras_court') + .0015, .0035, dark(manche, .66), seg=12, sides=3)
             y = LB * .9                                                                          # pli du coude
-            rr = rad(y, LB * .42, LB, .043, .039) + .0008
+            rr = R('bras', y, 'bras_peau') + .0008
             _ligne(mb, [(-.018, y, -rr * .96), (0, y + .004, -rr), (.018, y, -rr * .96)], .0024, dark(P, .88))
     elif kind == 'avb':
         if longues:
-            if t in ('sweat', 'jogging', 'manteau', 'cardigan'):
+            if t in ('sweat', 'jogging', 'manteau', 'cardigan', 'pull'):
                 for k in range(3):                                                               # poignet côtelé
                     y = LAV * (.84 + k * .035)
-                    mb.torus((0, y, 0), rad(y, 0, LAV, .046 * ep, .036 * ep) + .002, .004, dark(manche, .78),
-                             seg=12, sides=3)
-            _ligne(mb, [(0, LAV * .1, rad(LAV * .1, 0, LAV, .046 * ep, .036 * ep) + .001),
-                        (0, LAV * .8, rad(LAV * .8, 0, LAV, .046 * ep, .036 * ep) + .001)], .0026, dark(manche, .8))
+                    mb.torus((0, y, 0), R('avb', y) + .002, .004, dark(manche, .78), seg=12, sides=3)
+            _ligne(mb, [(0, y_, R('avb', y_) + .001) for y_ in (LAV * .1, LAV * .45, LAV * .8)], .0026,
+                   dark(manche, .8))
     elif kind == 'cuisse' and t not in ('robe', 'robe_soiree'):
+        short = L.get('coupe') == 'short'
         for s in (-1, 1):
-            _ligne(mb, [(s * (rad(y, 0, LC, .085 * ep, .062 * ep) + .0008), y, 0) for y in (.05, LC * .5, LC * .97)],
+            _ligne(mb, [(s * (R('cuisse', y) * (1.05 if short else 1) + .0008), y, 0)
+                        for y in ((.05, LC * .3, LC * .56) if short else (.05, LC * .3, LC * .6, LC * .97))],
                    .003, dark(jambe, .76))
-        for k in range(3):                                                                       # plis du genou
+        if L.get('coupe') == 'pince':                                                            # V28 : le pli
+            _ligne(mb, [(0, y, -(R('cuisse', y) + .0009)) for y in (.06, LC * .4, LC * .97)], .0026,
+                   F.mix(jambe, '#ffffff', .18))
+        for k in range(0 if short else 3):                                                       # plis du genou
             y = LC * (.8 + k * .06)
-            rr = rad(y, 0, LC, .085 * ep, .062 * ep) + .001
+            rr = R('cuisse', y) + .001
             _ligne(mb, [(-.035, y, -rr * .94), (0, y + .01, -rr), (.035, y, -rr * .94)], .0034, dark(jambe, .84))
     elif kind == 'tibia':
-        if t not in ('robe', 'robe_soiree'):
+        if t not in ('robe', 'robe_soiree') and L.get('coupe') != 'short':
             for s in (-1, 1):
-                ys = (.03, LT * .38, LT * .88)
-                rs = (.062 * ep, .066 * ep, rad(LT * .88, LT * .38, LT, .066 * ep, .046 * ep))
-                _ligne(mb, [(s * (rr + .0008), y, 0) for y, rr in zip(ys, rs)], .003, dark(jambe, .76))
+                ys = (.03, LT * .3, LT * .6, LT * .88)
+                _ligne(mb, [(s * (R('tibia', y) + .0008), y, 0) for y in ys], .003, dark(jambe, .76))
+            if L.get('coupe') == 'pince':
+                _ligne(mb, [(0, y, -(R('tibia', y) + .0009)) for y in (.03, LT * .5, LT * .9)], .0026,
+                       F.mix(jambe, '#ffffff', .18))
+        if L.get('pompes', 'basket') != 'basket':          # V28 : les autres chaussures ont leurs détails dans persos
+            return mb
         sh = L['chaussures']
         clair = _lum(sh) > 2.2
         T = LT
-        mb.rbox((0, T - .038, -.02), (.05, .016, .06), .006, dark(sh, .9), F.rot_x(-20))       # languette
+        H = PS.chaussure_haut
+        mb.rbox((0, T + H(-.02) - .006, -.02), (.044, .014, .06), .006, dark(sh, .9), F.rot_x(-14))   # languette
         for k in range(3):
+            z = -.035 - k * .038
             for s in (-1, 1):
-                mb.ell((s * .031, T - .029 + k * .011, -.035 - k * .038), (.0055, .004, .0055),
+                mb.ell((s * .026, T + H(z, .026) - .0015, z), (.0055, .004, .0055),
                        '#2a2a33' if clair else '#d0cee0', seg=5, rings=3)                         # œillets
-        mb.rbox((0, T - .03, .087), (.03, .034, .012), .005, dark(sh, .72))                     # tirant du talon
-        mb.rbox((0, T + .036, -.13), (.104, .004, .004), .002, dark(sh, .75))                   # surpiqûre du bout
+        mb.rbox((0, T + H(.084) + .004, .089), (.026, .03, .01), .005, dark(sh, .72))           # tirant du talon
         for s in (-1, 1):
-            _ligne(mb, [(s * .0515, T + .03, -.12), (s * .0525, T + .03, .06)], .0025, dark(sh, .78))
             if 'bandes' in L['acc']:                                                             # bandes des baskets
                 bc = L.get('bandes_col', '#d9433b')
                 for k in range(2):
-                    _ligne(mb, [(s * .0525, T + .03 - k * .012, -.06 + k * .006),
-                                (s * .053, T - .005 - k * .012, .02 + k * .006)], .0035, bc)
+                    _ligne(mb, [(s * .0535, T + .028 - k * .012, -.06 + k * .006),
+                                (s * .0535, T - .002 - k * .012, .02 + k * .006)], .0035, bc)
         sem = '#9a98aa' if clair else '#b8b6c6'
         for k in range(6):                                                                       # crans de semelle
-            mb.box((0, T + .0705, -.19 + k * .045), (.098, .003, .012), sem)
+            mb.box((0, T + .0715, -.19 + k * .045), (.09, .003, .012), sem)
     return mb
 
 

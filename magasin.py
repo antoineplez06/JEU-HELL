@@ -95,7 +95,8 @@ class Objet:
             self.nom = 'le plot'
         self.node = mb.node('objet')
         self.node.reparent_to(self.ent)
-        self.ombre = G.PS.ombre(self.ent)
+        self.ombre = G.PS.ombre(self.ent, lot=True)
+        self._ombre_vue = 0                            # « inconnu » : la 1re mise à jour place l'ombre
         self.ombre.set_scale(.35)
         self.etat = 'sol'
         self.vel = Vec3(0, 0, 0)
@@ -134,8 +135,12 @@ class Objet:
             tag = 'allumée' if getattr(self, 'allumee', False) else ''
         if G.briquet.est_briquet(self):
             tag = G.briquet.etiquette(self)
-        if p.special in ('paquet', 'coke', 'poppers', 'feuilles', 'chewing', 'taz'):
+        if p.special in ('paquet', 'coke', 'poppers', 'feuilles', 'chewing', 'snus'):
             tag = 'x%d' % round(self.cl)
+        if p.special == 'taz':
+            tag = 'x' + ('%.2f' % self.cl).rstrip('0').rstrip('.').replace('.', ',')
+        if p.special == 'puff':
+            tag = '%d taffes' % round(self.cl)
         if p.special in ('beuh', 'shit', 'tabac_rouler'):
             tag = '%d %%' % round(100 * self.cl / max(1, p.cl))
         if p.special == 'joint':
@@ -170,11 +175,18 @@ class Objet:
 
     def maj(self, dt):
         if self.etat in ('main', 'poche'):
-            self.ombre.hide()
+            if self._ombre_vue is not None:
+                self.ombre.hide()
+                self._ombre_vue = None
             return
-        self.ombre.show()
-        self.ombre.set_pos(G.render, self.ent.x, .035, self.ent.z)
-        self.ombre.set_hpr(G.render, 0, 0, 0)
+        pp, hh = self.ent.getPos(), self.ent.getHpr()
+        cle = (pp[0], pp[1], pp[2], hh[0], hh[1], hh[2])
+        if cle != self._ombre_vue:                     # V15 : l'ombre ne bouge que si l'objet a bougé
+            if self._ombre_vue is None:
+                self.ombre.show()
+            self.ombre.set_pos(G.render, self.ent.x, .035, self.ent.z)
+            self.ombre.set_hpr(G.render, 0, 0, 0)
+            self._ombre_vue = cle
         if self.etat != 'vol':
             return
         self.vel.y -= 22 * dt
@@ -282,11 +294,16 @@ def _equiper():
         if fp is not None:
             fp.attacher(None)
         if t:
-            j.rig.tenir(t.ent, .08 if t.p is None or BO.taille(t.p) < .3 else .14)
+            if t.p is not None:
+                dy_, r_ = BO.prise(t.p)                         # V15 : tenu au bon endroit, dans la main
+                j.rig.tenir(t.ent, dy_, r_)
+            else:
+                j.rig.tenir(t.ent, .08, .03)
             t.ent.scale = .75 if t.special == 'plot' else 1.0
         else:
             j.rig.tenir(None)
     j.rig.prop_clope = bool(t is not None and t.p is not None and t.p.special in ('clope', 'joint'))
+    j.rig.prop_puff = bool(t is not None and t.p is not None and t.p.special == 'puff')     # V30 : l'embout aux lèvres
     j.porte = False
 
 
@@ -385,7 +402,9 @@ def lancer():
 def ramasser(o):
     if ajouter(o):
         o.etat = 'main'
-        G.joueur.geste, G.joueur.gt, G.joueur.geste_dur = 'attrape', 0.0, .45
+        # V29 : par terre, on se baisse vraiment (genoux pliés, la main au sol) ; sur une étagère, on attrape
+        bas = o.ent.y < .45
+        G.joueur.geste, G.joueur.gt, G.joueur.geste_dur = ('ramasse', 0.0, 1.0) if bas else ('attrape', 0.0, .45)
         if o.pyramide and dans_pak(o.x, o.z) is False:
             pass
 
@@ -409,6 +428,14 @@ def ouvrir_tabac():
     mouse.locked = False
     G.UI.catalogue('Tabac (sous le comptoir)', BO.par_cat(['tabac']), ETAT['argent'], 0.0,
                    acheter_au_comptoir, fermer_catalogue, "Chut... c'est pas un tabac ici. Le gérant te le passe discrètement.")
+
+
+def ouvrir_vitrine():
+    """V15 : la vitrine à côté de la caisse : les snus (choisis ta puissance) et les puffs (choisis ton goût)."""
+    mouse.locked = False
+    G.UI.catalogue('La vitrine (snus et puffs)', BO.par_cat(['vitrine']), ETAT['argent'], 0.0,
+                   acheter_au_comptoir, fermer_catalogue,
+                   "Snus : du plus léger (4 mg) à l'extrême (50 mg). Puffs : plein de goûts. Le gérant te les passe.")
 
 
 def du():
@@ -618,21 +645,27 @@ def acheter_au_comptoir(p):
     if len(INV) + len(ETAT['anims']) >= MAX_INV:
         G.UI.notif('Tes poches sont pleines ! (%d objets max)' % MAX_INV, color.hex('#ffd166'))
         return
-    if p.cat != 'tabac':
+    if p.cat not in ('tabac', 'vitrine'):
         G.UI.fermer()
         fermer_catalogue()
     payer_argent(round(p.prix * remise(), 2))
     GS['etat'] = 'service'
     GS['t'] = 6.0
     GS['service'] = dict(p=p, phase='aller', t=0.0)
-    if p.cat == 'tabac':
-        o = Objet(p, Vec3(16.4, 1.1, 29.0), paye=True)
+    if p.cat in ('tabac', 'vitrine'):
+        a = Vec3(16.4, 1.1, 29.0) if p.cat == 'tabac' else Vec3(19.7, 1.1, 29.1)
+        o = Objet(p, a, paye=True)
         o.etat = 'anim'
-        ETAT['anims'].append(dict(o=o, t=0.0, a=Vec3(16.4, 1.1, 29.0), dur=.45))
+        ETAT['anims'].append(dict(o=o, t=0.0, a=a, dur=.45))
         GS['etat'], GS['t'] = 'caisse', 4.0
         GS['service'] = None
-        gerant_dit("Tiens. Et t'as rien vu, hein.", 2.0)
-        ouvrir_tabac()                                    # le catalogue reste ouvert : autre chose ?
+        if p.cat == 'tabac':
+            gerant_dit("Tiens. Et t'as rien vu, hein.", 2.0)
+            ouvrir_tabac()                                # le catalogue reste ouvert : autre chose ?
+        else:
+            gerant_dit(rng.choice(["Tiens. Vas-y doucement avec ça." if getattr(p, 'mg', 0) >= 24 else "Et voilà.",
+                                   "Bonne vape." if p.special == 'puff' else "Sous la lèvre, hein. Pas dans le nez."]), 2.2)
+            ouvrir_vitrine()
         return
     gerant_dit("Une %s ? Je te sors ça." % p.nom.split()[0].lower(), 2.0)
 
@@ -675,6 +708,9 @@ def interactions(j):
         r = rayon_proche()
         if r:
             out.append((.5, 'Choisir : ' + r['nom'], lambda r=r: ouvrir_rayon(r)))
+        v = G.D.DATA.get('vitrine_zone')
+        if v and dans_zone(v, j.x, j.z) and G.gerant.etat == 'ok' and GS['etat'] not in ('expulse', 'chasse'):
+            out.append((.25, 'Regarder la vitrine (snus et puffs)', ouvrir_vitrine))
         c = G.D.DATA['comptoir']
         if dans_zone(c, j.x, j.z) and G.gerant.etat == 'ok' and GS['etat'] not in ('expulse', 'chasse'):
             if du() > 0:

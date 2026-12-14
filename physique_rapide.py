@@ -4,8 +4,10 @@ Version compilee (numba) du coeur de la physique des persos : les contraintes de
 (os, articulations) resolues plusieurs fois par image. Environ 10 fois plus rapide que numpy.
 Si numba n'est pas installe, la physique utilise la version numpy (memes resultats).
 """
+import sys
 import numpy as np
 
+_CACHE = not getattr(sys, 'frozen', False)     # dans le .exe, pas de cache numba (il n'a pas les fichiers source)
 try:
     from numba import njit
     DISPO = True
@@ -13,7 +15,7 @@ except Exception:          # numba absent : on garde numpy
     DISPO = False
 
 if DISPO:
-    @njit(cache=True, fastmath=True)
+    @njit(cache=_CACHE, fastmath=True)
     def contraintes(X, CI, CJ, REST, WI, WJ, MINI, iters, rad):
         n = CI.shape[0]
         npt = X.shape[0]
@@ -44,7 +46,7 @@ if DISPO:
 
 
 if DISPO:
-    @njit(cache=True, fastmath=True)
+    @njit(cache=_CACHE, fastmath=True)
     def _ik_nb(out, ia, ic, im, T0, T1, T2, l1, l2):
         ax, ay, az = out[ia, 0], out[ia, 1], out[ia, 2]
         dx, dy, dz = T0 - ax, T1 - ay, T2 - az
@@ -77,7 +79,7 @@ if DISPO:
         out[im, 1] = ay + ny * L
         out[im, 2] = az + nz * L
 
-    @njit(cache=True, fastmath=True)
+    @njit(cache=_CACHE, fastmath=True)
     def recibler(P, out, M, PAR, ENF, delta, lb, la, lc, lt, kt, mode, guidon, vis_d, vis_g):
         out[0, 0] = P[0, 0]
         out[0, 1] = P[0, 1] + (delta if mode == 0 else 0.0)

@@ -57,6 +57,8 @@ def madness(pts, label=''):
     avant = titre_madness()
     MAD['score'] += int(pts)
     MAD['hist'].append(label)
+    G.sauvegarde.noter_madness(label, MAD['score'])
+    G.nuit.noter(label, pts)
     G.competences.gagner_xp('debrouille', pts * .15)      # la folie de la rue apprend la debrouille
     G.UI.popup_madness(int(pts), label)
     G.UI.montrer('madness', 2.5)
@@ -110,6 +112,7 @@ def mourir(cause):
         return
     PV['mort'] = True
     PV['pv'] = 0.0
+    G.sauvegarde.mort()
     a = rng.uniform(0, 6.28)
     if j.etat == 'ko':
         j.ko_t = 9999.0
@@ -119,7 +122,7 @@ def mourir(cause):
         b[0].dire(rng.choice(["Euh... il bouge plus.", "Oh non. Oh non non non.", "Appelez les pompiers !"]), 3.0)
         fin_bagarre(b[0])
     G.UI.notif(cause, color.hex('#ff5a5a'), 3.0)
-    invoke(G.UI.mort, cause, MAD['score'], titre_madness(), G.recommencer, G.quitter, delay=2.4)
+    invoke(G.nuit.finir, 'mort', cause, delay=2.4)          # V19 : réveil aux urgences, écran du lendemain
 
 
 def assomme():
@@ -171,6 +174,12 @@ def frapper():
     if j.etat != 'ok' or G.JS['sitting'] or G.JS['arrete'] or G.objets.monture():
         return
     if j.geste == 'coup' and j.gt < .3:
+        return
+    if G.taz.calin_auto():                         # V15 : sous taz, tout le monde est ton ami : pas de coup
+        if j.btime <= 0:
+            j.dire(rng.choice(["Frapper ? Non... je vous aime trop.", "Viens plutôt là, câlin !",
+                               "La violence, c'est pas mon délire ce soir."]), 1.8, '#ff9ad0')
+        j.geste, j.gt, j.geste_dur = 'calin', 0.0, 1.6
         return
     j.yaw = G.lerp_angle(j.yaw, G.cam_state['yaw'], .7)
     j.geste, j.gt, j.geste_dur = 'coup', 0.0, .36
@@ -299,7 +308,7 @@ def frappe_pnj(p, dmg=None, nom=None):
     j = G.joueur
     d = math.hypot(j.x - p.x, j.z - p.z)
     p.geste, p.gt, p.geste_dur = 'coup', 0.0, .36
-    if d > 1.6 or j.etat != 'ok' or PV['assomme'] > 0:
+    if d > 1.6 or j.etat != 'ok' or PV['assomme'] > 0 or G.minijeu():
         return False
     ind = getattr(p, 'ind', None)
     if dmg is None:

@@ -510,7 +510,7 @@ SCENARIOS += [
                   rate=dict(ko=12, mad=(70, 'Se faire frapper par un jaloux')))]),
         'n3': ("...Tu m'offres un verre ? Après avoir dragué ma copine ? ...C'est très perturbant. Merci. Elle t'aime bien, tu sais. Moi aussi, maintenant.",
                [c("« On est potes, alors. »", rel=3, mad=(60, 'Désamorcer un jaloux'), fin="Potes. Mais tu touches pas à ma copine. Ni à ma Clio.")]),
-    }, ou=DEDANS | DEHORS, si=lambda C: C['sexe'] == 'M' and any(getattr(q, 'ind', {}).get('crush', 0) > 0 for q in __import__('nuit_en_ville').NPCS if getattr(q, 'ind', None))),
+    }, ou=DEDANS | DEHORS, si=lambda C: C['sexe'] == 'M' and any(getattr(q, 'ind', {}).get('crush', 0) > 0 for q in __import__('sys').modules['__main__'].NPCS if getattr(q, 'ind', None))),
     S('shots_roulette', {
         'n0': ("On joue à la roulette des shots ! Six shots : cinq de vodka, un de sauce piquante. Tu tires ?",
                [c("*tirer un shot au hasard*", va='n1'), c("« Je regarde. »", fin="Lâche. *boit le shot piquant et pleure pendant 4 minutes*")]),
@@ -1289,6 +1289,150 @@ SCENARIOS += [
         'n2': ("Sur le nez ? *met la créole sur son nez avec du chewing-gum* ...En vrai, c'est pas mal ? Les gens me regardent. C'est un style.",
                [c("« Tu lances une mode. »", rel=2, flow=.2, mad=(40, 'Créer une mode absurde'), fin="La mode « créole nasale ». Dans six mois, tout le monde la portera. Je te citerai dans mon livre.")]),
     }, ou=DEDANS, si=lambda C: C['sexe'] == 'F'),
+]
+
+# ====================================================================== V24 : la nuit, la mémoire, les soirées
+ETUDIANTE = lambda C: C.get('soir') == 'etudiante'
+SAMEDI = lambda C: C.get('soir') == 'grosse'
+TECHNO = lambda C: C.get('soir') == 'techno'
+APRES = lambda h: (lambda C: C.get('heure', 0) >= h)
+AVANT = lambda h: (lambda C: C.get('heure', 0) < h)
+SOUVENIR = lambda *tags: (lambda C: C.get('souvenir') and (not tags or bool(C.get('souv_tags', set()) & set(tags))))
+
+SCENARIOS += [
+    # ---------------------------------------------------------------- les gens qui se souviennent de toi
+    S('souvenir_bisou', par_pnj=True, poids=6.0, noeuds={
+        'n0': ("Alors ? {quand}, tu m'embrasses, et après plus rien. Pas un message. Pas un emoji. Même pas un pouce.",
+               [c("« J'ai perdu mon téléphone ! » (c'est faux)", va='n1'),
+                c("« J'osais pas t'écrire... »", va='n2'),
+                c("« On s'est embrassés ? Ah oui ! Toi ! »", va='n3', si=IVRE(3))]),
+        'n1': ("Ah ouais ? Il est dans ta main, ton téléphone. Là. Il vient de vibrer.",
+               [c("« ...C'est un téléphone de secours. »", rel=-2, mad=(40, 'Mentir à un bisou'),
+                  fin="Un téléphone de secours. Pour ghoster les gens en sécurité. Bravo."),
+                c("« Ok, j'ai menti. Je suis nul. »", rel=1, fin="Au moins t'avoues. C'est déjà ça. Tu me payes un verre ?")]),
+        'n2': ("*sourit* T'osais pas ? C'est mignon. Bon. On recommence depuis le début ? Salut, moi c'est {prenom}.",
+               [c("« Salut {prenom}. Moi c'est le gars qui a pas osé. »", rel=3, crush=1, mad=(60, 'Rattraper un bisou'),
+                  fin="Ça me va. Cette fois, tu m'écris. Promis ?"),
+                c("*l'embrasser direct*", chance=.5,
+                  reussi=dict(rel=2, crush=1, mad=(120, 'Deuxième bisou'), fin="...Ok. Ça, c'était mieux qu'un message."),
+                  rate=dict(rel=-1, fin="Doucement ! On a dit « depuis le début ». Pas « direct la fin »."))]),
+        'n3': ("« Ah oui, toi » ?! Tu te souviens même pas de mon prénom, hein ?",
+               [c("« ...Jessica ? »", rel=-3, mad=(50, 'Se tromper de prénom'), si=lambda C: C['ind'].get('prenom') != 'Jessica',
+                  fin="C'est pas Jessica. C'est jamais Jessica. Va-t'en."),
+                c("« {prenom}. Je m'en souviens. J'ai juste honte. »", rel=2, fin="Bon. T'es pardonné. À moitié.")]),
+    }, si=SOUVENIR('bisou')),
+    S('souvenir_baston', par_pnj=True, poids=6.0, noeuds={
+        'n0': ("Toi. Je te reconnais. {quand}, tu m'as mis par terre devant tout le monde. J'ai encore la marque.",
+               [c("« Désolé, j'étais pas moi-même. »", va='n1'),
+                c("« Tu veux la revanche ? »", va='n2'),
+                c("« Je me souviens pas. Ça devait pas être important. »", va='n3')]),
+        'n1': ("T'étais qui, alors ? Ton jumeau maléfique ? ...Bon. Si tu t'excuses vraiment, paye-moi un verre et on n'en parle plus.",
+               [c("« Marché conclu. »", argent=-6, rel=3, mad=(50, 'Faire la paix après une baston'),
+                  fin="*trinque* À la paix. Et à ma mâchoire, qui va mieux, merci de demander.", si=ARGENT(6)),
+                c("« J'ai pas d'argent. Juste des excuses. »", rel=1, fin="Des excuses sans verre. C'est pauvre. Mais j'accepte.")]),
+        'n2': ("*craque ses doigts* ...En vrai, non. Mon kiné m'a dit d'arrêter. Mais je te surveille.",
+               [c("« Moi aussi, je te surveille. »", rel=-1, mad=(30, 'Duel de regards'), fin="*vous vous fixez 40 secondes* ...Ok, t'as gagné. Encore."),
+                c("« Ton kiné a raison. »", rel=1, fin="Il a toujours raison. C'est pour ça que je le paye.")]),
+        'n3': ("Pas important ?! *s'étrangle* ...C'est le pire truc qu'on m'ait jamais dit. Même pire que la droite.",
+               [c("*partir lentement*", rel=-2, mad=(60, 'Humilier deux fois la même personne'), fin="REVIENS ! ...Non, en fait, reviens pas.")]),
+    }, si=SOUVENIR('ko_donne', 'bagarre_gagnee')),
+    S('souvenir_pote', par_pnj=True, poids=4.0, noeuds={
+        'n0': ("Mais c'est mon pote de {quand} ! Tu te souviens ? On a refait le monde. Enfin, toi tu parlais, moi j'écoutais pas.",
+               [c("« Bien sûr ! On remet ça ? »", va='n1'), c("« ...On se connaît ? »", va='n2')]),
+        'n1': ("Carrément ! J'ai repensé à ta théorie, d'ailleurs. Celle sur les pigeons. Elle tient la route.",
+               [c("« Les pigeons nous espionnent. Je l'ai toujours dit. »", rel=2, flow=.2, mad=(35, 'Théorie du pigeon (le retour)'),
+                  fin="EXACTEMENT. On devrait écrire un livre. Ou un podcast. Un podcast, c'est moins de travail."),
+                c("« J'ai jamais parlé de pigeons. »", rel=-1, fin="Ah ? Alors c'était quelqu'un d'autre. Tu ressembles à tout le monde, en fait.")]),
+        'n2': ("*vexé* On a passé une heure ensemble ! Tu m'as dit que j'étais ton meilleur ami !",
+               [c("« J'étais bourré. Mais je le pensais. »", rel=2, fin="*ému* C'est le plus beau truc qu'un bourré m'ait jamais dit.")]),
+    }, si=lambda C: C.get('souvenir') and C['rel'] >= 1 and not (C.get('souv_tags', set()) & {'bisou', 'ko_donne', 'bagarre_gagnee'})),
+    # ---------------------------------------------------------------- soirée étudiante (jeudi)
+    S('partiels', {
+        'n0': ("T'as des partiels demain, toi aussi ? Moi j'ai Droit des contrats à 8 h. J'ai relu le titre du cours. C'est déjà ça.",
+               [c("« J'ai révisé toute la semaine. » (c'est faux)", va='n1'),
+                c("« Les partiels, c'est une construction sociale. »", va='n2'),
+                c("« On s'en fiche, c'est jeudi. »", va='n3')]),
+        'n1': ("Toute la semaine ?! T'es un monstre. Dis-moi un truc sur les contrats. Un seul. Vite.",
+               [c("« ...Il faut signer en bas. »", chance=.5,
+                  reussi=dict(rel=2, mad=(40, 'Donner un cours de droit bourré'), fin="C'EST VRAI ! Je vais avoir 10 ! Merci professeur !"),
+                  rate=dict(rel=-1, fin="Ça, même mon chat le sait. Et mon chat est en L1."))]),
+        'n2': ("...T'as raison. Les notes, c'est dans la tête. Je vais pas y aller. Non, j'y vais quand même. Ma mère me tuerait.",
+               [c("« Ta mère est une construction sociale aussi. »", rel=1, mad=(35, 'Philosophie de partiels'),
+                  fin="*réfléchit très fort* ...Non. Ma mère existe. Elle m'a appelé quatre fois ce soir.")]),
+        'n3': ("JEUDI ! *lève son gobelet* À l'échec glorieux ! On se voit au rattrapage !",
+               [c("« Au rattrapage ! »", rel=2, boire=10, flow=.2, mad=(30, 'Trinquer au rattrapage'),
+                  fin="On sera nombreux. Ce sera la vraie soirée étudiante, le rattrapage.")]),
+    }, si=ETUDIANTE, arch={'etudiant', 'hipster', 'skateur'}),
+    S('beer_pong', {
+        'n0': ("Hé ! Il nous manque quelqu'un pour le beer pong. Tu sais viser ? Non ? Parfait, on cherche un perdant.",
+               [c("« Je suis champion du monde de beer pong. »", va='n1'), c("« Je vise comme un pigeon. »", va='n2')]),
+        'n1': ("Champion du monde ?! *te tend la balle* Prouve-le. Un seul lancer. Gobelet du fond.",
+               [c("*lancer avec assurance*", chance=.35,
+                  reussi=dict(rel=3, flow=.4, mad=(90, 'Gobelet du fond au beer pong'), fin="IL L'A MIS ! *tout le monde hurle* LÉGENDE ! LÉGENDE !"),
+                  rate=dict(rel=-1, boire=12, mad=(25, 'Raté au beer pong'), fin="Dans le décolleté du DJ. Bravo, champion. Tu bois."))]),
+        'n2': ("Comme un pigeon ? On adore les pigeons. Bienvenue dans l'équipe « Les Pigeons ».",
+               [c("*jouer quand même*", boire=12, rel=2, mad=(30, 'Rejoindre Les Pigeons'),
+                  fin="On a perdu 10 à 0. C'est notre meilleur score. Les Pigeons sont fiers de toi.")]),
+    }, si=ETUDIANTE, ou=DEDANS),
+    # ---------------------------------------------------------------- samedi : grosse soirée
+    S('story_samedi', {
+        'n0': ("Tu peux me filmer ? Juste une story. Je marche vers la caméra, je me retourne, je ris comme si on m'avait dit un truc drôle.",
+               [c("*filmer*", va='n1'), c("« Personne ne rit comme ça dans la vraie vie. »", va='n2')]),
+        'n1': ("*marche, se retourne, rit* ...Encore. Le rire était trop vrai. Il faut qu'il soit faux, mais naturel. Tu vois ?",
+               [c("*filmer 14 fois*", rel=2, mad=(45, 'Filmer 14 fois la même story'),
+                  fin="La 14e est parfaite ! 3 likes déjà. Dont ma mère. Merci, t'es mon cadreur officiel."),
+                c("*filmer tes pieds par erreur*", rel=-1, mad=(30, 'Saboter une story'), fin="...C'est tes pieds. 400 likes. Je déteste internet.")]),
+        'n2': ("*s'arrête net* ...T'as raison. Je ris jamais comme ça. Je ris comme un phoque. Tu veux entendre ?",
+               [c("« Montre le phoque. »", rel=3, mad=(50, 'Libérer un influenceur'), fin="*rit comme un phoque* ...Ça fait du bien. Je poste ça. Sans filtre.")]),
+    }, si=SAMEDI, arch={'influenceur', 'cadre', 'vieux_beau'}),
+    # ---------------------------------------------------------------- nuit hard techno
+    S('teufeur_bpm', {
+        'n0': ("T'entends ça ? 150 BPM. En dessous, c'est de la musique d'ascenseur. Rumble Doctor, il joue jamais en dessous de 150.",
+               [c("« 150 ? Faible. Moi j'écoute à 200. »", va='n1'), c("« C'est quoi un BPM ? »", va='n2')]),
+        'n1': ("200 ?! *te regarde avec respect* ...T'as un cœur de colibri, toi. On danse ? Pas de pause. Jamais.",
+               [c("*danser 20 minutes sans t'arrêter*", rel=3, flow=.4, mad=(60, 'Tenir le rythme d\'un teufeur'),
+                  fin="T'es des nôtres. Viens au prochain hangar. Pas d'adresse, on te la donnera par pigeon voyageur."),
+                c("« En vrai, je suis fatigué. »", rel=-1, fin="Fatigué ? À 150 BPM ? Retourne au jeudi étudiant.")]),
+        'n2': ("Les battements par minute. Le cœur de la musique. Et le tien, là, il bat à combien ?",
+               [c("*mettre la main sur le cœur et compter*", rel=2, mad=(35, 'Compter son pouls en teuf'),
+                  fin="...Pareil que la musique ? Ça veut dire que t'es né pour ça. Bienvenue.")]),
+    }, si=TECHNO, arch={'teufeur', 'punk', 'gothique'}),
+    # ---------------------------------------------------------------- fin de soirée
+    S('after', {
+        'n0': ("Pssst. La boîte ferme bientôt. On connaît un after. Chez un mec qu'on connaît pas. C'est le meilleur genre d'after.",
+               [c("« Vas-y, c'est où ? »", va='n1'), c("« Chez un inconnu ? Ça finit mal, ce genre d'histoire. »", va='n2')]),
+        'n1': ("Quelque part par là. Ou par là. On suivra la musique. Ou le premier qui a une voiture. Tu viens ?",
+               [c("« Je vous suis. »", rel=2, mad=(45, 'Chercher un after au hasard'),
+                  fin="*vous marchez 10 minutes en rond* ...En fait, c'était la boîte, l'after. On est revenus devant."),
+                c("« Je rentre, je suis mort. »", rel=0, fin="Mort ? À cette heure-là ? T'es une légende déchue.")]),
+        'n2': ("Mal ? Au pire on dort dans une baignoire. Au mieux aussi. C'est ça, la vie.",
+               [c("« Philosophie de 4 h du mat'. »", rel=1, mad=(25, 'Philosophie de fin de soirée'), fin="Note-la. Demain matin, elle sera nulle.")]),
+    }, si=lambda C: 28 * 60 <= C.get('heure', 0) < 29 * 60 + 10),
+    S('kebab_aube', {
+        'n0': ("*sort d'un kebab* Le soleil se lève. C'est le moment le plus triste et le plus beau de la nuit. T'as faim ?",
+               [c("« Je meurs de faim. »", va='n1'), c("« Le soleil, c'est un projecteur géant. »", va='n2', si=IVRE(4))]),
+        'n1': ("*te tend la moitié de son kebab* Salade, tomates, oignons. Et un peu de ma dignité. Mange.",
+               [c("*manger le demi-kebab*", rel=3, mad=(40, 'Partager un kebab à l\'aube'),
+                  fin="T'as une tête de lendemain, mais une tête heureuse. Rentre bien. Bois de l'eau.")]),
+        'n2': ("Un projecteur ?! *regarde le ciel* ...Alors qui est sur scène ? ...C'est nous ? C'est nous qui sommes sur scène ?",
+               [c("« On est le spectacle. »", rel=2, mad=(50, 'Révélation de l\'aube'), fin="*applaudit le ciel* Merci ! Merci à tous ! Bonne nuit !")]),
+    }, si=APRES(29 * 60 + 5), ou=DEHORS),
+    S('dernier_metro', {
+        'n0': ("J'ai raté le dernier métro. Comme chaque samedi. Et chaque vendredi. Et des fois le jeudi. Tu me prêtes de quoi prendre un taxi ?",
+               [c("« Tiens, 5 €. »", argent=-5, va='n1', si=ARGENT(5)), c("« Marche. C'est bon pour la santé. »", va='n2')]),
+        'n1': ("5 € ? Un taxi, c'est 40. ...Bon, je vais prendre un kebab avec. C'est pas un taxi, mais ça fait du bien.",
+               [c("« C'est l'intention qui compte. »", rel=2, mad=(20, 'Financer un kebab'), fin="Toi, tu iras au paradis. Ou au moins dans un bon kebab.")]),
+        'n2': ("J'habite à 14 kilomètres. ...Ok. Ok, je marche. Si tu me vois demain dans le journal, c'est ta faute.",
+               [c("« Bon courage, marathonien. »", rel=-1, fin="*part en marchant de travers* Je t'enverrai une carte postale de la banlieue.")]),
+    }, si=APRES(25 * 60 + 30), ou=DEHORS),
+    S('tete_lendemain', {
+        'n0': ("Oh là. T'as une tête... T'as fait quoi hier ? Et pourquoi tu ressors ce soir ?",
+               [c("« Pour soigner le mal par le mal. »", va='n1'), c("« J'ai bu de l'eau, je suis frais. » (c'est faux)", va='n2')]),
+        'n1': ("Le mal par le mal. La philosophie des gens qui ont mal à la tête. Respect.",
+               [c("« Santé. »", rel=2, mad=(25, 'Ressortir avec une gueule de bois'), fin="Santé. Enfin, « santé »... c'est vite dit.")]),
+        'n2': ("Frais ? Tes yeux sont rouges comme un feu de signalisation. Les voitures s'arrêtent quand tu me regardes.",
+               [c("« C'est mon style. »", rel=1, flow=.1, fin="Le style « zombie élégant ». Ça se tente.")]),
+    }, si=lambda C: C.get('gueule', 0) >= 2 and C.get('heure', 0) < 25 * 60),
 ]
 
 PAR_ID = {s['id']: s for s in SCENARIOS}

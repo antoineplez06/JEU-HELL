@@ -170,6 +170,14 @@ NIVEAUX = {
                  'Sage de la fumette', 'Gourou du tonc', 'Légende du bang'],
     'debrouille': ['', 'Touriste égaré', 'Petit malin', 'Renard du trottoir', 'Ninja de supérette',
                    'Arsène Lupin du dimanche', 'Fantôme du quartier', 'Roi de la débrouille'],
+    'coke': ['', 'Renifleur timide', 'Narine du samedi', 'Aspirateur de soirée', 'Tony du pauvre',
+             'Turbo-narine', 'Pablo du quartier', 'Légende de la poudre'],
+    'taz': ['', 'Câlineur débutant', 'Mâchouilleur', 'Ami de tout le monde', 'Pupilles XXL',
+            'Machine à danser', 'Love-guru', 'Légende du dancefloor'],
+    'lsd': ['', 'Touriste du buvard', 'Voyageur', 'Voit des sons', 'Ami des licornes', 'Philosophe cosmique',
+            'Chaman du canapé', 'Légende interdimensionnelle'],
+    'poppers': ['', 'Renifleur de flacon', 'Tête qui tourne', 'Rush hour', 'Fusée de poche', 'Pilote de chasse',
+                'Moteur V8', 'Légende du flacon'],
 }
 
 

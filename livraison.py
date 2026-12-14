@@ -144,7 +144,8 @@ def maj(dt):
         _placer()
         return
     if e == 'attend':
-        ETAT['t'] -= dt
+        if not G.minijeu():                      # V15 : il t'attend pendant que tu es dans un mini-jeu
+            ETAT['t'] -= dt
         ETAT['klaxon_t'] -= dt
         d = math.hypot(j.x - p.x, j.z - p.z)
         if ETAT['klaxon_t'] <= 0:

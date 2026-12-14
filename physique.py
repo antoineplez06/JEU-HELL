@@ -79,7 +79,9 @@ L_TIBIA_N = float(np.linalg.norm(_RN[PIEDG] - _RN[GENOUG]))
 K_TETE = .72          # la main pres du visage reste a la meme place par rapport a la (nouvelle) tete
 ASSIS = ('assis', 'velo', 'velo_cabre', 'velo_superman', 'moby', 'moby_arret', 'moby_donne')
 GUIDON = ('velo', 'velo_cabre', 'moby', 'trott', 'moby_arret')
-VISAGE = ('boire', 'culsec', 'fume', 'telephone', 'gratte', 'selfie')
+VISAGE = ('boire', 'culsec', 'fume', 'telephone', 'gratte', 'selfie', 'snus', 'renifle', 'mange', 'avale', 'langue',
+          'reflechit', 'degout', 'frotte_nez')
+VISAGE2 = ('crie', 'choc')          # V29 : les deux mains au visage
 _ECH = DELTA_BASSIN    # (pour les tests)
 
 _TRONC = [BASSIN, TORSE, EPG, EPD, HANCHEG, HANCHED]
@@ -176,6 +178,7 @@ class Monde:
         self.dt_prev = 1 / 60
         self.boites = None      # (B, 5) : x0, x1, z0, z1, haut
         self.ronds = None       # (C, 4) : x, z, rayon, haut
+        self.ronds_gens = None  # V29 : (N, 4) les gens debout, pour qu'un corps qui tombe ne les traverse pas
         self.bornes = (-70, 70, -34.6, 57.4)
 
     def ajouter(self, taille=1.0, lourd=1.0):
@@ -192,6 +195,7 @@ class Monde:
         self.Xp = np.zeros((N, 3))
         self.T = np.zeros((N, 3))
         self.S = np.ones(M)
+        self.EX = np.zeros(N)       # V27 : muscles en plus, point par point (réflexe de protection en tombant)
         self.char = np.repeat(np.arange(M), NP)
         self.K = np.tile(np.array(MUSCLE), M)
         self.rad = np.tile(np.array(RAYON), M) * tailles[self.char]
@@ -247,7 +251,7 @@ class Monde:
         Xp[:] = X
         X += v
         X[:, 1] -= self.g * dt * (dt + self.dt_prev) * .5
-        k = np.clip(self.K * S, 0, .92)
+        k = np.clip(self.K * S + self.EX, 0, .92)
         a = 1 - (1 - k) ** (dt * 60)
         X += (self.T - X) * a[:, None]
         if self.flat is not None:
@@ -291,6 +295,8 @@ class Monde:
         idx = self.libres()
         if len(idx) == 0:
             return
+        for _ in range(3):
+            self._entre_corps(idx)
         X, Xp = self.X, self.Xp
         r = self.rad[idx]
         if self.boites is not None and len(self.boites):
@@ -318,8 +324,9 @@ class Monde:
                 # rebond amorti : on supprime la vitesse qui rentre dans le mur
                 ax = np.where(kk < 2, 0, np.where(kk < 4, 2, 1))
                 Xp[gi, ax] = X[gi, ax] + (Xp[gi, ax] - X[gi, ax]) * -.25
-        if self.ronds is not None and len(self.ronds):
-            C = self.ronds
+        for C, mou in ((self.ronds, 1.0), (self.ronds_gens, 1.0)):
+            if C is None or not len(C):
+                continue
             P = X[idx]
             dx = P[:, 0:1] - C[:, 0]
             dz = P[:, 2:3] - C[:, 1]
@@ -329,10 +336,37 @@ class Monde:
             if ins.any():
                 pi, ci = np.nonzero(ins)
                 dd = np.sqrt(np.maximum(d2[pi, ci], 1e-8))
-                push = (rr[pi, ci] - dd) / dd
+                push = (rr[pi, ci] - dd) / dd * mou
                 gi = idx[pi]
                 np.add.at(X, (gi, 0), dx[pi, ci] * push)
                 np.add.at(X, (gi, 2), dz[pi, ci] * push)
+                if C is self.ronds_gens:
+                    # V29 : contre quelqu'un debout, le corps glisse le long de lui (on enlève la vitesse qui rentre)
+                    Xp[gi, 0] = X[gi, 0] + (Xp[gi, 0] - X[gi, 0]) * .3
+                    Xp[gi, 2] = X[gi, 2] + (Xp[gi, 2] - X[gi, 2]) * .3
+
+    def _entre_corps(self, idx):
+        """V29 : deux corps mous (deux personnes par terre, l'une sur l'autre) ne se traversent plus : leurs points
+        se repoussent (chacun la moitié), comme des sphères."""
+        if len(idx) < 2 or len(idx) > 400:
+            return
+        ch = self.char[idx]
+        if (ch == ch[0]).all():
+            return
+        X, Xp = self.X, self.Xp
+        P = X[idx]
+        r = self.rad[idx]
+        D = P[:, None, :] - P[None, :, :]
+        d2 = (D * D).sum(2)
+        rr = (r[:, None] + r[None, :]) * .9
+        m = (d2 < rr * rr) & (ch[:, None] != ch[None, :])
+        if not m.any():
+            return
+        a, b = np.nonzero(np.triu(m, 1))
+        d = np.sqrt(np.maximum(d2[a, b], 1e-8))
+        c = ((rr[a, b] - d) / d * .5)[:, None] * D[a, b]
+        np.add.at(X, idx[a], c)
+        np.add.at(X, idx[b], -c)
 
     def chocs(self, acteurs, seuil=3.5):
         """points mous rapides qui percutent des persos debout -> [(acteur, vitesse)].
@@ -365,8 +399,62 @@ class Monde:
 # ---------------------------------------------------------------------------
 #  POSES (en coordonnees locales : le perso regarde vers +z)
 # ---------------------------------------------------------------------------
+LOCO = [False]          # V27 : True quand locomotion.py pilote les jambes (pas de rebond/balancement en double)
+
+
+def _excite(P, t, e, g):
+    """V15 : sous taz, debout, il ne tient pas en place : il sautille sur la pointe des pieds, roule des épaules,
+    hoche la tête en rythme, se frotte les mains / serre les poings. e = 0..1 (d'après la dose)."""
+    bpm = 2.1 + .5 * e                                     # en temps par seconde
+    b = t * bpm * 2 * math.pi
+    rebond = abs(math.sin(b)) * (.012 + .03 * e)
+    for i in range(len(P)):
+        if i not in (PIEDG, PIEDD):
+            P[i][1] += rebond
+    P[PIEDG][1] += rebond * .6 * max(0.0, math.sin(b))      # les talons décollent
+    P[PIEDD][1] += rebond * .6 * max(0.0, -math.sin(b))
+    sh = math.sin(b * .5 + g) * (.015 + .03 * e)            # roule des épaules
+    P[EPG][1] += sh
+    P[EPD][1] -= sh
+    P[TORSE][0] += sh * .6
+    P[TETE][2] += math.sin(b) * (.01 + .025 * e)            # hoche la tête
+    P[TETE][0] += math.sin(t * 1.7 + g) * .025 * e          # regarde partout
+    frot = math.sin(t * 11.0) * .018 * e                    # se frotte les mains devant lui
+    P[COUDEG], P[COUDED] = [-.3, .82, .12], [.3, .82, .12]
+    P[MAING] = [-.05 + frot, .96 + .5 * rebond, .3]
+    P[MAIND] = [.05 - frot, .96 + .5 * rebond, .3]
+    if math.sin(t * .37 + g) > .55:                         # par moments : les poings serrés qui pompent
+        pomp = abs(math.sin(b)) * .08 * e
+        P[MAING] = [-.2, 1.0 + pomp, .26]
+        P[MAIND] = [.2, 1.0 + pomp, .26]
+    return P
+
+
+EXCITE = [0.0]       # V15 : intensité de l'agitation (taz) pour la pose 'excite' du joueur
+
+
+def _e(x):
+    """V29 : départ lent, arrivée lente (« slow in / slow out » des animateurs)."""
+    x = 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
+    return x * x * (3 - 2 * x)
+
+
+def _seg(t, a, b):
+    """0 avant a, 1 après b, et entre les deux une transition douce."""
+    return _e((t - a) / (b - a)) if b > a else float(t >= a)
+
+
+def _mx(a, b, k):
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+
+
 def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None, gt=0.0, graine=0.0):
     """les 15 points cibles dans le gabarit d'origine (REPOS_ANCIEN)."""
+    if etat == 'excite':
+        P = _pose_brute('debout', t, phase, vit, course, porte, geste, gt, graine)
+        if geste is None:
+            P = _excite(P, t, EXCITE[0], graine)
+        return P
     P = [list(p) for p in REPOS_ANCIEN]
     if etat == 'assis':
         P[BASSIN] = [0, .6, -.05]
@@ -464,6 +552,29 @@ def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None
         P[TETE] = [0, 1.38, .08]
         P[COUDEG], P[COUDED] = [-.22, .78, .12], [.22, .78, .12]
         P[MAING], P[MAIND] = [-.07, .6, .2], [.07, .6, .2]
+    elif etat == 'releve_4':
+        # V27 : relevé, face contre terre : à quatre pattes (mains et genoux au sol)
+        P[BASSIN] = [0, .42, -.16]
+        P[TORSE] = [0, .5, .22]
+        P[TETE] = [0, .6, .46]
+        P[EPG], P[EPD] = [-.22, .52, .26], [.22, .52, .26]
+        P[COUDEG], P[COUDED] = [-.24, .3, .3], [.24, .3, .3]
+        P[MAING], P[MAIND] = [-.23, .08, .34], [.23, .08, .34]
+        P[HANCHEG], P[HANCHED] = [-.12, .4, -.16], [.12, .4, -.16]
+        P[GENOUG], P[GENOUD] = [-.13, .08, -.02], [.13, .08, -.02]
+        P[PIEDG], P[PIEDD] = [-.13, .08, -.34], [.13, .08, -.34]
+        P[TETE][1] += math.sin(t * 2.0) * .01
+    elif etat == 'releve_dos':
+        # V27 : relevé, sur le dos : on s'assoit d'abord, appuyé sur les mains derrière soi
+        P[BASSIN] = [0, .2, -.02]
+        P[TORSE] = [0, .55, -.1]
+        P[TETE] = [0, .92, -.06]
+        P[EPG], P[EPD] = [-.25, .5, -.1], [.25, .5, -.1]
+        P[COUDEG], P[COUDED] = [-.3, .3, -.24], [.3, .3, -.24]
+        P[MAING], P[MAIND] = [-.3, .08, -.32], [.3, .08, -.32]
+        P[HANCHEG], P[HANCHED] = [-.12, .2, -.02], [.12, .2, -.02]
+        P[GENOUG], P[GENOUD] = [-.13, .38, .28], [.13, .38, .28]
+        P[PIEDG], P[PIEDD] = [-.13, .08, .52], [.13, .08, .52]
     elif etat == 'releve':
         P[BASSIN] = [0, .36, -.06]
         P[TORSE] = [0, .76, .14]
@@ -480,7 +591,10 @@ def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None
         P[COUDEG], P[COUDED] = [-.4, 1.12, 0], [.4, 1.12, 0]
         P[MAING], P[MAIND] = [-.46, 1.32, .02], [.46, 1.32, .02]
     elif etat.startswith('danse:'):
-        return pose_danse(etat[6:], t, graine, IVRE[0])
+        P_ = pose_danse(etat[6:], t, graine, IVRE[0])
+        if ENERGIE[0] > 1.001:
+            P_ = _ampli_danse(P_, ENERGIE[0], t)
+        return P_
     elif etat.startswith('delire:'):
         import poses_delires
         return poses_delires.pose(etat[7:], t, graine)
@@ -518,15 +632,15 @@ def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None
                 lift = max(0.0, math.cos(ph)) * (.11 + .06 * course) * min(1.0, s * 1.4)
                 P[ft] = [side * .12, .08 + lift, sw * amp]
                 P[kn] = [side * .12, .33 + lift * .6, sw * amp * .5 + .05 + lift * .5]
-            bob = abs(math.cos(phase)) * .035 * s
+            bob = 0.0 if LOCO[0] else abs(math.cos(phase)) * .035 * s     # V27 : locomotion.py fait le rebond
             for i in (BASSIN, TORSE, TETE, EPG, EPD, HANCHEG, HANCHED, COUDEG, COUDED, MAING, MAIND):
-                P[i][1] += bob - .02 * s
+                P[i][1] += bob - (0.0 if LOCO[0] else .02 * s)
             lean = .05 * s + .1 * course
             P[TORSE][2] += lean
             P[TETE][2] += lean * 1.3
             P[EPG][2] += lean * .8
             P[EPD][2] += lean * .8
-            sway = math.sin(phase) * .025
+            sway = 0.0 if LOCO[0] else math.sin(phase) * .025
             P[BASSIN][0] += sway
             P[TORSE][0] -= sway * .5
             rot = math.sin(phase) * .035 * min(1.0, s)
@@ -536,18 +650,28 @@ def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None
             P[HANCHED][2] += rot * .6
             P[TETE][1] -= bob * .4
             if course > .3:
-                # course : les bras battent dans tous les sens (facon TABS)
-                fl = math.sin(phase * 2) * .06
+                # V27 : course réaliste : coudes pliés à angle droit, les bras pompent d'avant en arrière près du
+                # corps (la main monte à hauteur de poitrine devant, le coude part loin derrière), opposés aux jambes.
+                # Il reste un petit flottement (TABS) qui grandit avec la vitesse.
+                fl = math.sin(phase * 2) * .015 * course
                 for side, (el, hd) in ((-1, (COUDEG, MAING)), (1, (COUDED, MAIND))):
                     sw = math.sin(phase + (math.pi if side < 0 else 0))
-                    P[el] = [side * .38, .9 + fl, sw * .16]
-                    P[hd] = [side * .42, .82 + sw * .12, sw * .34 + .05]
+                    th = (.8 if sw > 0 else .55) * sw * min(1.0, course)
+                    ex, ey, ez = side * .3, 1.0 - .23 * math.cos(th), .23 * math.sin(th) - .02
+                    phi = th + 1.45
+                    P[el] = [ex, ey + fl, ez]
+                    P[hd] = [side * .24, ey - .21 * math.cos(phi) + fl, ez + .21 * math.sin(phi)]
+                P[TORSE][0] += math.sin(phase) * .012          # les épaules tournent un peu avec les bras
+                P[TETE][2] -= .03                              # le regard reste devant (pas la tête en avant)
             else:
                 for side, (el, hd) in ((-1, (COUDEG, MAING)), (1, (COUDED, MAIND))):
                     sw = math.sin(phase + (math.pi if side < 0 else 0))
-                    P[el][2] += sw * .1 * s
-                    P[hd][2] += sw * .22 * s
-                    P[hd][1] += abs(sw) * .04 * s
+                    # V21 : le bras qui part devant plie au coude (la main remonte), celui de derrière reste tendu ;
+                    # les mains restent un peu devant le corps (avant : deux bâtons qui se balançaient)
+                    P[el][2] += sw * .09 * s
+                    P[el][0] += side * .012 * s
+                    P[hd][2] += (sw * .2 + .03) * s
+                    P[hd][1] += (max(0.0, sw) * .075 + abs(sw) * .02) * s
         else:
             br = math.sin(t * 1.6 + graine) * .007
             for i in (TORSE, TETE, EPG, EPD):
@@ -656,6 +780,82 @@ def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None
         P[MAIND][1] += math.sin(t * 5 + graine) * .01            # le pouce qui scrolle
         P[TETE][2] += .06
         P[TETE][1] -= .04
+    elif geste == 'boire_gros':
+        # V15 : une bouteille énorme (6 L) : la main droite au goulot devant la bouche, la gauche porte le cul
+        k = min(1.0, gt / .45)
+        k = k * k * (3 - 2 * k)
+        g2 = max(0.0, min(1.0, (gt - .45) / 1.2))
+        # l'avant-bras droit remonte vers l'avant : la bouteille (tenue au milieu) penche, le goulot vers la bouche
+        P[COUDED] = [.27 - .03 * k, .8 + .2 * k, .12 + .1 * k]
+        P[MAIND] = [.12 - .08 * k, .7 + .5 * k + .04 * g2, .3 + .02 * k]
+        P[COUDEG] = [-.3 + .08 * k, .8 + .14 * k, .1 + .12 * k]
+        P[MAING] = [-.14 + .12 * k, .72 + .42 * k + .06 * g2, .3 + .14 * k]
+        P[TETE][2] -= (.12 + .06 * g2) * k
+        P[TETE][1] += (.012 + .007 * math.sin(gt * 8)) * k
+        P[TORSE][2] -= .06 * k
+    elif geste == 'dechirer':
+        # V15 : paquet neuf : le pouce ouvre le couvercle, l'autre main arrache le papier argenté d'un coup sec
+        k = min(1.0, gt / .3)
+        k = k * k * (3 - 2 * k)
+        arr = max(0.0, min(1.0, (gt - .6) / .25))
+        P[COUDEG], P[COUDED] = [-.3, .84, .14], [.3, .86, .14]
+        P[MAING] = [-.05, .98 * k + .86 * (1 - k), .3]
+        P[MAIND] = [.02 + .16 * arr, (.99 + .1 * arr) * k + .86 * (1 - k), .3 - .04 * arr]
+        P[TETE][2] += .05 * k
+        P[TETE][1] -= .03 * k
+    elif geste == 'sortir_clope':
+        # V15 : sortir une clope : la gauche tient le paquet, tapote, la droite tire la clope du bout des doigts
+        k = min(1.0, gt / .25)
+        k = k * k * (3 - 2 * k)
+        tap = abs(math.sin(gt * 18.0)) * .015 * (gt < .45)
+        tire = max(0.0, min(1.0, (gt - .45) / .4))
+        P[COUDEG], P[COUDED] = [-.3, .84, .14], [.3, .86, .14]
+        P[MAING] = [-.04, .97 - tap, .3]
+        P[MAIND] = [.0 + .06 * tire, .99 + .1 * tire, .31 - .02 * tire]
+        P[TETE][2] += .05 * k
+        P[TETE][1] -= .03 * k
+    elif geste == 'laver':
+        # V15 : se laver les mains : penché sur le lavabo, les mains qui frottent sous l'eau
+        k = min(1.0, gt / .35)
+        k = k * k * (3 - 2 * k)
+        fr = math.sin(gt * 13.0) * .03 * k
+        P[TORSE][2] += .08 * k
+        P[TETE][2] += .1 * k
+        P[TETE][1] -= .04 * k
+        P[COUDEG], P[COUDED] = [-.28, .82, .16], [.28, .82, .16]
+        P[MAING] = [-.05 + fr, .86 - .02 * k, .36]
+        P[MAIND] = [.05 - fr, .86 + .02 * math.sin(gt * 13.0 + 1.0) * k, .36]
+    elif geste == 'snus_boite':
+        # V15 : la boîte de snus ouverte dans la main gauche, la droite pioche un sachet
+        k = min(1.0, gt / .3)
+        k = k * k * (3 - 2 * k)
+        pi = abs(math.sin(gt * 9.0)) * .02
+        P[COUDEG], P[COUDED] = [-.3, .82, .14], [.3, .84, .14]
+        P[MAING] = [-.06, .9 + .04 * k, .3]
+        P[MAIND] = [.03, .93 + .04 * k + pi, .31]
+        P[TETE][2] += .05 * k
+        P[TETE][1] -= .03 * k
+    elif geste == 'snus':
+        # V15 : l'index soulève la lèvre du haut, le pouce glisse le(s) sachet(s) sous la gencive
+        k = min(1.0, gt / .35)
+        k = k * k * (3 - 2 * k)
+        g = max(0.0, min(1.0, (gt - .35) / .7))
+        P[COUDED] = [.3 + .06 * k, .82 + .3 * k, .18]
+        P[MAIND] = [.06 + .04 * k, .86 + .5 * k + .012 * math.sin(gt * 14) * g, .24 + .05 * k]
+        P[COUDEG] = [-.3, .82, .12]
+        P[MAING] = [-.08, .9, .28]
+        P[TETE][2] -= .03 * k
+        P[TETE][1] += .006 * k
+    elif geste == 'table_d':
+        # V15 : attraper / reposer quelque chose sur une table basse à droite (assis)
+        k = min(1.0, gt / .4)
+        k = k * k * (3 - 2 * k)
+        P[COUDED] = [.36 + .06 * k, .8 - .04 * k, .12 + .2 * k]
+        P[MAIND] = [.26 + .22 * k, .74 - .02 * k, .2 + .32 * k]
+        P[TORSE][2] += .1 * k
+        P[TORSE][0] += .04 * k
+        P[TETE][2] += .1 * k
+        P[TETE][0] += .05 * k
     elif geste == 'attrape':
         k = math.sin(min(1.0, gt / .45) * math.pi)
         P[COUDED] = [.28, .95 + .1 * k, .2 + .2 * k]
@@ -744,6 +944,266 @@ def _pose_brute(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None
         P[COUDEG], P[COUDED] = [-.4, 1.05, .05], [.4, 1.05, .05]
         P[TETE][0] += w * .08
         P[TORSE][0] += w * .05
+    # ------------------------------------------------------------------------------------------------------
+    # V29 : un geste à soi pour chaque action. Chaque geste suit les phases d'un vrai geste humain (McNeill,
+    # Kendon) : PRÉPARATION (la main va se placer, parfois avec un petit élan dans l'autre sens = anticipation),
+    # TEMPS FORT (le mouvement qui veut dire quelque chose), MAINTIEN, puis RETOUR au repos (pose() s'en charge
+    # en douceur avec la durée du geste). Les transitions sont « lentes au départ, lentes à l'arrivée ».
+    elif geste == 'crie':
+        # mains en porte-voix : on inspire (épaules qui montent, buste en arrière) puis on crie en avançant
+        k = _seg(gt, 0.0, .22)
+        cr = _seg(gt, .2, .34) * (1.0 - .35 * _seg(gt, .7, 1.1))
+        P[COUDEG], P[COUDED] = [-.26, .86 + .1 * k, .14 + .06 * k], [.26, .86 + .1 * k, .14 + .06 * k]
+        P[MAING], P[MAIND] = [-.06, .9 + .36 * k, .2 + .1 * k], [.06, .9 + .36 * k, .2 + .1 * k]
+        P[EPG][1] += .025 * k * (1 - cr)
+        P[EPD][1] += .025 * k * (1 - cr)
+        P[TORSE][2] += -.04 * k * (1 - cr) + .07 * cr
+        P[TETE][2] += -.03 * k * (1 - cr) + .08 * cr
+        P[TETE][1] += .02 * cr
+    elif geste == 'crie_joie':
+        # poing levé qui pompe (« WOUHOU ! »), tête en arrière
+        k = _seg(gt, 0.0, .18)
+        pump = abs(math.sin(gt * 9.0)) * _seg(gt, .2, .3)
+        P[COUDED] = [.36, 1.12 + .12 * k, .06]
+        P[MAIND] = [.3, 1.3 + .3 * k + .06 * pump, .08]
+        P[COUDEG] = [-.36, .8, .06]
+        P[MAING] = [-.3, .82 + .05 * pump, .18]
+        P[TETE][2] -= .05 * k
+        P[TORSE][2] -= .03 * k
+        P[TETE][1] += .015 * pump
+    elif geste == 'insulte':
+        # la main recule (élan), puis le doigt pointe l'autre ; menton en avant, buste penché
+        k = _seg(gt, .06, .26)
+        a = _seg(gt, 0.0, .08) * (1.0 - k)
+        beat = math.sin(gt * 7.0) * .025 * _seg(gt, .3, .4)
+        P[COUDED] = [.32, .98 + .04 * k, .14 + .12 * k - .06 * a]
+        P[MAIND] = [.2, 1.1 + .04 * k + beat, .3 + .3 * k - .12 * a]
+        P[COUDEG] = [-.34, .78, 0.0]
+        P[MAING] = [-.3, .62, .08]
+        P[TORSE][2] += .07 * k
+        P[TETE][2] += .09 * k
+        P[TETE][1] += .015 * k
+    elif geste == 'pique':
+        # vol : la main part vite chercher en bas devant, puis file se cacher dans le dos ; on regarde autour
+        r = _seg(gt, 0.0, .14)
+        b = _seg(gt, .22, .42)
+        P[COUDED] = _mx(_mx(P[COUDED], [.3, .86, .16], r), [.3, .82, -.12], b)
+        P[MAIND] = _mx(_mx(P[MAIND], [.18, .84, .5], r), [.14, .66, -.26], b)
+        P[TORSE][2] += .1 * r * (1.0 - b)
+        P[TETE][2] += .06 * r * (1.0 - b)
+        P[TETE][0] += .06 * b * math.sin(gt * 7.0)
+    elif geste == 'tend':
+        # donner : petit recul, le bras se tend paume vers le haut, on se penche un peu vers l'autre
+        k = _seg(gt, .06, .34)
+        a = _seg(gt, 0.0, .07) * (1.0 - _seg(gt, .07, .2))
+        P[COUDED] = [.3, .86 + .08 * k, .14 + .16 * k - .04 * a]
+        P[MAIND] = [.16, .9 + .1 * k, .3 + .32 * k - .06 * a]
+        P[TORSE][2] += .05 * k
+        P[TETE][2] += .04 * k
+        P[TETE][1] -= .02 * k
+    elif geste == 'renifle':
+        # l'index bouche une narine, la tête plonge... et remonte d'un coup en reniflant (épaules qui sautent)
+        k = _seg(gt, 0.0, .2)
+        up = _seg(gt, .45, .58)
+        sn = _seg(gt, .38, .46) * (1.0 - _seg(gt, .56, .9))
+        P[COUDED] = [.26, .84 + .1 * k, .16 + .06 * k]          # coude bas devant (pas « en aile de poulet »)
+        P[MAIND] = [.06, .9 + .42 * k, .26]
+        P[TORSE][2] += .1 * k * (1.0 - up)
+        P[TETE][2] += .1 * k * (1.0 - up) - .08 * up * (1.0 - _seg(gt, .8, 1.2))
+        P[TETE][1] -= .04 * k * (1.0 - up)
+        P[EPG][1] += .03 * sn
+        P[EPD][1] += .03 * sn
+    elif geste == 'frotte_nez':
+        # V30 : après une trace, l'index frotte sous le nez de gauche à droite (et essuie la poudre), la tête recule
+        k = _seg(gt, 0.0, .2) * (1.0 - _seg(gt, .75, .95))
+        w = math.sin(gt * 26.0) * .025 * _seg(gt, .2, .3)
+        P[COUDED] = [.27, .86 + .08 * k, .16 + .06 * k]
+        P[MAIND] = [.03 + w, .9 + .38 * k, .27]
+        P[TETE][2] -= .015 * k
+        P[TETE][1] += .005 * k
+    elif geste == 'mange':
+        # croquer : la main monte à la bouche, redescend un peu ; la mâchoire mâche (la tête bouge à peine)
+        k = _seg(gt, 0.0, .25) * (1.0 - .6 * _seg(gt, .55, .8))
+        ch = math.sin(gt * 11.0) * .008 * _seg(gt, .3, .4)
+        P[COUDED] = [.27, .84 + .1 * k, .16 + .06 * k]
+        P[MAIND] = [.1, .9 + .38 * k, .26 + .02 * k]
+        P[COUDEG] = [-.3, .84, .12]
+        P[MAING] = [-.12, .9, .26]
+        P[TETE][2] += .04 * k
+        P[TETE][1] += ch
+    elif geste == 'avale':
+        # un cachet : la main à la bouche, puis la tête part en arrière pour avaler
+        k = _seg(gt, 0.0, .2) * (1.0 - _seg(gt, .4, .6))
+        b = _seg(gt, .35, .55) * (1.0 - _seg(gt, .9, 1.2))
+        P[COUDED] = [.27, .84 + .1 * k, .16 + .06 * k]
+        P[MAIND] = [.08, .88 + .42 * k, .27]
+        P[TETE][2] -= .12 * b
+        P[TETE][1] += .01 * b
+        P[TORSE][2] -= .03 * b
+    elif geste == 'langue':
+        # un buvard sur la langue : la main reste devant la bouche, la tête s'avance un peu
+        k = _seg(gt, 0.0, .25) * (1.0 - _seg(gt, .8, 1.0))
+        P[COUDED] = [.27, .84 + .1 * k, .16 + .06 * k]
+        P[MAIND] = [.07, .88 + .42 * k, .28]
+        P[TETE][2] += .04 * k
+    elif geste == 'drague':
+        # main sur la hanche, l'autre ouverte qui accompagne la phrase ; tête penchée, hanche qui sort
+        k = _seg(gt, 0.0, .3)
+        P[COUDEG] = [-.42, .8, -.04]
+        P[MAING] = [-.22, .62, -.02]
+        P[COUDED] = [.32, .88 + .06 * k, .16]
+        P[MAIND] = [.2, .98 + .08 * k + .02 * math.sin(gt * 3.0), .34]
+        P[TORSE][2] += .05 * k
+        P[TORSE][0] += .03 * k
+        P[TETE][0] += .05 * k
+        P[TETE][2] += .04 * k
+        P[BASSIN][0] -= .03 * k
+    elif geste == 'reflechit':
+        # philosopher : main au menton, l'autre bras sous le coude ; puis l'index se lève (« et si... »)
+        k = _seg(gt, 0.0, .35)
+        idx = _seg(gt, .9, 1.1)
+        P[COUDEG] = [-.3, .8, .14]
+        P[MAING] = [.06, .84, .24]
+        P[COUDED] = [.24, .86 + .1 * idx, .2]
+        P[MAIND] = [.06 + .1 * idx, 1.26 + .1 * idx, .2 + .04 * idx]
+        P[TETE][2] -= .03 * k
+        P[TETE][1] += .01 * k
+        P[TETE][0] += .03 * math.sin(gt * .8)
+    elif geste == 'raconte':
+        # raconter sa vie : les deux mains ouvertes qui dessinent l'histoire, en rythme
+        a = math.sin(gt * 4.2 + graine)
+        b = math.sin(gt * 2.3 + 1.0 + graine)
+        P[COUDEG] = [-.38, .86 + .04 * a, .12]
+        P[MAING] = [-.36 - .08 * b, .98 + .08 * a, .3]
+        P[COUDED] = [.38, .86 - .04 * a, .12]
+        P[MAIND] = [.36 + .08 * b, .98 - .06 * a, .3]
+        P[TORSE][2] += .03
+        P[TETE][1] += .015 * math.sin(gt * 5.0)
+        P[TETE][0] += .03 * b
+    elif geste == 'declame':
+        # un poème : main sur le cœur, l'autre bras vers le ciel, le regard en l'air
+        k = _seg(gt, 0.0, .4)
+        sw = math.sin(gt * 1.5) * .02
+        P[COUDEG] = [-.28, .86, .16]
+        P[MAING] = [-.06, .96, .2]
+        P[COUDED] = [.42, 1.1 + .1 * k, .12]
+        P[MAIND] = [.52, 1.3 + .2 * k + sw, .2]
+        P[TETE][2] -= .06 * k
+        P[TORSE][2] -= .03 * k
+        P[TORSE][0] += sw
+    elif geste == 'pointe':
+        # « regarde là-bas ! » : le bras se tend sur le côté, la tête suit
+        k = _seg(gt, .05, .25)
+        P[COUDED] = [.4, 1.02 + .06 * k, .06 + .06 * k]
+        P[MAIND] = [.62, 1.14 + .06 * k, .22 + .08 * k]
+        P[COUDEG] = [-.34, .8, .02]
+        P[MAING] = [-.32, .62, .08]
+        P[TETE][0] += .08 * k
+        P[TORSE][0] += .02 * k
+    elif geste == 'toque':
+        # frapper à une porte : le poing se lève et cogne trois fois
+        k = _seg(gt, 0.0, .2)
+        kn = max(0.0, math.sin(gt * 16.0)) ** 2 * _seg(gt, .2, .25) * (1.0 - _seg(gt, .95, 1.05))
+        P[COUDED] = [.3, 1.0 + .08 * k, .16 + .1 * k]
+        P[MAIND] = [.12, 1.12 + .06 * k, .36 + .1 * k + .07 * kn]
+        P[TETE][2] += .03 * k
+    elif geste == 'poignee':
+        # une poignée de porte : on tend la main, on attrape, on tourne
+        k = _seg(gt, 0.0, .25)
+        tr = _seg(gt, .3, .5)
+        P[COUDED] = [.3, .84 + .04 * k, .14 + .14 * k]
+        P[MAIND] = [.18 + .02 * tr, .82 + .04 * k - .02 * tr, .34 + .26 * k]
+        P[TORSE][2] += .06 * k
+        P[TETE][2] += .04 * k
+    elif geste == 'ramasse':
+        # ramasser par terre : on plie les genoux (le dos reste à peu près droit), la main va au sol, on remonte
+        d = _seg(gt, 0.0, .35) * (1.0 - _seg(gt, .6, .95))
+        for i in (BASSIN, HANCHEG, HANCHED):
+            P[i][1] -= .24 * d
+            P[i][2] -= .08 * d
+        for i in (GENOUG, GENOUD):
+            P[i][1] -= .08 * d
+            P[i][2] += .16 * d
+        for i, dy, dz in ((TORSE, .32, .2), (TETE, .38, .3), (EPG, .34, .2), (EPD, .34, .22)):
+            P[i][1] -= dy * d
+            P[i][2] += dz * d
+        P[COUDED] = [.28, .76 - .5 * d, .1 + .26 * d]          # le bras droit descend jusqu'au sol
+        P[MAIND] = [.22, .53 - .45 * d, .04 + .4 * d]
+        P[COUDEG] = [-.31, .76 - .3 * d, .01 + .16 * d]
+        P[MAING] = [-.3, .53 - .22 * d, .04 + .24 * d]
+    elif geste == 'photo':
+        # prendre une photo : le téléphone à deux mains devant soi, à bout de bras ; clic
+        k = _seg(gt, 0.0, .3)
+        clic = _seg(gt, .6, .65) * (1.0 - _seg(gt, .7, .8))
+        P[COUDEG], P[COUDED] = [-.28, .86 + .04 * k, .22], [.28, .86 + .04 * k, .22]
+        P[MAING] = [-.1, .98 + .16 * k, .42 + .06 * k]
+        P[MAIND] = [.1, .98 + .16 * k - .01 * clic, .42 + .06 * k]
+        P[TETE][2] += .02 * k
+    elif geste == 'salut':
+        # coucou : la main se lève à côté de la tête et fait des petits signes
+        k = _seg(gt, 0.0, .25)
+        w = math.sin(gt * 12.0) * .05 * _seg(gt, .25, .3)
+        P[COUDED] = [.4, 1.1 + .06 * k, .06]
+        P[MAIND] = [.38 + w, 1.36 + .08 * k, .12]
+        P[TETE][0] += .02 * k
+    elif geste == 'degout':
+        # beurk : on recule, la main devant le nez, la tête se détourne
+        k = _seg(gt, 0.0, .2)
+        P[TORSE][2] -= .06 * k
+        P[TETE][2] -= .08 * k
+        P[TETE][0] -= .07 * k
+        P[BASSIN][2] -= .03 * k
+        P[COUDED] = [.26, .86 + .08 * k, .18]
+        P[MAIND] = [.06, 1.1 + .2 * k, .26]
+    elif geste == 'pointe_rire':
+        # on montre du doigt en se tenant le ventre de rire
+        b = abs(math.sin(gt * 9.0))
+        k = _seg(gt, 0.0, .2)
+        P[COUDED] = [.36, .9 + .1 * k, .12]
+        P[MAIND] = [.32, .9 + .16 * k + .02 * b, .2 + .26 * k]
+        P[COUDEG] = [-.3, .8, .12]
+        P[MAING] = [-.08, .74, .24]
+        P[TORSE][2] -= (.03 + .02 * b) * k
+        P[TETE][2] -= .05 * k
+        P[TETE][1] += .01 * b * k
+    elif geste == 'choc':
+        # choqué : les deux mains devant la bouche, petit recul
+        k = _seg(gt, 0.0, .15)
+        P[COUDEG], P[COUDED] = [-.26, .88 + .08 * k, .18], [.26, .88 + .08 * k, .18]
+        P[MAING], P[MAIND] = [-.07, 1.18 + .1 * k, .28], [.07, 1.18 + .1 * k, .28]
+        P[TORSE][2] -= .04 * k
+        P[TETE][2] -= .04 * k
+    elif geste == 'trinque':
+        # santé ! le verre se lève devant soi, petit coup en avant, puis on boit (boire prend le relais)
+        k = _seg(gt, 0.0, .25)
+        tk = _seg(gt, .3, .38) * (1.0 - _seg(gt, .4, .55))
+        P[COUDED] = [.34, .96 + .16 * k, .16 + .06 * k]
+        P[MAIND] = [.2, 1.08 + .24 * k, .36 + .1 * k + .06 * tk]
+        P[TETE][1] += .01 * k
+    elif geste == 'applaudit':
+        # on applaudit : les mains se rencontrent devant la poitrine, vite
+        c = abs(math.sin(gt * 11.0))
+        k = _seg(gt, 0.0, .2)
+        P[COUDEG], P[COUDED] = [-.3, .86 + .06 * k, .16], [.3, .86 + .06 * k, .16]
+        P[MAING] = [-.05 - .09 * c, .98 + .04 * k, .32]
+        P[MAIND] = [.05 + .09 * c, .98 + .04 * k, .32]
+    elif geste == 'planque':
+        # planquer dans le caleçon : la main plonge devant le bassin, la tête regarde à gauche, à droite
+        k = _seg(gt, 0.0, .25) * (1.0 - _seg(gt, .8, 1.0))
+        P[COUDED] = [.3, .76, .1 + .06 * k]
+        P[MAIND] = [.08, .6 - .06 * k, .16]
+        P[TETE][0] += .09 * math.sin(gt * 6.0) * k
+        P[TORSE][2] += .03 * k
+    elif geste == 'fouille':
+        # fouiller ses poches : poches de devant, puis de derrière
+        a = _seg(gt, .5, .65)
+        tp = math.sin(gt * 14.0) * .012
+        P[COUDEG] = [-.36, .76, .02 - .14 * a]
+        P[COUDED] = [.36, .76, .02 - .14 * a]
+        P[MAING] = [-.22, .6 + tp, .1 - .24 * a]
+        P[MAIND] = [.22, .6 - tp, .1 - .24 * a]
+        P[TETE][2] += .07
+        P[TETE][1] -= .04
     elif geste == 'mou':
         pass
     return P
@@ -760,6 +1220,7 @@ DANSES = [
 ]
 NOMS_DANSES = dict(DANSES)
 IVRE = [0.0]         # rempli par le jeu juste avant de calculer la pose de quelqu'un qui danse
+ENERGIE = [1.0]      # V15 : sous taz (plateau), il danse plus ample et plus fort que tout le monde
 
 
 _BRAS_D = (EPD, COUDED, MAIND)
@@ -775,7 +1236,7 @@ def pose(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None, gt=0.
     P = _pose_brute(etat, t, phase, vit, course, porte, g, gt, graine)
     fade = 1.0
     if g is not None and gd:
-        fade = min(1.0, gt / .22, max(0.0, (gd - gt) / .3))
+        fade = max(0.0, min(1.0, gt / .22, max(0.0, (gd - gt) / .3)))      # (gt < 0 : le geste attend un peu)
         fade = fade * fade * (3 - 2 * fade)
     if g is not None and (miroir or fade < 1.0):
         B = _pose_brute(etat, t, phase, vit, course, porte, None, gt, graine)
@@ -792,7 +1253,8 @@ def pose(etat, t, phase=0.0, vit=0.0, course=0.0, porte=False, geste=None, gt=0.
     mode = 1 if etat in ASSIS else 0
     guidon = etat in GUIDON
     vis = (g in VISAGE) and not guidon and fade > .25
-    return recibler(P, mode, guidon, vis and not miroir, vis and miroir)
+    v2 = (g in VISAGE2) and not guidon and fade > .25
+    return recibler(P, mode, guidon, (vis and not miroir) or v2, (vis and miroir) or v2)
 
 
 def recibler(P, mode=0, guidon=False, visage_d=False, visage_g=False):
@@ -853,6 +1315,19 @@ def _bras(P, side, main, coude):
     i_m, i_c = (MAING, COUDEG) if side < 0 else (MAIND, COUDED)
     P[i_m] = list(main)
     P[i_c] = list(coude)
+
+
+def _ampli_danse(P, a, t):
+    """amplifie les mouvements de danse (bras, tête, rebond) autour de la pose de repos : il se donne à fond."""
+    R = REPOS_ANCIEN
+    for i in (COUDEG, COUDED, MAING, MAIND, TETE):
+        for c in range(3):
+            P[i][c] = R[i][c] + (P[i][c] - R[i][c]) * a
+    b = abs(math.sin(t * 2 * math.pi * 2.2)) * .05 * (a - 1) * 2
+    for i in range(len(P)):
+        P[i][1] += b if i not in (PIEDG, PIEDD) else 0.0
+    P[TETE][1] += .02 * math.sin(t * 2 * math.pi * 4.4) * (a - 1)
+    return P
 
 
 def pose_danse(style, t, g=0.0, ivre=0.0):

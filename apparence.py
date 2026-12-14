@@ -38,21 +38,57 @@ HAUTS = {
                   dict(tenue='tshirt', haut='#f2f0ea', second='#d9d6cc', manches='courtes'), "Les bras à l'air, la honte au cœur."),
     'pull_mamie': ("Pull tricoté par ta mamie (renne compris)", 1, ('hipster', 'mamie'),
                    dict(tenue='cardigan', haut='#b8463a', second='#efe3c8'), "Ironiquement stylé. Ou pas ironiquement."),
+    # V28 : nouvelles pièces
+    'doudoune': ("Doudoune « bibendum » (il fait 12°)", 2, ('etudiant', 'influenceur', 'teufeur'),
+                 dict(tenue='doudoune', haut='#30457a', second='#24345c'), "Tu transpires déjà. Mais tu es iconique."),
+    'bomber': ("Bomber kaki du surplus militaire", 3, ('teufeur', 'hipster', 'skateur', 'punk'),
+               dict(tenue='bomber', haut='#3f4a34', second='#ff8a2a'), "La doublure orange, c'est pour qu'on te retrouve."),
+    'veste_jean': ("Veste en jean de ton père (1994)", 2, ('hipster', 'punk', 'bobo', 'etudiant'),
+                   dict(tenue='veste_jean', haut='#3f5f8a', second='#f2f0ea'), "Elle sent encore l'after-shave du siècle dernier."),
+    'maillot_foot': ("Maillot de foot floqué « 10 »", 1, ('sportif', 'etudiant', 'teufeur'),
+                     dict(tenue='maillot', haut='#2a5fb0', second='#f2f0f5', numero=10),
+                     "Tu n'as pas touché un ballon depuis le collège."),
+    # V20 : fringues à débloquer (programme.py)
+    'veste_aube': ("La veste trouvée sur un banc (pas à toi)", 3, ('teufeur', 'hipster', 'punk'),
+                   dict(tenue='cuir', haut='#6b4a32', second='#3a2a20'), "Elle n'est pas à toi. Elle te va très bien."),
+    'tshirt_techno': ("T-shirt « Hard Techno Only »", 2, ('teufeur', 'punk', 'gothique'),
+                      dict(tenue='tshirt', haut='#141418', second='#ff2a2a'), "150 BPM minimum, sinon tu dors."),
+    'sweat_velours': ("Sweat « Le Velours » (cadeau de la boîte)", 3, ('etudiant', 'teufeur', 'influenceur'),
+                      dict(tenue='sweat', haut='#5a1e3c', second='#ffd166'), "Momo te fait un petit signe de tête."),
 }
-BAS = {
-    'jean_troue': ("Jean troué (pas exprès)", 1, ('etudiant', 'punk'), dict(bas='#3c4a6e'), ""),
-    'jogging': ("Jogging gris « de sortie »", 0, ('teufeur', 'etudiant'), dict(bas='#7a7d86'), ""),
-    'chino': ("Chino beige taché de sauce", 2, ('cadre', 'hipster'), dict(bas='#c9b48a'), ""),
-    'pantalon_costume': ("Pantalon de costume brillant aux genoux", 3, ('cadre',), dict(bas='#2c3346'), ""),
-    'short_bain': ("Short de bain (en décembre)", 0, ('touriste',), dict(bas='#2fa3a0'), ""),
-    'jean_slim': ("Jean slim qui coupe la circulation", 2, ('hipster', 'influenceur'), dict(bas='#22283a'), ""),
+A_DEBLOQUER = ('veste_aube', 'tshirt_techno', 'sweat_velours')      # visibles une fois débloquées
+
+
+def disponible(k):
+    if k not in A_DEBLOQUER:
+        return True
+    try:
+        import programme
+        return programme.debloque(k)
+    except Exception:
+        return False
+BAS = {          # V28 : chaque bas a sa coupe (persos.rayon_membre / membre_mesh)
+    'jean_troue': ("Jean troué (pas exprès)", 1, ('etudiant', 'punk'), dict(bas='#3c4a6e', coupe='troue'), ""),
+    'jogging': ("Jogging gris « de sortie »", 0, ('teufeur', 'etudiant'), dict(bas='#7a7d86', coupe='jogging'), ""),
+    'chino': ("Chino beige taché de sauce", 2, ('cadre', 'hipster'), dict(bas='#c9b48a', coupe='droit'), ""),
+    'pantalon_costume': ("Pantalon de costume brillant aux genoux", 3, ('cadre',), dict(bas='#2c3346', coupe='pince'), ""),
+    'short_bain': ("Short de bain (en décembre)", 0, ('touriste',), dict(bas='#2fa3a0', coupe='short'), ""),
+    'jean_slim': ("Jean slim qui coupe la circulation", 2, ('hipster', 'influenceur'), dict(bas='#22283a', coupe='slim'), ""),
+    'cargo': ("Cargo à 14 poches (toutes vides)", 1, ('teufeur', 'skateur', 'touriste'),
+              dict(bas='#5a5a46', coupe='cargo'), ""),
+    'baggy': ("Baggy XXL (tu marches dessus)", 1, ('skateur', 'teufeur'), dict(bas='#2f3550', coupe='large'), ""),
 }
-CHAUSSURES = {
-    'baskets_blanches': ("Baskets blanches (grises en vrai)", 2, ('etudiant', 'influenceur'), dict(chaussures='#d9d6cc'), ""),
-    'claquettes': ("Claquettes-chaussettes", 0, ('teufeur', 'touriste'), dict(chaussures='#2a2a36'), ""),
-    'mocassins': ("Mocassins de papy", 2, ('cadre', 'hipster'), dict(chaussures='#6a4028'), ""),
-    'rangers': ("Rangers usées", 2, ('punk', 'gothique', 'teufeur'), dict(chaussures='#141418'), ""),
-    'chaussures_ville': ("Chaussures de ville cirées au beurre", 3, ('cadre',), dict(chaussures='#1c1c22'), ""),
+CHAUSSURES = {   # V28 : chaque paire a sa forme (persos.chaussure)
+    'baskets_blanches': ("Baskets blanches (grises en vrai)", 2, ('etudiant', 'influenceur'),
+                         dict(chaussures='#d9d6cc', pompes='basket'), ""),
+    'claquettes': ("Claquettes-chaussettes", 0, ('teufeur', 'touriste'),
+                   dict(chaussures='#2a2a36', pompes='claquette', chaussettes='#efedf2'), ""),
+    'mocassins': ("Mocassins de papy", 2, ('cadre', 'hipster'), dict(chaussures='#6a4028', pompes='mocassin'), ""),
+    'rangers': ("Rangers usées", 2, ('punk', 'gothique', 'teufeur'), dict(chaussures='#141418', pompes='rangers'), ""),
+    'chaussures_ville': ("Chaussures de ville cirées au beurre", 3, ('cadre',),
+                         dict(chaussures='#1c1c22', pompes='ville'), ""),
+    'bottines': ("Bottines en faux daim (vrai prix)", 2, ('hipster', 'bobo', 'influenceur'),
+                 dict(chaussures='#8a6040', pompes='bottine'), ""),
 }
 COIFFURES = {
     'decoiffe': ("Décoiffé « naturel »", 0, (), dict(coiffure='meches'), ""),
@@ -70,6 +106,7 @@ ACCESSOIRES = {
 }
 CATEGORIES = [('haut', 'Haut', HAUTS), ('bas', 'Bas', BAS), ('chaussures', 'Chaussures', CHAUSSURES),
               ('coiffure', 'Coiffure', COIFFURES), ('acc', 'Accessoire', ACCESSOIRES)]
+CATEGORIES_D = [(c, t) for c, n, t in CATEGORIES]
 
 # ------------------------------------------------------------------ salle de bain & préparatifs
 SOINS = {
@@ -139,6 +176,11 @@ def odeur():
     o += {'non': -.5, 'oui': 1.0, 'axe': 1.0}[ETAT['deo']]
     o += {'non': 0.0, 'super': .8, 'coloc': 1.8, 'overdose': .5}[ETAT['parfum']]
     o -= ETAT['sueur'] * 2.0 + ETAT['salete'] * 4.0
+    o -= ETAT.get('odeur_malus', 0.0)                 # V15 : un « accident » aux toilettes...
+    try:
+        o -= 1.5 * G.corps.S['sueur']                 # V15 : il transpire (taz, danse, chaleur)
+    except Exception:
+        pass
     return max(-5.0, min(5.0, o))
 
 

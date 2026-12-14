@@ -27,6 +27,7 @@ ACTIONS = [
     ('danser', 'Danser (encore = autre danse)'),
     ('pisser', 'Pisser'),
     ('cacher', 'Cacher dans le caleçon / ressortir'),
+    ('inventaire', 'Inventaire : barre, caleçon, poches'),
     ('tomber', 'Se laisser tomber (maintenir)'),
     ('afficher_hud', 'Tout afficher (maintenir)'),
     ('competences', 'Arbre de compétences'),
@@ -38,7 +39,18 @@ ACTIONS = [
     ('vue', 'Vue 1re / 3e personne'),
 ]
 
-VERSION = 6        # v6 : touches simplifiees, une touche = une action (clic gauche = frapper, F = pousser, G = lancer)
+# noms courts pour la page des touches (deux colonnes)
+COURT = {
+    'sauter': 'Sauter / figure', 'interagir': 'Interagir', 'boire': 'Utiliser (maintenir : cul sec)',
+    'pousser': 'Pousser', 'lancer': 'Lancer', 'crier': 'Crier / klaxon', 'danser': 'Danser',
+    'cacher': 'Caleçon : cacher / sortir', 'inventaire': 'Inventaire', 'tomber': 'Se laisser tomber',
+    'afficher_hud': 'Tout afficher', 'competences': 'Compétences', 'telephone': 'Téléphone',
+    'rouler': 'Rouler (assis)', 'delire': 'Délire', 'mains_vides': 'Mains vides', 'papiers': 'Papiers',
+    'vue': 'Vue 1re / 3e personne',
+}
+
+VERSION = 8        # v8 : voix hors ligne (option remise sur Oui une fois) ; v7 : R = inventaire (crier passe sur Y) ;
+                   # v6 : une touche = une action
 
 DEFAUT = {
     'version': VERSION,
@@ -54,7 +66,6 @@ DEFAUT = {
     'plein_ecran': True,
     'afficher_fps': False,
     'aide_touches': True,
-    'astuces': True,
     'indicateur': True,
     'taille_ui': 1.0,
     'effets_ivresse': 1.0,
@@ -66,6 +77,8 @@ DEFAUT = {
     'volume_ambiance': .7,
     'limite_fps': 'illimite',
     'style_bd': True,
+    'detail_persos': 'normal',
+    'duree_nuit': 'normale',
     'touches': {
         'avancer': ['z', 'up arrow'],
         'reculer': ['s', 'down arrow'],
@@ -80,7 +93,8 @@ DEFAUT = {
         'lancer': ['g', ''],
         'objet_suivant': ['scroll down', ''],
         'objet_precedent': ['scroll up', ''],
-        'crier': ['r', ''],
+        'crier': ['y', ''],
+        'inventaire': ['r', ''],
         'danser': ['b', ''],
         'pisser': ['x', ''],
         'cacher': ['a', ''],
@@ -119,20 +133,32 @@ def charger():
     try:
         with open(FICHIER, 'r', encoding='utf-8') as f:
             data = json.load(f)
-        ancienne = data.get('version', 0) < VERSION
+        ancienne = data.get('version', 0) < 7           # (v8 ne touche pas aux touches)
+        migre6 = data.get('version', 0) == 6          # v6 -> v7 : on garde les touches du joueur, R devient l'inventaire
         for k, v in data.items():
             if k == 'version':
                 continue
             if k == 'touches':
                 # ancien fichier : les touches ont change, on garde celles par defaut
-                if isinstance(v, dict) and not ancienne:
+                if isinstance(v, dict) and (not ancienne or migre6):
                     for a, keys in v.items():
                         if a in r['touches'] and isinstance(keys, list) and len(keys) == 2:
                             r['touches'][a] = [str(keys[0]), str(keys[1])]
+                    if migre6:
+                        if r['touches']['crier'][0] == 'r':
+                            r['touches']['crier'] = ['y', '']
+                        pris = {t for a, ks in r['touches'].items() if a != 'inventaire' for t in ks if t}
+                        if 'r' in pris:
+                            r['touches']['inventaire'] = ['', '']
             elif k in r and type(v) is type(r[k]):
                 r[k] = v
             elif k in r and isinstance(r[k], float) and isinstance(v, int):
                 r[k] = float(v)
+        # V28 : migration de version (recherche : on numérote le fichier de réglages et on fait migrer une fois les
+        # anciens fichiers quand le sens d'une option change, sans écraser le reste). Avant la v8, « voix » voulait
+        # dire les voix Microsoft par internet, souvent coupées pour ça ; maintenant ce sont les voix hors ligne.
+        if data.get('version', 0) < 8:
+            r['voix'] = True
     except Exception:
         pass
     return r

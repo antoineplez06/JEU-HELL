@@ -18,6 +18,8 @@ R_WIDMARK = .68
 ABSORPTION = .085        # part de l'estomac qui passe dans le sang par seconde
 ELIMINATION = .0045      # g/L elimines par seconde
 COMA = 4.0
+NAUSEE_MONTE = .6          # V15 (demande d'Enzo) : la barre de vomi monte moins vite...
+NAUSEE_DESCEND = 1.8       # ... et redescend plus vite
 
 # (seuil en g/L, nom, petite description, couleur)
 ETATS = [
@@ -36,6 +38,29 @@ ETATS = [
     (4.00, 'Coma éthylique', 'Les secours arrivent...', '#5a1820'),
 ]
 
+# V15 : trois stades cachés au-delà du 12e, qu'on ne découvre qu'en buvant à la 6 L de Grey Goose de Marl
+STADES_MARL = [
+    (3.60, 'Je me connais', "Tu connais tes limites. Elles sont loin derrière toi.", '#a0204a'),
+    (3.90, "À l'aide", "Quelqu'un ? N'importe qui ? Le sol, peut-être ?", '#7a1648'),
+    (4.20, 'Au bord du coma', "Un verre de plus et c'est le noir complet.", '#55123e'),
+]
+COMA_MARL = 4.55
+MARL = dict(debloque=False)
+
+
+def debloquer_stades():
+    """ajoute les stades 13, 14 et 15 (le coma passe derrière). Renvoie True la première fois."""
+    global COMA
+    if MARL['debloque']:
+        return False
+    MARL['debloque'] = True
+    coma = ETATS.pop()
+    ETATS.extend(STADES_MARL)
+    ETATS.append((COMA_MARL, coma[1], coma[2], coma[3]))
+    COMA = COMA_MARL
+    return True
+
+
 PAROLES = {
     3: ["Tu sais ce qui est fou ? Les pigeons.", "En vrai... la vie c'est un Pakpak.", "J'ai une théorie."],
     4: ["Je t'aime bien toi.", "On est tous frères !", "Viens on fait un câlin collectif."],
@@ -46,6 +71,9 @@ PAROLES = {
     9: ["Ça tourne...", "Arrêtez le manège.", "Pourquoi le ciel est en bas ?"],
     10: ["Je... suis... une limace.", "Lentement... mais sûrement...", "Encore... un pas..."],
     11: ["Zzz...", "Je me repose deux secondes.", "...hein ? quoi ?"],
+    12: ["JE ME CONNAIS. Je gère.", "T'inquiète, je connais mon corps.", "Encore un et j'arrête. Je me connais."],
+    13: ["À l'aide...", "Quelqu'un... appelez ma mère...", "Je vois mes ancêtres. Ils me disent de boire de l'eau."],
+    14: ["...", "*gargouille*", "C'est... joli... le noir..."],
 }
 
 REACTIONS = {
@@ -94,9 +122,9 @@ class Ivresse:
         f = (.4 if self.cale > 0 else 1.0) * self.mult_nausee
         if culsec:
             self.vite = min(1.0, self.vite + g / 40)
-            self.nausee += g * (.011 + .009 * self.bac) * (1 + degre / 22) * f
+            self.nausee += g * (.011 + .009 * self.bac) * (1 + degre / 22) * f * NAUSEE_MONTE
         else:
-            self.nausee += g * (.003 + .003 * self.bac) * (1 + degre / 40) * f
+            self.nausee += g * (.003 + .003 * self.bac) * (1 + degre / 40) * f * NAUSEE_MONTE
 
     def manger(self):
         self.cale = 60.0
@@ -126,8 +154,8 @@ class Ivresse:
         self.bac = max(0.0, self.bac - ELIMINATION * self.mult_elim * dt)
         self.vite = max(0.0, self.vite - dt * .05)
         self.cale = max(0.0, self.cale - dt)
-        self.nausee = max(0.0, self.nausee - dt * .06)
-        self.nausee += dt * max(0.0, self.bac - 2.3) * .03 * self.mult_nausee
+        self.nausee = max(0.0, self.nausee - dt * .06 * NAUSEE_DESCEND)
+        self.nausee += dt * max(0.0, self.bac - 2.3) * .03 * self.mult_nausee * NAUSEE_MONTE
         self.max_bac = max(self.max_bac, self.bac)
 
     @property
@@ -150,6 +178,7 @@ class Ivresse:
             double=lisse(.9, 3.6, b),
             vague=lisse(.5, 3.4, b),
             flou=lisse(1.4, 3.9, b),
+            tunnel=.8 * lisse(2.0, 3.8, b),       # V15 : vision en tunnel quand on est très bourré
             roulis=lisse(.6, 3.5, b),
             endormi=lisse(3.1, 3.9, b),
         )
@@ -189,6 +218,16 @@ uniform float weed;
 uniform float pulse;
 uniform float blanc;
 uniform float tourne;
+uniform float strobe;
+uniform vec2 strobe_v;
+uniform float nystag;
+uniform float eblouit;
+uniform float contraste;
+uniform float tunnel;
+uniform float glisse;
+uniform float trainee;
+uniform float chaleur;
+uniform float trouble;
 uniform sampler2D dtex;
 uniform vec2 nf;
 uniform float encre;
@@ -285,6 +324,18 @@ void main() {
         float bt = pow(max(0.0, sin(t * 7.2)), 12.0) + 0.6 * pow(max(0.0, sin(t * 7.2 - 0.9)), 12.0);
         p = 0.5 + (p - 0.5) * (1.0 - 0.012 * pulse * bt);
     }
+    if (nystag > 0.001) {
+        // taz (et grosse dose de coke) : les yeux qui tremblent tout seuls, l'image vibre de côté
+        p.x += sin(t * 47.0) * 0.0024 * nystag * (0.6 + 0.4 * sin(t * 3.1));
+    }
+    if (chaleur > 0.001) {
+        // hyperthermie : l'air ondule comme au-dessus d'une route en été
+        p += vec2(sin(p.y * 40.0 + t * 6.0), cos(p.x * 33.0 + t * 5.0)) * 0.0012 * chaleur;
+    }
+    if (trouble > 0.001) {
+        // confusion : l'image glisse et se dédouble lentement
+        p += vec2(sin(t * 0.9 + p.y * 3.0), cos(t * 0.7 + p.x * 2.0)) * 0.008 * trouble;
+    }
     p += vec2(sin(p.y * 6.0 + t * 1.3) + 0.5 * sin(p.y * 13.0 - t * 2.1),
               cos(p.x * 5.0 + t * 1.1)) * vague * 0.0045;
     p = 0.5 + (p - 0.5) * (1.0 - 0.012 * vague * (0.5 + 0.5 * sin(t * 0.7)));
@@ -316,11 +367,37 @@ void main() {
         col = mix(col, max(col, g), 0.35 * weed);
         col *= mix(vec3(1.0), vec3(1.06, 1.02, 0.94), weed);
     }
+    if (eblouit > 0.001) {
+        // pupilles dilatées : la lumière éblouit, halo autour de tout ce qui est clair
+        vec2 r6 = texel * 7.0 * echelle;
+        vec3 b4 = (texture(tex, p + vec2(r6.x, 0.0)).rgb + texture(tex, p - vec2(r6.x, 0.0)).rgb +
+                   texture(tex, p + vec2(0.0, r6.y)).rgb + texture(tex, p - vec2(0.0, r6.y)).rgb) * 0.25;
+        col += b4 * smoothstep(0.5, 1.0, dot(b4, LUMA)) * 0.4 * eblouit;
+    }
+    if (contraste > 0.001) {
+        // cannabis : un léger voile, moins de contraste
+        col = mix(col, 0.42 + (col - 0.42) * 0.78, contraste);
+    }
+    if (glisse > 0.001) {
+        // LSD : les couleurs glissent doucement d'une teinte à l'autre (rotation de teinte en YIQ)
+        float a = glisse * (1.4 * sin(t * 0.45) + 1.2 * p.y + 0.9 * p.x);
+        mat3 toY = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
+        mat3 toR = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
+        vec3 yiq = toY * col;
+        float ca = cos(a), sa = sin(a);
+        yiq = vec3(yiq.x, ca * yiq.y - sa * yiq.z, sa * yiq.y + ca * yiq.z);
+        col = mix(col, toR * yiq, clamp(glisse * 1.4, 0.0, 1.0));
+    }
     float l = dot(col, LUMA);
     col = mix(vec3(l), col, 1.0 + sat + 0.35 * weed - 0.5 * blanc);
     col *= mix(vec3(1.0), vec3(1.07, 0.97, 0.92), teinte);
     float v = smoothstep(0.32, 0.9, length(c0 * vec2(1.25, 1.0)));
     col *= 1.0 - v * vign;
+    if (tunnel > 0.001) {
+        // alcool fort : vision en tunnel, on ne voit plus bien sur les côtés
+        float tv = smoothstep(0.16, 0.78, length(c0 * vec2(1.3, 1.0)));
+        col *= 1.0 - tv * tunnel * 0.5;
+    }
     if (pulse > 0.001) {
         float bt2 = pow(max(0.0, sin(t * 7.2)), 12.0);
         col *= 1.0 - v * pulse * (0.25 + 0.35 * bt2);
@@ -338,6 +415,35 @@ void main() {
         h = mix(vec3(dot(h, LUMA)), h, 1.0 + 0.9 * psy);
         col = mix(col, h, clamp(psy, 0.0, 1.0));
         col += 0.06 * psy * vec3(sin(t * 2.0 + uv.x * 10.0), sin(t * 2.3 + uv.y * 12.0), sin(t * 1.7)) ;
+    }
+    if (nystag > 0.001) {
+        vec3 jit = texture(tex, p + vec2(0.0032 * nystag * sin(t * 47.0 + 1.6), 0.0)).rgb;
+        col = mix(col, jit, 0.3 * clamp(nystag, 0.0, 1.0));
+    }
+    if (strobe > 0.001 || trainee > 0.001) {
+        // taz : traînées stroboscopiques. Des copies NETTES de l'image, décalées dans le sens du mouvement, qui
+        // clignotent (comme sous un stroboscope). Même immobile, un léger tremblé.
+        // LSD : les mêmes traînées, mais douces et continues (« tracers »).
+        float flick = mix(1.0, 0.55 + 0.45 * step(0.5, fract(t * 7.5)), strobe / (strobe + trainee + 0.0001));
+        float sk = max(strobe, trainee);
+        vec2 v = strobe_v + vec2(0.0016 * sin(t * 1.3), 0.0011 * cos(t * 1.7));
+        vec3 acc = vec3(0.0);
+        float ws = 0.0;
+        for (int i = 1; i <= 4; i++) {
+            float w = (5.0 - float(i)) / 4.0;
+            acc += texture(tex, p - v * float(i) * 2.4).rgb * w;
+            ws += w;
+        }
+        col = mix(col, max(col, acc / ws), clamp(sk, 0.0, 1.0) * 0.38 * flick);
+        col *= 1.0 + 0.03 * strobe * flick;
+    }
+    if (chaleur > 0.001) {
+        float bord = smoothstep(0.25, 0.75, length(c0));
+        col = mix(col, col * vec3(1.14, 0.88, 0.8), chaleur * (0.25 + 0.6 * bord));
+    }
+    if (trouble > 0.001) {
+        vec3 g3 = texture(tex, p + vec2(0.012, 0.004) * trouble).rgb;
+        col = mix(col, (col + g3) * 0.5, 0.5 * trouble);
     }
     if (chat > 0.001) {
         // yeux de chat : on voit mieux dans le noir

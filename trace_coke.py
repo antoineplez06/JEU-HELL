@@ -33,6 +33,8 @@ NOMS = dict(pochon='Le pochon', cles='Tes clés', carte='La carte', billet='Un b
 NMAX = 420
 DOSE_NORMALE = (.8, 1.25)                     # une trace « normale » (1 = la trace du jeu d'avant)
 LIGNE_OK = (.05, .085)                        # longueur d'une belle ligne (m)
+GUIDE = (-.033, .033, .016)                   # V15 : le guide vert de la ligne (x0, x1, z) sur l'écran
+SNAP = .016                                   # la poudre à moins de 1,6 cm du guide se range dessus
 ETAT = dict(actif=False, root=None, o=None, t=0.0, ui=None, note_ui=None, etape='verser', verse=0.0, perdu=0.0,
             absorbe=0.0, souffle=0.0, souffle_cd=0.0, tape_t=0.0, tape_suite=0.0, roule=None, billet_q=None,
             atchoum=0, souffle_dedans=0, narine=0, verdict_t=0.0, jauge_t=0.0, lights=None, fin=None)
@@ -160,6 +162,37 @@ def _carte_tex():
     d.text((18, 50), 'CARTE FIDELITE', fill=(255, 230, 200, 255))
     d.text((18, 165), 'N 000 042 - 1 point', fill=(255, 255, 255, 255))
     return Texture(im)
+
+
+def _m_paille():
+    import formes as F
+    mb = F.MB()
+    mb.cyl((0, 0, -.06), .0032, .12, '#f4f2f8', M=F.rot_x(90), seg=10)
+    for k in range(6):
+        mb.cyl((0, 0, -.058 + k * .02), .0034, .008, '#e8356a', M=F.rot_x(90), seg=10)
+    return mb
+
+
+def _guide(on):
+    """V15 : le guide de la ligne (deux crochets verts et des pointillés) sur l'écran."""
+    if ETAT.get('guide') is None:
+        import formes as F
+        import rendu as RD
+        mb = F.MB()
+        gx0, gx1, gz = GUIDE
+        y = TEL_H + .0007
+        for x in (gx0, gx1):
+            s = -1 if x < 0 else 1
+            mb.box((x, y, gz), (.0012, .0004, .012), '#6dff9a')
+            mb.box((x - s * .002, y, gz - .006), (.004, .0004, .0012), '#6dff9a')
+            mb.box((x - s * .002, y, gz + .006), (.004, .0004, .0012), '#6dff9a')
+        for k in range(11):
+            x = gx0 + .004 + k * (gx1 - gx0 - .008) / 10
+            mb.box((x, y, gz), (.0026, .0003, .0006), '#6dff9a')
+        e = Entity(parent=ETAT['root'], shader=RD.LUMINEUX)
+        mb.node('guide_ligne').reparent_to(e)
+        ETAT['guide'] = e
+    ETAT['guide'].enabled = on
 
 
 def _construire():
@@ -299,6 +332,21 @@ def entrer(o):
         OBJ[k]['e'].rotation = (90, 0, 0) if k == 'carte' else (0, 0, 0)
     ETAT['billet_roule'].enabled = False
     MAIN.update(tient=None, survol=None, drag=False, x=0.0, z=0.0, hx=0.0, hz=-.05)
+    # V15 : une paille dans les poches ? On sniffe avec (pas besoin de rouler le billet)
+    pa = next((q for q in G.magasin.INV if q.p is not None and q.p.key == 'paille'), None)
+    ETAT['paille'] = pa is not None
+    if ETAT.get('paille_e') is None:
+        import rendu as RD
+        e = Entity(parent=ETAT['root'], shader=RD.MONDE)
+        _m_paille().node('paille').reparent_to(e)
+        ETAT['paille_e'] = e
+    ETAT['paille_e'].enabled = ETAT['paille']
+    if ETAT['paille']:
+        ETAT['billet_q'] = 1.0
+        OBJ['billet']['e'].enabled = False
+        ETAT['paille_e'].position = Vec3(HOME['billet'][0], .0035, HOME['billet'][1])
+        ETAT['paille_e'].rotation = (0, 90, 0)
+    _guide(False)
     if ETAT['note_ui'] is not None:
         destroy(ETAT['note_ui'])
         ETAT['note_ui'] = None
@@ -327,11 +375,13 @@ def _temoins():
         z = G.D.zone_club(j.x, j.z)
     except Exception:
         z = None
-    if z in ('wc_h', 'wc_f'):
+    if z in ('wc_h', 'wc_f') and G.toilettes.cache():   # V15 : dans une cabine porte fermée, personne ne voit
         return 0
     n = 0
     for q in G.NPCS:
         if q.actif and q.etat == 'ok' and math.hypot(q.x - j.x, q.z - j.z) < 6.5:
+            if z in ('wc_h', 'wc_f') and G.D.zone_club(q.x, q.z) != z:
+                continue                                # derrière le mur des toilettes : il ne voit rien
             n += 1
     return n
 
@@ -339,6 +389,7 @@ def _temoins():
 def sortir(fini=False):
     j = G.joueur
     o = ETAT['o']
+    G.papiers.rendre_cle_pretee()
     # ce qui reste dans le sachet y est déjà ; la poudre sur l'écran et sur la table est perdue
     reste = masse_ecran() + float(P['masse'][_vivants(False)].sum())
     if reste > .05 and not fini:
@@ -368,7 +419,7 @@ def _reperage():
     n = ETAT.get('temoins', 0)
     if n <= 0:
         return
-    p_vu = min(.85, .12 * n)
+    p_vu = min(.85, .12 * n) * (1 - .25 * G.competences.rang('ni_vu'))
     if rng.random() > p_vu:
         return
     j = G.joueur
@@ -459,8 +510,8 @@ def _bulle(nom, hints, pos):
 
 
 def _etapes():
-    lst = [('verser', 'Verser'), ('ecraser', 'Écraser (clés)'), ('tracer', 'Tracer (carte)'),
-           ('billet', 'Rouler le billet'), ('sniffer', 'Sniffer')]
+    lst = [('verser', 'Verser'), ('ecraser', 'Écraser (clés)'), ('tracer', 'Tracer (carte, sur le guide vert)'),
+           ('billet', 'Prendre la paille' if ETAT.get('paille') else 'Rouler le billet'), ('sniffer', 'Sniffer')]
     ordre = [k for k, _ in lst]
     cur = ordre.index(ETAT['etape']) if ETAT['etape'] in ordre else len(ordre)
     out = []
@@ -507,20 +558,21 @@ def _souris_plan(h=0.0):
 def _survol(x, z):
     best, bd = None, 9.0
     for k, o in OBJ.items():
-        visible = o['e'].enabled or (k == 'billet' and ETAT['billet_roule'].enabled)
+        visible = o['e'].enabled or (k == 'billet' and (ETAT['billet_roule'].enabled or
+                                                         (ETAT.get('paille') and ETAT['paille_e'].enabled)))
         if not visible or MAIN['tient'] == k or (k == 'billet' and MAIN['tient'] == 'billet_r'):
             continue
         hx, hz = TAILLE[k]
         dx = max(0.0, abs(x - o['x']) - hx)
         dz = max(0.0, abs(z - o['z']) - hz)
         d = math.hypot(dx, dz)
-        if d < .015 and d < bd:
+        if d < .028 and d < bd:                        # V15 : des zones bien plus larges
             best, bd = k, d
     if best is None:
         m = _vivants()
         if m.any():
             dd = np.hypot(P['pos'][m, 0] - x, P['pos'][m, 1] - z)
-            if dd.min() < .012:
+            if dd.min() < .02:
                 return 'poudre'
         if ECRAN[0] - .006 < x < ECRAN[1] + .006 and ECRAN[2] - .006 < z < ECRAN[3] + .006:
             return 'tel'
@@ -581,8 +633,14 @@ def _clic():
     if s in OBJ:
         if t is not None:
             _poser(t)
-        if s == 'cles' and not G.papiers.ETAT['cles']:
+        if s == 'cles' and not G.papiers.a_une_cle():
             _verdict("Tes clés ? Perdues.", '#ff7b6b')
+            return
+        if s == 'billet' and ETAT.get('paille'):
+            MAIN['tient'] = 'billet_r'
+            ETAT['billet_roule'].enabled = False
+            ETAT['paille_e'].enabled = True
+            _son('ui_clic', .4)
             return
         if s == 'billet' and ETAT['billet_q'] is not None:
             MAIN['tient'] = 'billet_r'
@@ -607,7 +665,12 @@ def _poser(k):
     x = max(-.28, min(.28, x))
     z = max(-.17, min(.17, z))
     OBJ[k2]['x'], OBJ[k2]['z'] = x, z
-    if k == 'billet_r':
+    if k == 'billet_r' and ETAT.get('paille'):
+        ETAT['billet_roule'].enabled = False
+        ETAT['paille_e'].position = Vec3(x, .0035, z)
+        ETAT['paille_e'].rotation = (0, 90, 0)
+        OBJ['billet']['e'].enabled = False
+    elif k == 'billet_r':
         ETAT['billet_roule'].position = Vec3(x, .0055, z + .035)
         ETAT['billet_roule'].rotation = (0, 0, 0)
         OBJ['billet']['e'].enabled = False
@@ -668,6 +731,7 @@ def maj(dt):
         elif tn == 'billet_r':
             _sniffer(dt, esp)
         _etape_auto()
+        _guide(ETAT['etape'] == 'tracer' or MAIN['tient'] == 'carte')
         dose_sur = max(.05, ETAT['verse'] - ETAT['perdu'])
         if ETAT['etape'] == 'sniffer' and ETAT['absorbe'] > .05 and ETAT['fin'] is None and \
                 masse_ecran() < max(.02, .12 * dose_sur):
@@ -807,20 +871,27 @@ def _tracer(dt):
     T = ETAT['t']
     m = P['vivant'] & ~P['porte'] & (P['lock'] < T)
     idx = np.nonzero(m)[0]
-    if len(idx):                                       # la carte ramasse ce qu'elle touche
+    if len(idx):                                       # la carte ramasse ce qu'elle touche (large : 2,5 cm)
         dd = np.hypot(P['pos'][idx, 0] - x, P['pos'][idx, 1] - z)
-        for i in idx[dd < .014]:
+        for i in idx[dd < .025]:
             P['porte'][int(i)] = True
     porte = np.nonzero(P['porte'])[0]
     if d > 1e-4 and len(porte):                        # ...et redépose derrière elle en avançant
-        f = min(1.0, d / .03)
+        f = min(1.0, d / .02)
         n = max(1, int(round(len(porte) * f)))
-        ux, uz = (x - px) / d, (z - pz) / d
-        ep = .0009 * (1 + _bac() * .8)
+        ep = .0007 * (1 + _bac() * .8)
+        gx0, gx1, gz = GUIDE
         for k, i in enumerate(porte[:n]):
             i = int(i)
             s = rng.random()
-            P['pos'][i] = (px + (x - px) * s + -uz * rng.gauss(0, ep), pz + (z - pz) * s + ux * rng.gauss(0, ep))
+            qx = px + (x - px) * s
+            qz = pz + (z - pz) * s
+            if abs(qz - gz) < SNAP + .01:              # près du guide : la poudre se range dessus (V15 : facile)
+                qz = gz + (qz - gz) * .25 + rng.gauss(0, ep)
+                qx = max(gx0 - .004, min(gx1 + .004, qx))
+            else:
+                qz += rng.gauss(0, ep)
+            P['pos'][i] = (qx, qz)
             P['porte'][i] = False
             P['lock'][i] = T + .25
     for i in np.nonzero(P['porte'])[0]:                # ce qui est encore sur la carte suit la carte
@@ -849,6 +920,24 @@ def _deposer_tout():
         i = int(i)
         P['pos'][i] = (MAIN['x'] + rng.gauss(0, .002), MAIN['z'] + rng.gauss(0, .002))
         P['porte'][i] = False
+    # V15 : on relâche la carte : ce qui est près du guide se range en une belle ligne régulière
+    gx0, gx1, gz = GUIDE
+    m = _vivants(True)
+    idx = np.nonzero(m)[0]
+    if len(idx):
+        pos = P['pos'][idx]
+        pres = (np.abs(pos[:, 1] - gz) < SNAP) & (pos[:, 0] > gx0 - .02) & (pos[:, 0] < gx1 + .02)
+        sel = idx[pres]
+        if len(sel) > 3:
+            ordre = np.argsort(P['pos'][sel, 0])
+            n = len(sel)
+            ep = .0005 * (1 + _bac() * .6)
+            for r_, k in enumerate(ordre):
+                i = int(sel[k])
+                u = (r_ + .5) / n
+                ancien = P['pos'][i, 0]
+                cible = gx0 + (gx1 - gx0) * u
+                P['pos'][i] = (ancien + (cible - ancien) * .7, gz + rng.gauss(0, ep))
     _maj_sol()
     _qualite_ligne()
     L, ep, reg = ligne()
@@ -912,9 +1001,9 @@ def _sniffer(dt, esp):
     idx = np.nonzero(m)[0]
     if len(idx):
         d = np.hypot(P['pos'][idx, 0] - x, P['pos'][idx, 1] - z)
-        prise = .5 + .5 * q
-        trop_vite = v > .085
-        for i in idx[d < .0065]:
+        prise = .6 + .4 * q
+        trop_vite = v > .16
+        for i in idx[d < .011]:
             i = int(i)
             if trop_vite and rng.random() < .55:
                 continue
@@ -923,7 +1012,7 @@ def _sniffer(dt, esp):
                 if P['taille'][i] > .0028:
                     ETAT['caillou_nez'] = ETAT.get('caillou_nez', 0) + 1
                 _retirer(i)
-        if ETAT.get('caillou_nez', 0) > 2 and rng.random() < dt * .8:   # un caillou dans le nez : ATCHOUM
+        if ETAT.get('caillou_nez', 0) > 2 and rng.random() < dt * .8 * (1 - .25 * G.competences.rang('narine')):
             ETAT['caillou_nez'] = 0
             _atchoum()
         if trop_vite:
@@ -1074,7 +1163,7 @@ def _visuels(dt):
         pose = 'pince'
         md = [hx + .03, y0 + .03, hz]
     elif t == 'billet_r':
-        e = ETAT['billet_roule']
+        e = ETAT['paille_e'] if ETAT.get('paille') else ETAT['billet_roule']
         e.position = Vec3(hx, y0 + .004, hz)
         e.rotation = (-38, 0, 0)
         pose = 'pince'
@@ -1111,14 +1200,18 @@ def _textes():
         nom = NOMS[s]
         hints = {'pochon': 'Clic : le prendre\nEspace au-dessus du téléphone : verser',
                  'cles': 'Clic : les prendre\nEspace sur le tas : écraser les cailloux',
-                 'carte': 'Clic : la prendre\nGlisser sur la poudre : tracer la ligne',
-                 'billet': 'Clic : le prendre\nR maintenu : le rouler' if ETAT['billet_q'] is None
-                 else 'Clic : le prendre (roulé)'}[s]
+                 'carte': 'Clic : la prendre\nPuis clic maintenu sur la poudre et glisser le long du guide vert',
+                 'billet': ('Clic : prendre la paille' if ETAT.get('paille') else
+                            ('Clic : le prendre\nR maintenu : le rouler' if ETAT['billet_q'] is None
+                             else 'Clic : le prendre (roulé)'))}[s]
+        if s == 'billet' and ETAT.get('paille'):
+            nom = 'Ta paille'
         pos = _ecran_ui(OBJ[s]['x'], .02, OBJ[s]['z'])
     elif s == 'poudre':
         nom = NOMS['poudre']
-        hints = {None: 'Clic droit : sur les gencives', 'cles': 'Espace : écraser', 'carte': 'Glisser : tracer',
-                 'billet_r': 'Espace maintenu : sniffer'}.get(t, '')
+        hints = {None: 'Clic droit : sur les gencives', 'cles': 'Espace : écraser',
+                 'carte': 'Clic maintenu : ramasser, puis glisser le long du guide vert. Relâcher : la ligne se range',
+                 'billet_r': 'Espace maintenu : sniffer en suivant la ligne'}.get(t, '')
         pos = _ecran_ui(MAIN['x'], .02, MAIN['z'])
     elif s == 'tel' and t == 'pochon':
         nom, hints = NOMS['tel'], 'Espace maintenu : verser dessus'

@@ -102,7 +102,7 @@ def renvoyer_fin():
 
 def interactions(j):
     out = []
-    if G.JS['allowed'] or F['interdit'] > 0:
+    if G.JS['allowed'] or F['interdit'] > 0 or G.nuit.entree_fermee():
         return out
     if F['legit'] is None:
         n = len(F['liste'])
@@ -312,6 +312,9 @@ def debut_vip(vrai):
 
 
 def ejecter(msg):
+    if G.minijeu():                              # V15 : on finit son mini-jeu, le videur attend à la sortie
+        G.minijeu_bulle.ETAT['apres'] = lambda m=msg: ejecter(m)
+        return
     j = G.joueur
     b = G.bouncer
     b.dire(msg, 3.5, '#ff6b6b')

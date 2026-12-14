@@ -41,7 +41,11 @@ def fx():
     # calcule une seule fois par image (beaucoup de modules le demandent)
     fr = G.game.get('frame', 0)
     if _FX['frame'] != fr or _FX['val'] is None:
-        _FX['val'] = G.substances.fx(G.competences.fx(IV.fx()))
+        f = G.substances.fx(G.competences.fx(IV.fx()))
+        f = G.taz.fx(G.corps.fx(G.nicotine.fx(f)))    # V15 : nicotine forte, taz (strobo), corps (chaleur, eau)
+        if 'psy' in f:
+            f['psy'] = min(1.0, f['psy'] * G.corps.mult_psy())
+        _FX['val'] = f
         _FX['frame'] = fr
     return _FX['val']
 
@@ -66,6 +70,12 @@ def appuyer():
     if o.p and o.p.special == 'chewing':
         G.substances.macher(o)
         return
+    if o.p and o.p.special == 'snus':                # V15 : snus (un ou plusieurs sous la lèvre)
+        G.nicotine.snus(o)
+        return
+    if o.p and o.p.special == 'puff':                # V15 : puff (gros nuage de la couleur du goût)
+        G.nicotine.puff(o)
+        return
     if G.briquet.est_briquet(o):                     # V14 : la flamme tant qu'on maintient
         G.briquet.flamme(o, True)
         return
@@ -84,6 +94,10 @@ def appuyer():
             G.roulage.entrer()
         else:
             G.joueur.dire(rng.choice(["Il me manque des trucs pour rouler...", "Avec quoi je roule, moi ?"]), 1.8)
+        return
+    if o.p and o.p.special == 'paille':
+        G.joueur.dire(rng.choice(["Une paille. Pour les cocktails. Officiellement.",
+                                  "*souffle dans la paille* ... Ouais, elle marche."]), 1.8)
         return
     if o.p and o.p.special:
         G.joueur.dire(rng.choice(["Ça se boit pas, ça.", "Non."]), 1.2)
@@ -129,6 +143,7 @@ def _boire(o, cl, culsec):
     o.cl -= cl
     g = o.p.grammes(cl)
     IV.ingerer(g, culsec=culsec, degre=o.p.degre)
+    G.corps.boire(cl, o.p.degre, o.p.key)          # V15 : hydratation, sodium, température
     G.competences.a_bu(g)
     vessie_plus(cl)
     if G.magasin.ETAT['dans_pak']:
@@ -149,7 +164,7 @@ def _boire(o, cl, culsec):
 def manger(o):
     """manger : ça cale (l'alcool monte moins vite), ça fait baisser l'ivresse et ça rend des PV."""
     j = G.joueur
-    j.geste, j.gt, j.geste_dur = 'boire', 0.0, 1.1
+    j.geste, j.gt, j.geste_dur = 'mange', 0.0, 1.3              # V29 : on croque (avant : il « buvait » son kebab)
     IV.manger()
     moins, pv, cale = BO.EFFET_MANGER.get(o.p.key, (.03, 4, 45))
     IV.cale = max(IV.cale, cale)
@@ -252,10 +267,9 @@ def vomir():
     G.UI.vomi_jauge()
     G.competences.a_vomi()
     G.combat.madness(40, 'Vomir en public')
-    for p in G.NPCS:
-        if p.etat == 'ok' and math.hypot(p.x - j.x, p.z - j.z) < 7:
-            p.dire(rng.choice(['Beurk !', 'Dégueu !', "Oh non, pas sur mes chaussures !", 'Mais quelle horreur !']),
-                   2.2, '#9cff6a')
+    # V29 : les plus proches le disent, les autres reculent avec une main devant le nez
+    G.parole.reaction_foule(j.x, j.z, 7.0, ['Beurk !', 'Dégueu !', "Oh non, pas sur mes chaussures !",
+                                           'Mais quelle horreur !'], '#9cff6a', 'degout')
     if G.magasin.ETAT['dans_pak']:
         G.magasin.expulser("NON ! PAS DANS MON MAGASIN ! DEHORS !")
     G.secousse(.3)
@@ -375,13 +389,11 @@ def pisser():
             G.combat.madness(5, 'Aller aux toilettes comme un adulte')
         return
     # qui regarde ?
-    temoins = 0
+    temoins = G.parole.reaction_foule(j.x, j.z, 7.0, ['Beurk !', 'Non mais ça va pas ?!', 'Mais va aux toilettes !',
+                                                      'La honte...', 'Oh ! Devant tout le monde ?!'], '#ffe14a',
+                                      'degout', proba=.8, dur=2.4)
     for p in G.NPCS:
         if p.etat == 'ok' and p.actif and p.role not in ('danseur', 'dj') and math.hypot(p.x - j.x, p.z - j.z) < 7:
-            temoins += 1
-            if rng.random() < .6:
-                p.dire(rng.choice(['Beurk !', 'Non mais ça va pas ?!', 'Mais va aux toilettes !', 'La honte...',
-                                   'Oh ! Devant tout le monde ?!']), 2.4, '#ffe14a')
             ind = getattr(p, 'ind', None)
             if ind:
                 ind['relation'] = max(-5, ind['relation'] - 1)
@@ -468,27 +480,104 @@ def allumer(o):
     G.gens.fumee(G.joueur.rig.main_d, 2)
 
 
+VOEUX = ["Je veux qu'il pleuve des nuggets. Que sur moi.", "Je souhaite que les pigeons me saluent le matin.",
+         "Je fais le vœu de devenir le meilleur ami d'un lampadaire.", "Je veux un chat qui parle. Mais qui parle mal.",
+         "Je souhaite que le Pakpak ouvre une succursale dans ma chambre.", "Je veux que mon ex devienne une mouette.",
+         "Je souhaite pouvoir respirer sous la bière.", "Je fais le vœu que Marl me lègue sa 6 L.",
+         "Je veux que le videur me fasse un câlin. Un vrai.", "Je souhaite que les escaliers montent tout seuls. Même chez les autres.",
+         "Je veux avoir le pouvoir de transformer l'eau en Vody.", "Je fais le vœu de gagner un concours de danse contre un robot.",
+         "Je souhaite que ma mère comprenne la tecktonik.", "Je veux un dragon. Petit. Qui tient dans la poche."]
+
+
 def sortir_clope(paquet):
-    """prendre une clope dans le paquet (elle va dans la main)."""
+    """prendre une clope dans le paquet (elle va dans la main). V15 : un paquet NEUF s'ouvre d'abord (on arrache
+    le papier argenté, et on peut retourner une clope : la clope du bonheur). Celle-là se fume en DERNIER : on ne la
+    prend pas tant qu'il en reste d'autres, et on ne la donne jamais."""
     j = G.joueur
     mg = G.magasin
     if paquet.cl < 1:
         j.dire('Paquet vide...', 1.4)
         return
-    if len(mg.INV) >= 6:
-        G.UI.notif('Tes mains sont pleines.', color.hex('#ff6b6b'))
+    if getattr(paquet, 'neuf', True) and paquet.cl >= int(paquet.p.cl):
+        ouvrir_paquet(paquet)
         return
+    if len(mg.INV) >= mg.MAX_INV:
+        G.UI.notif('Ta barre est pleine.', color.hex('#ff6b6b'))
+        return
+    bonheur = getattr(paquet, 'bonheur', False) and paquet.cl < 1.5          # la dernière : la clope du bonheur
     paquet.cl -= 1
     c = mg.Objet(BO.PAR_KEY['cigarette'], (j.x, 1, j.z), paye=True)
     c.bouffees = 7 if paquet.p.key != 'cigarillos' else 9
     c.prestige = getattr(paquet.p, 'aura', .5)
     c.marque = paquet.p.nom
+    c.bonheur = bonheur
     mg.ajouter(c)
-    j.dire(rng.choice(['*sort une clope*', 'Allez, une petite.', '*tapote le paquet*']), 1.3)
+    j.geste, j.gt, j.geste_dur = 'sortir_clope', 0.0, 1.1
+    if bonheur:
+        j.dire(rng.choice(["La clope du bonheur. Enfin. *la retourne*", "*sort la dernière, celle à l'envers*",
+                           "La dernière... la clope du bonheur."]), 2.0, '#ffd166')
+        G.UI.notif('La clope du bonheur : fume-la bourré ou défoncé, et fais un vœu.', color.hex('#ffd166'), 3.5)
+    else:
+        j.dire(rng.choice(['*tapote le paquet et en sort une*', 'Allez, une petite.', '*sort une clope du bout des doigts*']), 1.3)
     if paquet.cl < 1:
         mg.retirer(paquet)
         paquet.detruire()
         G.UI.notif('Paquet vide !', color.hex('#c8bfae'), 2)
+
+
+def ouvrir_paquet(paquet):
+    """un paquet neuf : on ouvre, on arrache le papier alu, et on peut retourner une clope (la clope du bonheur)."""
+    j = G.joueur
+    paquet.neuf = False
+    j.geste, j.gt, j.geste_dur = 'dechirer', 0.0, 1.6
+    G.son.jouer('alu', (j.x, 1.4, j.z), .7)
+    j.dire(rng.choice(["*ouvre le paquet et arrache le papier argenté*", "*crrrch* le papier alu...",
+                       "*déchire l'alu et le jette*"]), 1.8)
+    _alu_tombe()
+
+    def oui():
+        G.dialogues.fermer()
+        paquet.bonheur = True
+        j.geste, j.gt, j.geste_dur = 'sortir_clope', 0.0, 1.2
+        j.dire(rng.choice(["*retourne une clope* Celle-là, c'est pour la fin.", "*en retourne une* La clope du bonheur."]),
+               2.0, '#ffd166')
+        G.combat.madness(10, 'Retourner la clope du bonheur')
+
+    def non():
+        G.dialogues.fermer()
+    G.UI.dialogue('Paquet neuf', "Retourner une clope ? (la clope du bonheur : tu la fumes en dernier, tu ne la donnes "
+                                 "jamais... et si tu es bourré ou défoncé quand tu la fumes, tu fais un vœu)",
+                  [('Retourner une clope', oui), ('Non', non)], '#ffd166', None, '')
+
+
+def _alu_tombe():
+    """le petit bout de papier argenté qui tombe par terre."""
+    try:
+        import formes as F
+        from ursina import Entity
+        j = G.joueur
+        mb = F.MB()
+        mb.box((0, 0, 0), (.05, .002, .035), '#d8dce6')
+        e = Entity(shader=G.RD.MONDE, position=Vec3(j.x + .2, 1.1, j.z + .2))
+        mb.node('alu').reparent_to(e)
+        ETAT.setdefault('alus', []).append([e, 0.0])
+    except Exception:
+        pass
+
+
+def clope_du_bonheur_fumee(o):
+    """la dernière bouffée de la clope du bonheur : bourré ou défoncé, il fait un vœu absurde."""
+    j = G.joueur
+    S = G.substances
+    defonce = max(S.k_joint(), S.k_coke(), S.k_taz(), S.k_lsd(), S.k_pop())
+    if IV.etat >= 4 or defonce > .3:
+        v = rng.choice(VOEUX)
+        j.dire(v, 4.0, '#ffd166')
+        G.UI.banniere('UN VŒU', 'La clope du bonheur', v, '#ffd166')
+        G.combat.madness(60, 'Faire un vœu absurde (clope du bonheur)')
+    else:
+        j.dire(rng.choice(["La clope du bonheur... bof, je suis trop sobre pour faire un vœu.",
+                           "Fini la clope du bonheur. Faut être perché pour faire un vœu, j'aurais dû attendre."]), 2.6)
 
 
 def fumer(o):
@@ -513,7 +602,7 @@ def fumer(o):
     j.geste, j.gt, j.geste_dur = 'fume', 0.0, 1.0
     G.son.jouer('taffe', (j.x, 1.6, j.z), .6)
     G.apparence.a_fume()
-    G.gens.fumee(j.rig.main_d, 4)
+    G.gens.fumee(j.rig.main_d, 2)                 # (V30 : la grosse bouffée sort de la bouche ensuite)
     o.bouffees = getattr(o, 'bouffees', 3) - 1
     G.competences.bouffee(getattr(o, 'prestige', getattr(o.p, 'aura', .3)))
     G.combat.madness(5 if o.p.key == 'cigarette' else 8,
@@ -523,6 +612,8 @@ def fumer(o):
     if o.bouffees <= 0:
         j.dire(rng.choice(['Fini.', '*écrase la clope*', 'Ahh.']) if o.p.key == 'cigarette' else 'Fini. Il était dégueu.', 1.6)
         G.competences.fin_clope()
+        if getattr(o, 'bonheur', False):
+            clope_du_bonheur_fumee(o)
         G.magasin.retirer(o)
         o.detruire()
         G.gens.Megot((j.x + rng.uniform(-.4, .4), j.z + rng.uniform(-.4, .4)))
@@ -550,6 +641,8 @@ def maj_coma(dt):
     ETAT['noir'] = min(1.0, t / 2.5) if t < 6.5 else max(0.0, 1 - (t - 6.5) / 1.5)
     if 3.0 < t and not ETAT.get('coma_fait'):
         ETAT['coma_fait'] = True
+        if G.nuit.finir('coma'):                # V19 : la nuit s'arrête là, réveil aux urgences
+            return
         G.UI.gros('COMA ÉTHYLIQUE', 'Les secours arrivent... Tu te réveilles 8 heures plus tard à l\'hôpital.',
                   color.hex('#7fd0ff'), 4.0)
         IV.bac = .6
@@ -569,8 +662,25 @@ def maj_coma(dt):
 # ---------------------------------------------------------------------------
 #  UNE FRAME
 # ---------------------------------------------------------------------------
+def _maj_alus(dt):
+    for a in list(ETAT.get('alus', [])):
+        e = a[0]
+        a[1] += dt
+        if e.y > .012:
+            e.y = max(.012, e.y - dt * 1.4)
+            e.rotation_y += dt * 200
+            e.rotation_x = math.sin(a[1] * 9) * 25
+        else:
+            e.rotation_x = 0
+        if a[1] > 25:
+            from ursina import destroy as _d
+            _d(e)
+            ETAT['alus'].remove(a)
+
+
 def maj(dt):
     j = G.joueur
+    _maj_alus(dt)
     IV.maj(dt)
     if ETAT['coma']:
         maj_coma(dt)
@@ -638,6 +748,16 @@ def reaction_pnj(p):
     return None
 
 
+_SI = {}
+
+
+def _si(k, v):
+    """V16 : on n'envoie au shader d'écran que les valeurs qui ont changé (une trentaine par image avant)."""
+    if _SI.get(k) != v:
+        _SI[k] = v
+        camera.set_shader_input(k, v)
+
+
 def appliquer_ecran(dt):
     if not ETAT.get('ecran_ok'):
         return
@@ -646,30 +766,43 @@ def appliquer_ecran(dt):
     ETAT['flash'] = max(0.0, ETAT['flash'] - dt * .7)
     t = G.game['t']
     w, h = window.size
-    camera.set_shader_input('texel', (1.0 / max(1, w), 1.0 / max(1, h)))
-    camera.set_shader_input('t', t)
-    camera.set_shader_input('fxaa_on', 1.0 if G.CFG['fxaa'] else 0.0)
-    camera.set_shader_input('double_v', f['double'] * .75 * k)
-    camera.set_shader_input('vague', f['vague'] * k)
-    camera.set_shader_input('flou', f['flou'] * .62 * k)
+    _si('texel', (1.0 / max(1, w), 1.0 / max(1, h)))
+    _si('t', t)
+    _si('fxaa_on', 1.0 if G.CFG['fxaa'] else 0.0)
+    _si('double_v', f['double'] * .75 * k)
+    _si('vague', f['vague'] * k)
+    _si('flou', f['flou'] * .62 * k)
     c = G.competences.NIC['conc']
-    camera.set_shader_input('vign', max(0.0, .05 + f['ecran'] * .35 * k - .03 * c))
-    camera.set_shader_input('sat', .04 + f['ecran'] * .22 * k + .06 * c)
-    camera.set_shader_input('teinte', f['ecran'] * .55 * k)
-    camera.set_shader_input('flash', ETAT['flash'])
-    camera.set_shader_input('flash_col', ETAT['flash_col'])
-    camera.set_shader_input('noir', ETAT['noir'])
-    camera.set_shader_input('psy', f.get('psy', 0.0) * max(.35, k))
-    camera.set_shader_input('weed', f.get('weed', 0.0) * k)
-    camera.set_shader_input('pulse', f.get('pulse', 0.0) * k)
-    camera.set_shader_input('blanc', f.get('blanc', 0.0) * max(.5, k))
-    camera.set_shader_input('tourne', f.get('tourne', 0.0) * k)
-    camera.set_shader_input('chat', f.get('chat', 0.0))
+    _si('vign', max(0.0, .05 + f['ecran'] * .35 * k - .03 * c))
+    # V15 : l'alcool ternit un peu les couleurs ; le taz et le LSD les font ressortir (légèrement)
+    _si('sat', .04 + .06 * c + (f.get('couleurs', 0.0) - .2 * IVM.lisse(1.6, 3.6, IV.bac)
+                                                    - .15 * f.get('pale', 0.0)) * k)
+    _si('nystag', f.get('nystag', 0.0) * k)
+    _si('eblouit', f.get('eblouit', 0.0) * k)
+    _si('contraste', f.get('contraste', 0.0) * k)
+    _si('tunnel', f.get('tunnel', 0.0) * k)
+    _si('glisse', f.get('hue', 0.0) * max(.35, k))
+    _si('trainee', f.get('trainee', 0.0) * max(.35, k))
+    _si('teinte', max(f['ecran'] * .55, f.get('teinte', 0.0)) * k)
+    _si('flash', ETAT['flash'])
+    _si('flash_col', ETAT['flash_col'])
+    _si('noir', ETAT['noir'])
+    _si('psy', f.get('psy', 0.0) * max(.35, k))
+    _si('weed', f.get('weed', 0.0) * k)
+    _si('pulse', f.get('pulse', 0.0) * k)
+    _si('blanc', f.get('blanc', 0.0) * max(.5, k))
+    _si('tourne', f.get('tourne', 0.0) * k)
+    _si('chat', f.get('chat', 0.0))
+    sv = G.taz.maj_strobe()                          # V15 : traînées stroboscopiques sous taz
+    _si('strobe', f.get('strobe', 0.0) * max(.4, k))
+    _si('strobe_v', (sv[0], sv[1]))
+    _si('chaleur', f.get('chaleur', 0.0) * max(.5, k))
+    _si('trouble', f.get('trouble', 0.0) * max(.5, k))
     bd = 1.0 if G.CFG.get('style_bd', True) else 0.0
-    camera.set_shader_input('encre', .9 * bd)
-    camera.set_shader_input('grain', .06 * bd)
-    camera.set_shader_input('echelle', max(1.0, h / 1080.0))
-    camera.set_shader_input('nf', (float(camera.clip_plane_near), float(camera.clip_plane_far)))
+    _si('encre', .9 * bd)
+    _si('grain', .06 * bd)
+    _si('echelle', max(1.0, h / 1080.0))
+    _si('nf', (float(camera.clip_plane_near), float(camera.clip_plane_far)))
 
 
 def camera_ivre(t):

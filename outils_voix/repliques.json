@@ -1,0 +1,6467 @@
+[
+{
+"persona": "hipster_M_0",
+"texte": "J'écoutais ce DJ avant qu'il soit connu.",
+"nom": "2d0b9710fad21e1f.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "Cette IPA a des notes de pin et de mélancolie.",
+"nom": "f5ca2d61ef198a92.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "Je fais mon pain au levain. Et mon levain s'appelle Gérard.",
+"nom": "bddab84f5f4b93e8.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "Le mainstream, très peu pour moi.",
+"nom": "9719ae1ddb0dd8e7.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "J'ai un vélo à pignon fixe. Il n'a pas de freins. Comme moi.",
+"nom": "20cd6a869fa4c126.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "Salut... t'as un style intéressant, genre involontaire.",
+"nom": "fe878077f0273e3d.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "Yo. On se connaît pas ? T'as une tête de vinyle.",
+"nom": "a1cd7f8f522ac4a6.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "Ah, enfin quelqu'un de cultivé ! Alors tu vois, le pressage original de 1974...",
+"nom": "d672767db0d85bb7.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "Tiens, mon Zippo vintage. Il a appartenu à un poète. Enfin, à un mec sur Vinted.",
+"nom": "7811714011714e09.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "Désolé, je roule mes clopes au tabac bio, j'ai pas de briquet sur moi.",
+"nom": "72740c84fcbb2025.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "Wow. C'est tellement... premier degré.",
+"nom": "dd66d8d0c285faf9.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "AÏE ! Mes lunettes sans verres !",
+"nom": "5e5a7b872e3a402c.wav"
+},
+{
+"persona": "hipster_M_0",
+"texte": "Un cocktail industriel... C'est tellement ironique. J'adore. Merci.",
+"nom": "cc9cb364909edbb8.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "J'écoutais ce DJ avant qu'il soit connu.",
+"nom": "1bd40c9a5f05fc3d.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "Cette IPA a des notes de pin et de mélancolie.",
+"nom": "cb7ba3d40550e88e.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "Je fais mon pain au levain. Et mon levain s'appelle Gérard.",
+"nom": "928aec8377765f3d.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "Le mainstream, très peu pour moi.",
+"nom": "2a48f9c9185d52f3.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "J'ai un vélo à pignon fixe. Il n'a pas de freins. Comme moi.",
+"nom": "e0e09b2bee4b7ffa.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "Salut... t'as un style intéressant, genre involontaire.",
+"nom": "b1f7bb8c45777b85.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "Yo. On se connaît pas ? T'as une tête de vinyle.",
+"nom": "99aa0482894526f6.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "Ah, enfin quelqu'un de cultivé ! Alors tu vois, le pressage original de 1974...",
+"nom": "407152cde96d9f33.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "Tiens, mon Zippo vintage. Il a appartenu à un poète. Enfin, à un mec sur Vinted.",
+"nom": "feb19c893632c283.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "Désolé, je roule mes clopes au tabac bio, j'ai pas de briquet sur moi.",
+"nom": "58df0d68e199312b.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "Wow. C'est tellement... premier degré.",
+"nom": "b46318d402a04aec.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "AÏE ! Mes lunettes sans verres !",
+"nom": "08c9e11fc6c6c29c.wav"
+},
+{
+"persona": "hipster_M_1",
+"texte": "Un cocktail industriel... C'est tellement ironique. J'adore. Merci.",
+"nom": "7a527516d216cabe.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "J'écoutais ce DJ avant qu'il soit connu.",
+"nom": "765865aff665a81a.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "Cette IPA a des notes de pin et de mélancolie.",
+"nom": "eb391b627d86b5a2.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "Je fais mon pain au levain. Et mon levain s'appelle Gérard.",
+"nom": "92f1900574e8dd9e.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "Le mainstream, très peu pour moi.",
+"nom": "ad833a81b58f9339.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "J'ai un vélo à pignon fixe. Il n'a pas de freins. Comme moi.",
+"nom": "c5c33793c448e01a.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "Salut... t'as un style intéressant, genre involontaire.",
+"nom": "8ebb0573677b61a2.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "Yo. On se connaît pas ? T'as une tête de vinyle.",
+"nom": "42c8f20b7c1531dc.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "Ah, enfin quelqu'un de cultivé ! Alors tu vois, le pressage original de 1974...",
+"nom": "e8ffce1ffa9a3189.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "Tiens, mon Zippo vintage. Il a appartenu à un poète. Enfin, à un mec sur Vinted.",
+"nom": "e2ce9a2c1a0f43bb.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "Désolé, je roule mes clopes au tabac bio, j'ai pas de briquet sur moi.",
+"nom": "cdffc95339f99a48.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "Wow. C'est tellement... premier degré.",
+"nom": "7e657475ae29002a.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "AÏE ! Mes lunettes sans verres !",
+"nom": "16b1a70744218528.wav"
+},
+{
+"persona": "hipster_F_0",
+"texte": "Un cocktail industriel... C'est tellement ironique. J'adore. Merci.",
+"nom": "385a14942649e3f6.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "J'écoutais ce DJ avant qu'il soit connu.",
+"nom": "73750025f759b20f.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "Cette IPA a des notes de pin et de mélancolie.",
+"nom": "89d7a42d8d82abab.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "Je fais mon pain au levain. Et mon levain s'appelle Gérard.",
+"nom": "4930112bca651687.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "Le mainstream, très peu pour moi.",
+"nom": "f18ba1b1d1ac0a07.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "J'ai un vélo à pignon fixe. Il n'a pas de freins. Comme moi.",
+"nom": "0033ba645f044397.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "Salut... t'as un style intéressant, genre involontaire.",
+"nom": "a3148148ddfa4e92.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "Yo. On se connaît pas ? T'as une tête de vinyle.",
+"nom": "ae1d0d105571cff5.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "Ah, enfin quelqu'un de cultivé ! Alors tu vois, le pressage original de 1974...",
+"nom": "f220722a173cae34.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "Tiens, mon Zippo vintage. Il a appartenu à un poète. Enfin, à un mec sur Vinted.",
+"nom": "a26f7efb43de3489.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "Désolé, je roule mes clopes au tabac bio, j'ai pas de briquet sur moi.",
+"nom": "2b3af976164c0d70.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "Wow. C'est tellement... premier degré.",
+"nom": "cd4dfbc54bba0925.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "AÏE ! Mes lunettes sans verres !",
+"nom": "90558fcff621736e.wav"
+},
+{
+"persona": "hipster_F_1",
+"texte": "Un cocktail industriel... C'est tellement ironique. J'adore. Merci.",
+"nom": "b7e4d1bb315c9a73.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Je pivote ma start-up vers la blockchain du kebab.",
+"nom": "66ecccb88380b18f.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Moi je dors 3 heures. C'est du mindset.",
+"nom": "c91d8f4ffacaf47e.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "J'ai réservé une table VIP. Évidemment.",
+"nom": "25f2431942fe125a.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "On est en train de lever 2 millions. Enfin, 2 000.",
+"nom": "734dae2ff915a3a9.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Je fais du networking, là. Toi, t'es dans quelle boîte ?",
+"nom": "f23f202ee037cc74.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Bonsoir. Tu es dans la finance ? Non ? Ah. D'accord.",
+"nom": "d16797deef67cab9.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Salut ! On se tutoie, on est dans le même écosystème.",
+"nom": "311eaa5323f7f87f.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Alors écoute bien : le Bitcoin, c'est pas une monnaie, c'est une PHILOSOPHIE. Je t'explique...",
+"nom": "50ff004bcb2aeb1d.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Tiens, mon Dupont en or. Fais attention, il vaut plus que toi.",
+"nom": "26000b788786102b.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Du feu ? Je fume que des cigares, et c'est mon chauffeur qui a le briquet.",
+"nom": "e5f5b0ce5d68a83a.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Tu sais à qui tu parles ? J'ai un MBA !",
+"nom": "fa5d9020b90bcb6a.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Mon costume ! J'appelle mon avocat !",
+"nom": "970758b8877fbfb0.wav"
+},
+{
+"persona": "cadre_M_0",
+"texte": "Un verre ? C'est mignon. D'habitude c'est moi qui paie, mais bon, c'est la crise.",
+"nom": "f4ee658d4372f150.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Je pivote ma start-up vers la blockchain du kebab.",
+"nom": "571b9c0f78b9956e.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Moi je dors 3 heures. C'est du mindset.",
+"nom": "7d38a34c4c3be3d4.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "J'ai réservé une table VIP. Évidemment.",
+"nom": "7ed66103ef7a0e9d.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "On est en train de lever 2 millions. Enfin, 2 000.",
+"nom": "6a6df7cd6cdb804b.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Je fais du networking, là. Toi, t'es dans quelle boîte ?",
+"nom": "fa77afce7f7d7cbd.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Bonsoir. Tu es dans la finance ? Non ? Ah. D'accord.",
+"nom": "49dc489952ea35bf.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Salut ! On se tutoie, on est dans le même écosystème.",
+"nom": "bfceff507017fd70.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Alors écoute bien : le Bitcoin, c'est pas une monnaie, c'est une PHILOSOPHIE. Je t'explique...",
+"nom": "162781221918a955.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Tiens, mon Dupont en or. Fais attention, il vaut plus que toi.",
+"nom": "5b51bd6b188377b5.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Du feu ? Je fume que des cigares, et c'est mon chauffeur qui a le briquet.",
+"nom": "b0ed23248d201440.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Tu sais à qui tu parles ? J'ai un MBA !",
+"nom": "8868a2ccea6e408c.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Mon costume ! J'appelle mon avocat !",
+"nom": "701b9617698f1c8c.wav"
+},
+{
+"persona": "cadre_M_1",
+"texte": "Un verre ? C'est mignon. D'habitude c'est moi qui paie, mais bon, c'est la crise.",
+"nom": "aa462bb3dec2f92c.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Je pivote ma start-up vers la blockchain du kebab.",
+"nom": "9a524bda51108e31.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Moi je dors 3 heures. C'est du mindset.",
+"nom": "a8f04df5491259c5.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "J'ai réservé une table VIP. Évidemment.",
+"nom": "aed59ebda352bc65.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "On est en train de lever 2 millions. Enfin, 2 000.",
+"nom": "f5c6f3e7827a7779.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Je fais du networking, là. Toi, t'es dans quelle boîte ?",
+"nom": "bc5f13370b8b956a.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Bonsoir. Tu es dans la finance ? Non ? Ah. D'accord.",
+"nom": "91001dc922a65222.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Salut ! On se tutoie, on est dans le même écosystème.",
+"nom": "f2540b03f30babf8.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Alors écoute bien : le Bitcoin, c'est pas une monnaie, c'est une PHILOSOPHIE. Je t'explique...",
+"nom": "67a9a47e575a39f3.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Tiens, mon Dupont en or. Fais attention, il vaut plus que toi.",
+"nom": "6c6c22078c259180.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Du feu ? Je fume que des cigares, et c'est mon chauffeur qui a le briquet.",
+"nom": "5624bb7e6eb9feb4.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Tu sais à qui tu parles ? J'ai un MBA !",
+"nom": "9c344f3f876a4ec7.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Mon costume ! J'appelle mon avocat !",
+"nom": "4ba0dd3bf713aa6e.wav"
+},
+{
+"persona": "cadre_F_0",
+"texte": "Un verre ? C'est mignon. D'habitude c'est moi qui paie, mais bon, c'est la crise.",
+"nom": "8ae0e2162ff5a5a3.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Je pivote ma start-up vers la blockchain du kebab.",
+"nom": "0c0ee4d6999bfc79.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Moi je dors 3 heures. C'est du mindset.",
+"nom": "b5942cea4f2b54f1.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "J'ai réservé une table VIP. Évidemment.",
+"nom": "5a8b8f5428b90909.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "On est en train de lever 2 millions. Enfin, 2 000.",
+"nom": "bfcfc75b4825f237.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Je fais du networking, là. Toi, t'es dans quelle boîte ?",
+"nom": "239c4e85617b2f7b.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Bonsoir. Tu es dans la finance ? Non ? Ah. D'accord.",
+"nom": "1fa137652500a939.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Salut ! On se tutoie, on est dans le même écosystème.",
+"nom": "16f4313fed2437a6.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Alors écoute bien : le Bitcoin, c'est pas une monnaie, c'est une PHILOSOPHIE. Je t'explique...",
+"nom": "62788db3a0aff28c.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Tiens, mon Dupont en or. Fais attention, il vaut plus que toi.",
+"nom": "9a8b550d35417c71.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Du feu ? Je fume que des cigares, et c'est mon chauffeur qui a le briquet.",
+"nom": "c007ea3879b45af1.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Tu sais à qui tu parles ? J'ai un MBA !",
+"nom": "0520367452940ef2.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Mon costume ! J'appelle mon avocat !",
+"nom": "469fb41ed549ea40.wav"
+},
+{
+"persona": "cadre_F_1",
+"texte": "Un verre ? C'est mignon. D'habitude c'est moi qui paie, mais bon, c'est la crise.",
+"nom": "05c5d52ea72f8d77.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "J'ai 3 € et un rêve.",
+"nom": "609b2ba173af3183.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "Demain j'ai partiel à 8h. Ça va bien se passer.",
+"nom": "919fb93e5a5944fe.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "On a fait une cagnotte pour une Vody. Une seule.",
+"nom": "00c01b4f02ac7f93.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "Mon loyer c'est 900 € pour 9 m². Ça va.",
+"nom": "50ef600e54d9c25c.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "J'ai mangé des pâtes au ketchup pendant un mois pour ce soir.",
+"nom": "d84eb1c805131455.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "Wesh ! T'aurais pas une clope ? Non ? Une pièce ? Non plus ?",
+"nom": "bb9332489da40e67.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "Salut ! Tu fais quoi comme études ?",
+"nom": "06e9f90df675ab60.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "Mec, les partiels, j'en parle même pas... Bon, si, j'en parle. Alors en stats...",
+"nom": "c20cb5f28ae31676.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "Ouais tiens, c'est le briquet de mon coloc. Enfin, je crois.",
+"nom": "8e14f19a1fbe1429.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "J'ai pas de briquet, frère. J'ai même pas de clope. J'ai même pas d'argent.",
+"nom": "0ce19b0f95cba5b8.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "Ok... déjà que ma vie est dure.",
+"nom": "ea20f3951620bfef.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "AÏE ! J'ai même pas de mutuelle !",
+"nom": "21df17882dfa65cb.wav"
+},
+{
+"persona": "etudiant_M_0",
+"texte": "QUOI ?! Un verre GRATUIT ?! Je t'aime. Je vais l'économiser jusqu'à Noël.",
+"nom": "ac4ca3cf95c3a934.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "J'ai 3 € et un rêve.",
+"nom": "79125aa8da2cb004.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "Demain j'ai partiel à 8h. Ça va bien se passer.",
+"nom": "29b65897e889f51c.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "On a fait une cagnotte pour une Vody. Une seule.",
+"nom": "59fb64a5330f937c.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "Mon loyer c'est 900 € pour 9 m². Ça va.",
+"nom": "73dbbd70f232f642.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "J'ai mangé des pâtes au ketchup pendant un mois pour ce soir.",
+"nom": "3fac579b4252099d.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "Wesh ! T'aurais pas une clope ? Non ? Une pièce ? Non plus ?",
+"nom": "a9ddd3167c101e05.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "Salut ! Tu fais quoi comme études ?",
+"nom": "8c0a722f58d53491.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "Mec, les partiels, j'en parle même pas... Bon, si, j'en parle. Alors en stats...",
+"nom": "bb78c7209bad5a4a.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "Ouais tiens, c'est le briquet de mon coloc. Enfin, je crois.",
+"nom": "fb4c3973c1cd320d.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "J'ai pas de briquet, frère. J'ai même pas de clope. J'ai même pas d'argent.",
+"nom": "b200ecd173df20bc.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "Ok... déjà que ma vie est dure.",
+"nom": "3e5ae397f8d51a91.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "AÏE ! J'ai même pas de mutuelle !",
+"nom": "7596ff6235eacf69.wav"
+},
+{
+"persona": "etudiant_M_1",
+"texte": "QUOI ?! Un verre GRATUIT ?! Je t'aime. Je vais l'économiser jusqu'à Noël.",
+"nom": "3475ba868e4c5f3c.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "J'ai 3 € et un rêve.",
+"nom": "d670efe7af40d5e9.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "Demain j'ai partiel à 8h. Ça va bien se passer.",
+"nom": "d9847b38ad96cd56.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "On a fait une cagnotte pour une Vody. Une seule.",
+"nom": "46416a90c5facf39.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "Mon loyer c'est 900 € pour 9 m². Ça va.",
+"nom": "9b919318542fad0c.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "J'ai mangé des pâtes au ketchup pendant un mois pour ce soir.",
+"nom": "16aba278aa325823.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "Wesh ! T'aurais pas une clope ? Non ? Une pièce ? Non plus ?",
+"nom": "9954fc4bd3f53ac3.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "Salut ! Tu fais quoi comme études ?",
+"nom": "e0d69487b41de1ca.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "Mec, les partiels, j'en parle même pas... Bon, si, j'en parle. Alors en stats...",
+"nom": "ffa92aa4ebb6a445.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "Ouais tiens, c'est le briquet de mon coloc. Enfin, je crois.",
+"nom": "986b72dba1e67364.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "J'ai pas de briquet, frère. J'ai même pas de clope. J'ai même pas d'argent.",
+"nom": "92dec6b667cad236.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "Ok... déjà que ma vie est dure.",
+"nom": "fecbd86b6b45483a.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "AÏE ! J'ai même pas de mutuelle !",
+"nom": "88904becba3d3cab.wav"
+},
+{
+"persona": "etudiant_F_0",
+"texte": "QUOI ?! Un verre GRATUIT ?! Je t'aime. Je vais l'économiser jusqu'à Noël.",
+"nom": "56c5c37bf859d272.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "J'ai 3 € et un rêve.",
+"nom": "258e41c86484bb25.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "Demain j'ai partiel à 8h. Ça va bien se passer.",
+"nom": "a6f7125c5bda1fe1.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "On a fait une cagnotte pour une Vody. Une seule.",
+"nom": "3709e2777c8bc097.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "Mon loyer c'est 900 € pour 9 m². Ça va.",
+"nom": "d42323cd81c8ea80.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "J'ai mangé des pâtes au ketchup pendant un mois pour ce soir.",
+"nom": "da125adc785526da.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "Wesh ! T'aurais pas une clope ? Non ? Une pièce ? Non plus ?",
+"nom": "ab627202518822d5.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "Salut ! Tu fais quoi comme études ?",
+"nom": "1a10d371e4828bec.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "Mec, les partiels, j'en parle même pas... Bon, si, j'en parle. Alors en stats...",
+"nom": "dd2642103165499c.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "Ouais tiens, c'est le briquet de mon coloc. Enfin, je crois.",
+"nom": "9bd808b963a05862.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "J'ai pas de briquet, frère. J'ai même pas de clope. J'ai même pas d'argent.",
+"nom": "4ab2d1dcb19b4d6a.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "Ok... déjà que ma vie est dure.",
+"nom": "7da3d3cb74d5be27.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "AÏE ! J'ai même pas de mutuelle !",
+"nom": "6e94d5dc74b407d7.wav"
+},
+{
+"persona": "etudiant_F_1",
+"texte": "QUOI ?! Un verre GRATUIT ?! Je t'aime. Je vais l'économiser jusqu'à Noël.",
+"nom": "a8f3e1b052e29260.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "Ça tabasse ce soir ou quoi ?",
+"nom": "2e9d86eae2285f4b.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "La teuf de samedi, j'en suis toujours pas revenu.",
+"nom": "bc54860d80f7621f.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "Le DJ ce soir c'est DJ Krokmou. Une légende.",
+"nom": "5e9de82156829ddf.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "Moi le son, je le ressens dans mes dents.",
+"nom": "56c6c30fe5eecb6d.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "BOUM. BOUM. BOUM. Tu l'entends ?",
+"nom": "e62f7d9bf3d9b597.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "Hé l'ami ! T'as l'air bien toi ! On est tous frères ce soir !",
+"nom": "e8d1171347f75328.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "Ça va ou quoi ? Viens on danse !",
+"nom": "d328a00a7be5677c.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "LES BASSES, FRÈRE ! Le caisson qui fait trembler le champ, la rosée du matin... t'as compris.",
+"nom": "eec7b868c4734f3f.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "Tiens frère, garde-le même, j'en ai douze.",
+"nom": "812ebb1addc35172.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "J'ai paumé mon briquet dans un champ en 2019.",
+"nom": "d234aa11069d83f7.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "Pas cool, frère. Vraiment pas cool.",
+"nom": "b7d7757b368d96f0.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "AÏEEE ! Pourquoi la violence, frère ?!",
+"nom": "144ee767f86b8e94.wav"
+},
+{
+"persona": "teufeur_M_0",
+"texte": "Ah ouais t'es un vrai ! Le prochain c'est moi ! Enfin, si je retrouve mon portefeuille.",
+"nom": "82893c8dd8380cf0.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "Ça tabasse ce soir ou quoi ?",
+"nom": "7ad8f6597086c94b.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "La teuf de samedi, j'en suis toujours pas revenu.",
+"nom": "6aee65d81d71fc61.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "Le DJ ce soir c'est DJ Krokmou. Une légende.",
+"nom": "e859436883839add.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "Moi le son, je le ressens dans mes dents.",
+"nom": "2afe897490add2ab.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "BOUM. BOUM. BOUM. Tu l'entends ?",
+"nom": "f603e467fde93207.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "Hé l'ami ! T'as l'air bien toi ! On est tous frères ce soir !",
+"nom": "bacbe63bb5653f0d.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "Ça va ou quoi ? Viens on danse !",
+"nom": "362f80970583961f.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "LES BASSES, FRÈRE ! Le caisson qui fait trembler le champ, la rosée du matin... t'as compris.",
+"nom": "dbd70e6672184936.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "Tiens frère, garde-le même, j'en ai douze.",
+"nom": "9b24b74fc3293253.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "J'ai paumé mon briquet dans un champ en 2019.",
+"nom": "d7b93a1657eba251.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "Pas cool, frère. Vraiment pas cool.",
+"nom": "eb0dd1c02ff85ed9.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "AÏEEE ! Pourquoi la violence, frère ?!",
+"nom": "530366d826f1365a.wav"
+},
+{
+"persona": "teufeur_M_1",
+"texte": "Ah ouais t'es un vrai ! Le prochain c'est moi ! Enfin, si je retrouve mon portefeuille.",
+"nom": "23b4b7ffba5c4cdf.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "Ça tabasse ce soir ou quoi ?",
+"nom": "8365311307ee249f.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "La teuf de samedi, j'en suis toujours pas revenu.",
+"nom": "ed94030b566146f3.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "Le DJ ce soir c'est DJ Krokmou. Une légende.",
+"nom": "641ff5836c1fa8cb.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "Moi le son, je le ressens dans mes dents.",
+"nom": "e3d793e57b3a3b36.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "BOUM. BOUM. BOUM. Tu l'entends ?",
+"nom": "52c24f0c70042486.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "Hé l'ami ! T'as l'air bien toi ! On est tous frères ce soir !",
+"nom": "9f7f44f90bff7a96.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "Ça va ou quoi ? Viens on danse !",
+"nom": "c64d4c6a82db4816.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "LES BASSES, FRÈRE ! Le caisson qui fait trembler le champ, la rosée du matin... t'as compris.",
+"nom": "c7d5c44f90cb57a0.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "Tiens frère, garde-le même, j'en ai douze.",
+"nom": "718c7c51efb5f080.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "J'ai paumé mon briquet dans un champ en 2019.",
+"nom": "a6c46019a6af9b87.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "Pas cool, frère. Vraiment pas cool.",
+"nom": "92e1d456054b3416.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "AÏEEE ! Pourquoi la violence, frère ?!",
+"nom": "3650eb48b276c9ba.wav"
+},
+{
+"persona": "teufeur_F_0",
+"texte": "Ah ouais t'es un vrai ! Le prochain c'est moi ! Enfin, si je retrouve mon portefeuille.",
+"nom": "67a88b76ee2df699.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "Ça tabasse ce soir ou quoi ?",
+"nom": "f3da17c8b53c6e4b.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "La teuf de samedi, j'en suis toujours pas revenu.",
+"nom": "e0281bf8142a8165.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "Le DJ ce soir c'est DJ Krokmou. Une légende.",
+"nom": "3154e07ee9c2b702.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "Moi le son, je le ressens dans mes dents.",
+"nom": "9fcc56ab423dcaed.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "BOUM. BOUM. BOUM. Tu l'entends ?",
+"nom": "c7f268c72d4adcd0.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "Hé l'ami ! T'as l'air bien toi ! On est tous frères ce soir !",
+"nom": "d0f4eddbf1155a6d.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "Ça va ou quoi ? Viens on danse !",
+"nom": "70e3524c40c406ba.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "LES BASSES, FRÈRE ! Le caisson qui fait trembler le champ, la rosée du matin... t'as compris.",
+"nom": "587a5cb2c131ddf6.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "Tiens frère, garde-le même, j'en ai douze.",
+"nom": "d963bba5ce0de98f.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "J'ai paumé mon briquet dans un champ en 2019.",
+"nom": "6b19ba76b76525a7.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "Pas cool, frère. Vraiment pas cool.",
+"nom": "58883af7111049fc.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "AÏEEE ! Pourquoi la violence, frère ?!",
+"nom": "282061a0cfcc63fb.wav"
+},
+{
+"persona": "teufeur_F_1",
+"texte": "Ah ouais t'es un vrai ! Le prochain c'est moi ! Enfin, si je retrouve mon portefeuille.",
+"nom": "98ccd51aad577c8f.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "En 68, on faisait des barricades. Vous, vous faites des stories.",
+"nom": "fdfcef8a2a5db417.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Mon Roger, lui, il savait danser.",
+"nom": "de2d69a91f9e7936.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Le pain à 1 € 40 ! On aura tout vu.",
+"nom": "c750fbd1dc035d10.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Je sors tous les soirs depuis 1962, jeune homme.",
+"nom": "a0e2ce84425541f7.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Le porto, ça conserve. Regarde-moi.",
+"nom": "2b41f5135c5d0484.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Bonsoir jeune homme. Tu as mangé ? Tu es tout maigre.",
+"nom": "e31daebb2608696f.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Oh, un jeune ! Viens là que je te raconte.",
+"nom": "69a53138941319dd.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Ah, mon Roger ! Quel homme ! En 1971 on était allés à Palavas, et là...",
+"nom": "14c0f9ffeaf9c7df.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Tiens, j'ai des allumettes. Le briquet, c'est pour les frimeurs.",
+"nom": "130700ad4fd64132.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Fumer tue, mon petit. Moi j'ai arrêté en 1998. Ou 2003.",
+"nom": "8ff8d509f14b2798.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Malpoli ! Si j'avais encore mon parapluie...",
+"nom": "af4a97b63bf2cf07.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "VOYOU ! Tiens, prends ça !",
+"nom": "4d73fe4264af8121.wav"
+},
+{
+"persona": "mamie_M_0",
+"texte": "Oh, un jeune homme qui m'offre un verre ! Comme en 1971 ! Tu as une moto ?",
+"nom": "dbcb6cb83d465e46.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "En 68, on faisait des barricades. Vous, vous faites des stories.",
+"nom": "49347d0d7313f4c5.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Mon Roger, lui, il savait danser.",
+"nom": "1a651fd987e8c9f2.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Le pain à 1 € 40 ! On aura tout vu.",
+"nom": "886e0621d06dd46a.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Je sors tous les soirs depuis 1962, jeune homme.",
+"nom": "ab58812031f78aed.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Le porto, ça conserve. Regarde-moi.",
+"nom": "9887e880fd4a3689.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Bonsoir jeune homme. Tu as mangé ? Tu es tout maigre.",
+"nom": "ee7e655211607f07.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Oh, un jeune ! Viens là que je te raconte.",
+"nom": "4d065b852da3059a.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Ah, mon Roger ! Quel homme ! En 1971 on était allés à Palavas, et là...",
+"nom": "c2aa1ea049a8cdb0.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Tiens, j'ai des allumettes. Le briquet, c'est pour les frimeurs.",
+"nom": "7a9a04c589eb6d7b.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Fumer tue, mon petit. Moi j'ai arrêté en 1998. Ou 2003.",
+"nom": "cad41ac86ce95253.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Malpoli ! Si j'avais encore mon parapluie...",
+"nom": "8208e25ef69847a6.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "VOYOU ! Tiens, prends ça !",
+"nom": "72569758172764a8.wav"
+},
+{
+"persona": "mamie_M_1",
+"texte": "Oh, un jeune homme qui m'offre un verre ! Comme en 1971 ! Tu as une moto ?",
+"nom": "c2f4a784e6a0999a.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "En 68, on faisait des barricades. Vous, vous faites des stories.",
+"nom": "a9a254bfcfd53b60.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Mon Roger, lui, il savait danser.",
+"nom": "f26cf3aa8123a3c7.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Le pain à 1 € 40 ! On aura tout vu.",
+"nom": "e9a1f08e0f3ae38b.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Je sors tous les soirs depuis 1962, jeune homme.",
+"nom": "ae99ca227533e00d.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Le porto, ça conserve. Regarde-moi.",
+"nom": "dc325e01ba20df9e.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Bonsoir jeune homme. Tu as mangé ? Tu es tout maigre.",
+"nom": "3dea03bdb00489c7.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Oh, un jeune ! Viens là que je te raconte.",
+"nom": "5481888f2e92de31.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Ah, mon Roger ! Quel homme ! En 1971 on était allés à Palavas, et là...",
+"nom": "15f92580897ea24e.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Tiens, j'ai des allumettes. Le briquet, c'est pour les frimeurs.",
+"nom": "c9252d09bf0da1e1.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Fumer tue, mon petit. Moi j'ai arrêté en 1998. Ou 2003.",
+"nom": "9a5998ec3e9ec8b0.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Malpoli ! Si j'avais encore mon parapluie...",
+"nom": "2291f8b6779faeee.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "VOYOU ! Tiens, prends ça !",
+"nom": "57de39c11ace66c2.wav"
+},
+{
+"persona": "mamie_F_0",
+"texte": "Oh, un jeune homme qui m'offre un verre ! Comme en 1971 ! Tu as une moto ?",
+"nom": "04972d3ece0e9e2b.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "En 68, on faisait des barricades. Vous, vous faites des stories.",
+"nom": "028142527bf2004a.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Mon Roger, lui, il savait danser.",
+"nom": "b1afb6ccdae89c02.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Le pain à 1 € 40 ! On aura tout vu.",
+"nom": "53e4bbf36deaf7bc.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Je sors tous les soirs depuis 1962, jeune homme.",
+"nom": "dd8fc654a17c2077.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Le porto, ça conserve. Regarde-moi.",
+"nom": "d1a638e2300aaea3.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Bonsoir jeune homme. Tu as mangé ? Tu es tout maigre.",
+"nom": "db2455ae63f34133.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Oh, un jeune ! Viens là que je te raconte.",
+"nom": "0283c8d0d2f105e5.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Ah, mon Roger ! Quel homme ! En 1971 on était allés à Palavas, et là...",
+"nom": "5edb9f2e1dcda945.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Tiens, j'ai des allumettes. Le briquet, c'est pour les frimeurs.",
+"nom": "3c62c5383385ae1b.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Fumer tue, mon petit. Moi j'ai arrêté en 1998. Ou 2003.",
+"nom": "27957b8e128853e1.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Malpoli ! Si j'avais encore mon parapluie...",
+"nom": "5e9bcd1a773f910d.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "VOYOU ! Tiens, prends ça !",
+"nom": "b85022102a46daa8.wav"
+},
+{
+"persona": "mamie_F_1",
+"texte": "Oh, un jeune homme qui m'offre un verre ! Comme en 1971 ! Tu as une moto ?",
+"nom": "46fcc226e0502c27.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "Demain c'est jour de jambes. Je bois léger.",
+"nom": "7009c8c50a052d7b.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "Un Rad Bull-vodka, c'est presque un shaker protéiné.",
+"nom": "7be1f9b7df0c60cd.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "J'ai pas de cou. C'est voulu.",
+"nom": "9734cc40a28397a8.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "Touche mon biceps. Non, vas-y, touche.",
+"nom": "177570a53c1b751c.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "Le cardio ? Connais pas.",
+"nom": "8b8cdf5e519a45e6.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "Yo champion ! Tu soulèves combien ?",
+"nom": "b90f94bd7b0d2429.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "Wesh, t'es tout mou toi. Faut venir à la salle.",
+"nom": "fb9adb206f02cd35.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "LES PROTÉINES, FRÈRE ! 2 grammes par kilo, minimum. Moi j'en mets dans mes céréales.",
+"nom": "af31334d648e7538.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "Tiens, mais fume pas trop, ça fait perdre la masse.",
+"nom": "181c410a1312d2aa.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "Moi je fume pas, mon corps c'est un temple. Un temple avec des haltères.",
+"nom": "c3a66632cf79ce3a.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "Répète ça, pour voir ?",
+"nom": "44d11179133da314.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "T'AS FAIT QUOI LÀ ?!",
+"nom": "28c411721da42fd9.wav"
+},
+{
+"persona": "sportif_M_0",
+"texte": "Un verre ? T'as pas de protéine ? Bon, je prends quand même. Merci bro.",
+"nom": "15bf1fb9f5b74783.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "Demain c'est jour de jambes. Je bois léger.",
+"nom": "d5d5e1614c1ac0df.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "Un Rad Bull-vodka, c'est presque un shaker protéiné.",
+"nom": "fa479414b077195e.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "J'ai pas de cou. C'est voulu.",
+"nom": "36037e2972385a1d.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "Touche mon biceps. Non, vas-y, touche.",
+"nom": "332a1d9bbd89b891.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "Le cardio ? Connais pas.",
+"nom": "670ccd8ee16ac4b7.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "Yo champion ! Tu soulèves combien ?",
+"nom": "557e68dc0e4bf26a.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "Wesh, t'es tout mou toi. Faut venir à la salle.",
+"nom": "0931fff895e64c0b.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "LES PROTÉINES, FRÈRE ! 2 grammes par kilo, minimum. Moi j'en mets dans mes céréales.",
+"nom": "a40a2ff56533d2a2.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "Tiens, mais fume pas trop, ça fait perdre la masse.",
+"nom": "a7fabb3b5e4e2fd4.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "Moi je fume pas, mon corps c'est un temple. Un temple avec des haltères.",
+"nom": "d27e9fcee3193068.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "Répète ça, pour voir ?",
+"nom": "bd7d084213024f65.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "T'AS FAIT QUOI LÀ ?!",
+"nom": "9a6714c982099f16.wav"
+},
+{
+"persona": "sportif_M_1",
+"texte": "Un verre ? T'as pas de protéine ? Bon, je prends quand même. Merci bro.",
+"nom": "61aedcc13593d17d.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "Demain c'est jour de jambes. Je bois léger.",
+"nom": "d105403125ae0ac6.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "Un Rad Bull-vodka, c'est presque un shaker protéiné.",
+"nom": "283679c7e3bb6eb9.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "J'ai pas de cou. C'est voulu.",
+"nom": "4686f19724e833e3.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "Touche mon biceps. Non, vas-y, touche.",
+"nom": "9971a97b633af913.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "Le cardio ? Connais pas.",
+"nom": "c7f5ba702442b54c.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "Yo champion ! Tu soulèves combien ?",
+"nom": "4131f80f5b53be53.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "Wesh, t'es tout mou toi. Faut venir à la salle.",
+"nom": "af8dc9da0c2ef71f.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "LES PROTÉINES, FRÈRE ! 2 grammes par kilo, minimum. Moi j'en mets dans mes céréales.",
+"nom": "c5ab8e463b726a06.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "Tiens, mais fume pas trop, ça fait perdre la masse.",
+"nom": "81b85f5ce8511d02.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "Moi je fume pas, mon corps c'est un temple. Un temple avec des haltères.",
+"nom": "b0ca4a065cb6c8ad.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "Répète ça, pour voir ?",
+"nom": "b9efcdb5743e098b.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "T'AS FAIT QUOI LÀ ?!",
+"nom": "02b702a7331dab56.wav"
+},
+{
+"persona": "sportif_F_0",
+"texte": "Un verre ? T'as pas de protéine ? Bon, je prends quand même. Merci bro.",
+"nom": "110ea0dfae2832c2.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "Demain c'est jour de jambes. Je bois léger.",
+"nom": "9e848e0f5f063bba.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "Un Rad Bull-vodka, c'est presque un shaker protéiné.",
+"nom": "2c67f0c0c42c4b22.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "J'ai pas de cou. C'est voulu.",
+"nom": "7a7eb295c41d63d3.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "Touche mon biceps. Non, vas-y, touche.",
+"nom": "ee8819a6ed85a74c.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "Le cardio ? Connais pas.",
+"nom": "e77a01991f4c96e4.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "Yo champion ! Tu soulèves combien ?",
+"nom": "827a76f4731711e9.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "Wesh, t'es tout mou toi. Faut venir à la salle.",
+"nom": "0d28566da4eb0765.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "LES PROTÉINES, FRÈRE ! 2 grammes par kilo, minimum. Moi j'en mets dans mes céréales.",
+"nom": "b6058dcbc1f5f2db.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "Tiens, mais fume pas trop, ça fait perdre la masse.",
+"nom": "f18ef40b693be007.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "Moi je fume pas, mon corps c'est un temple. Un temple avec des haltères.",
+"nom": "3388c822f617d5c7.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "Répète ça, pour voir ?",
+"nom": "b4ffa03d07687888.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "T'AS FAIT QUOI LÀ ?!",
+"nom": "29087f6fc3d9c95d.wav"
+},
+{
+"persona": "sportif_F_1",
+"texte": "Un verre ? T'as pas de protéine ? Bon, je prends quand même. Merci bro.",
+"nom": "177c222adead1391.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "Attends je filme. Refais ta chute ?",
+"nom": "5594f7c9c065ab0e.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "J'ai 14 000 abonnés. Enfin 13 980, il y a eu un drama.",
+"nom": "94ea388ba9e513af.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "Ce spritz est sponsorisé. Mais je l'aime vraiment, hein.",
+"nom": "848fe1862de2bf0b.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "La lumière est trop belle ici, bouge pas.",
+"nom": "f513e5651eaeb1f5.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "Lien en bio pour mes lunettes de soleil de nuit.",
+"nom": "d22177d1da505f83.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "Coucou ! Tu veux être dans ma story ? Souris !",
+"nom": "a799fe38cd58d7fd.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "Oh, t'as un truc. Une vibe. Une vibe un peu nulle, mais une vibe.",
+"nom": "2ff459d05b44c935.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "Alors l'algorithme, faut le nourrir, tu vois ? Story le matin, réel à midi...",
+"nom": "cdf16ed0cd62ac25.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "Tiens, mais filme pas mes mains, j'ai pas fait mes ongles.",
+"nom": "124ba6d54fb30f7d.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "Je fume pas, c'est pas bon pour mon image. Sauf en soirée. Mais pas en photo.",
+"nom": "3eec34f00ba8ccab.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "Ok, ça va en story, ça. Avec ton visage.",
+"nom": "8d48e99b41754ccf.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "AAAH ! Je filmais ! Tout le monde va voir ça !",
+"nom": "332dfb55fda554aa.wav"
+},
+{
+"persona": "influenceur_M_0",
+"texte": "Oh merci ! Attends, je le prends en photo d'abord. Voilà. 3 likes. Merci pour les likes.",
+"nom": "bbd4b68ec93adc45.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "Attends je filme. Refais ta chute ?",
+"nom": "953b1b6bf971531d.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "J'ai 14 000 abonnés. Enfin 13 980, il y a eu un drama.",
+"nom": "b906487fc398f7df.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "Ce spritz est sponsorisé. Mais je l'aime vraiment, hein.",
+"nom": "e2cb2ad0cf193a74.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "La lumière est trop belle ici, bouge pas.",
+"nom": "e74eed5e00e12b8e.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "Lien en bio pour mes lunettes de soleil de nuit.",
+"nom": "caaf30219f46d213.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "Coucou ! Tu veux être dans ma story ? Souris !",
+"nom": "83cb2d850807ff02.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "Oh, t'as un truc. Une vibe. Une vibe un peu nulle, mais une vibe.",
+"nom": "e437fdd9ab8c9a4e.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "Alors l'algorithme, faut le nourrir, tu vois ? Story le matin, réel à midi...",
+"nom": "9c3aa353517511d4.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "Tiens, mais filme pas mes mains, j'ai pas fait mes ongles.",
+"nom": "988261ac81d140ac.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "Je fume pas, c'est pas bon pour mon image. Sauf en soirée. Mais pas en photo.",
+"nom": "f600502160013c1c.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "Ok, ça va en story, ça. Avec ton visage.",
+"nom": "073dd7ba1cc1b541.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "AAAH ! Je filmais ! Tout le monde va voir ça !",
+"nom": "8f42f5f186d082a8.wav"
+},
+{
+"persona": "influenceur_M_1",
+"texte": "Oh merci ! Attends, je le prends en photo d'abord. Voilà. 3 likes. Merci pour les likes.",
+"nom": "6cd4008a93d22bbd.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "Attends je filme. Refais ta chute ?",
+"nom": "475b964465756ff5.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "J'ai 14 000 abonnés. Enfin 13 980, il y a eu un drama.",
+"nom": "aeb25d865b8f13ae.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "Ce spritz est sponsorisé. Mais je l'aime vraiment, hein.",
+"nom": "5aef9dcee3be02f7.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "La lumière est trop belle ici, bouge pas.",
+"nom": "dec62f430706be7d.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "Lien en bio pour mes lunettes de soleil de nuit.",
+"nom": "5e4bcdc91e416304.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "Coucou ! Tu veux être dans ma story ? Souris !",
+"nom": "15bf3cffe137bcd0.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "Oh, t'as un truc. Une vibe. Une vibe un peu nulle, mais une vibe.",
+"nom": "ca33f8b92e5c3192.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "Alors l'algorithme, faut le nourrir, tu vois ? Story le matin, réel à midi...",
+"nom": "59bddd75c198abb0.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "Tiens, mais filme pas mes mains, j'ai pas fait mes ongles.",
+"nom": "21f6495c5cdf6125.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "Je fume pas, c'est pas bon pour mon image. Sauf en soirée. Mais pas en photo.",
+"nom": "6029f76f96c812c0.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "Ok, ça va en story, ça. Avec ton visage.",
+"nom": "4fced8906c868464.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "AAAH ! Je filmais ! Tout le monde va voir ça !",
+"nom": "3731e5a9ccac4be6.wav"
+},
+{
+"persona": "influenceur_F_0",
+"texte": "Oh merci ! Attends, je le prends en photo d'abord. Voilà. 3 likes. Merci pour les likes.",
+"nom": "bb9c19545fd4b0f5.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "Attends je filme. Refais ta chute ?",
+"nom": "98d8bcd442d7c9ed.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "J'ai 14 000 abonnés. Enfin 13 980, il y a eu un drama.",
+"nom": "0e842183836702a7.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "Ce spritz est sponsorisé. Mais je l'aime vraiment, hein.",
+"nom": "38e0badda912e897.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "La lumière est trop belle ici, bouge pas.",
+"nom": "3faed7cac1f6ac69.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "Lien en bio pour mes lunettes de soleil de nuit.",
+"nom": "b960dfe0a27aa091.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "Coucou ! Tu veux être dans ma story ? Souris !",
+"nom": "9487dce19030db5e.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "Oh, t'as un truc. Une vibe. Une vibe un peu nulle, mais une vibe.",
+"nom": "bfc80ceb137101e4.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "Alors l'algorithme, faut le nourrir, tu vois ? Story le matin, réel à midi...",
+"nom": "2dc7f4cb2c461f02.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "Tiens, mais filme pas mes mains, j'ai pas fait mes ongles.",
+"nom": "e1273af63e4d33f4.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "Je fume pas, c'est pas bon pour mon image. Sauf en soirée. Mais pas en photo.",
+"nom": "e95dd334e6e5bc39.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "Ok, ça va en story, ça. Avec ton visage.",
+"nom": "02c202f6975ccbf2.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "AAAH ! Je filmais ! Tout le monde va voir ça !",
+"nom": "c5e2e8d6a8c74bc2.wav"
+},
+{
+"persona": "influenceur_F_1",
+"texte": "Oh merci ! Attends, je le prends en photo d'abord. Voilà. 3 likes. Merci pour les likes.",
+"nom": "383d3cf426873977.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "La nuit est mon seul véritable amour. Et le Jäger.",
+"nom": "4a9bcf6d8a26a06c.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "Le soleil ? Une rumeur.",
+"nom": "8255d81b5a2e909d.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "J'ai mis mes plus belles chaussures de deuil.",
+"nom": "4d274763e8d8a540.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "Ma playlist s'appelle  Pluie, cercueil et pâtes .",
+"nom": "83c517c8ecabd865.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "... Bonsoir, mortel.",
+"nom": "a06dce3e6130e686.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "Tu as l'aura d'un lundi pluvieux. J'aime bien.",
+"nom": "d9052c4272aace15.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "Les chauves-souris sont incomprises, comme moi. Savais-tu qu'elles...",
+"nom": "1ab679875eda2c70.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "Tiens. Une flamme dans les ténèbres. Ça fait 2 € de location. Je rigole. Je rigole jamais.",
+"nom": "f5afcb84883b7e79.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "J'ai offert mon briquet à la lune.",
+"nom": "07dd37ab1bd0cf87.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "Tes mots sont aussi vides que mon âme. C'est-à-dire beaucoup.",
+"nom": "2a97ed05e86988e2.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "La douleur... je la connaissais déjà. Mais quand même, AÏE.",
+"nom": "0cd2295499da550a.wav"
+},
+{
+"persona": "gothique_M_0",
+"texte": "Merci. Je vais le boire en pensant à la mort. Comme d'habitude. Mais avec toi.",
+"nom": "529e3c6b40fe4fa4.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "La nuit est mon seul véritable amour. Et le Jäger.",
+"nom": "a9bcec1dce51ab5f.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "Le soleil ? Une rumeur.",
+"nom": "e78e26100840e2c9.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "J'ai mis mes plus belles chaussures de deuil.",
+"nom": "a467f963a130f73f.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "Ma playlist s'appelle  Pluie, cercueil et pâtes .",
+"nom": "663e5c9ee818fac8.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "... Bonsoir, mortel.",
+"nom": "05291abf6c40a00c.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "Tu as l'aura d'un lundi pluvieux. J'aime bien.",
+"nom": "12ed0c60ca686c9f.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "Les chauves-souris sont incomprises, comme moi. Savais-tu qu'elles...",
+"nom": "e6252c3f51073b80.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "Tiens. Une flamme dans les ténèbres. Ça fait 2 € de location. Je rigole. Je rigole jamais.",
+"nom": "1baf8eedd7516fd9.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "J'ai offert mon briquet à la lune.",
+"nom": "d32a158843a83e97.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "Tes mots sont aussi vides que mon âme. C'est-à-dire beaucoup.",
+"nom": "d6d9511b7a9fa2c1.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "La douleur... je la connaissais déjà. Mais quand même, AÏE.",
+"nom": "d3653d186d684958.wav"
+},
+{
+"persona": "gothique_M_1",
+"texte": "Merci. Je vais le boire en pensant à la mort. Comme d'habitude. Mais avec toi.",
+"nom": "68fb707800908941.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "La nuit est mon seul véritable amour. Et le Jäger.",
+"nom": "e5a3669894cc54d1.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "Le soleil ? Une rumeur.",
+"nom": "1d8c72d96cb4e504.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "J'ai mis mes plus belles chaussures de deuil.",
+"nom": "397b3495509e8eb9.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "Ma playlist s'appelle  Pluie, cercueil et pâtes .",
+"nom": "4726ca9eefe54028.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "... Bonsoir, mortel.",
+"nom": "26be19040ae8ff17.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "Tu as l'aura d'un lundi pluvieux. J'aime bien.",
+"nom": "07e5fba3be9e5b4b.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "Les chauves-souris sont incomprises, comme moi. Savais-tu qu'elles...",
+"nom": "855944dc58f72215.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "Tiens. Une flamme dans les ténèbres. Ça fait 2 € de location. Je rigole. Je rigole jamais.",
+"nom": "a2b8fd18db1cc3cf.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "J'ai offert mon briquet à la lune.",
+"nom": "eeb5d443cfe0135f.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "Tes mots sont aussi vides que mon âme. C'est-à-dire beaucoup.",
+"nom": "6cd9c9a8e6657642.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "La douleur... je la connaissais déjà. Mais quand même, AÏE.",
+"nom": "09fd9d3bda747f84.wav"
+},
+{
+"persona": "gothique_F_0",
+"texte": "Merci. Je vais le boire en pensant à la mort. Comme d'habitude. Mais avec toi.",
+"nom": "5b1b6126ae4bc4a8.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "La nuit est mon seul véritable amour. Et le Jäger.",
+"nom": "73fc3621b20f1538.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "Le soleil ? Une rumeur.",
+"nom": "7c3a3e890f4050ec.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "J'ai mis mes plus belles chaussures de deuil.",
+"nom": "23234eb0c7e81cfe.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "Ma playlist s'appelle  Pluie, cercueil et pâtes .",
+"nom": "677d2a6bff9d3b1b.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "... Bonsoir, mortel.",
+"nom": "17bdccb3b3027061.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "Tu as l'aura d'un lundi pluvieux. J'aime bien.",
+"nom": "7f3a4c809ac71e0f.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "Les chauves-souris sont incomprises, comme moi. Savais-tu qu'elles...",
+"nom": "e9cf15363a0d9662.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "Tiens. Une flamme dans les ténèbres. Ça fait 2 € de location. Je rigole. Je rigole jamais.",
+"nom": "f07aa4becf15b4fd.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "J'ai offert mon briquet à la lune.",
+"nom": "b9b978d6c504386b.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "Tes mots sont aussi vides que mon âme. C'est-à-dire beaucoup.",
+"nom": "7ce5e11e08b2bd9e.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "La douleur... je la connaissais déjà. Mais quand même, AÏE.",
+"nom": "ddf746e6e0a0b485.wav"
+},
+{
+"persona": "gothique_F_1",
+"texte": "Merci. Je vais le boire en pensant à la mort. Comme d'habitude. Mais avec toi.",
+"nom": "9f8ab190adf5f806.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "Excuse me, ze Tour Eiffel, it is where ?",
+"nom": "447fc2c58c5b074f.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "In my country, ze bars close at 9 PM.",
+"nom": "d559cd9875351148.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "Ze French are so... how you say... grumpy !",
+"nom": "bf06aa63ea607056.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "I take photo of ze poubelle. Very authentic.",
+"nom": "6ae391e57af68e3b.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "Bonjour ! Baguette ! Hmm... Croissant !",
+"nom": "6db30c83ce8b7e4e.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "Hello ! You are local ? Very good ! Photo ?",
+"nom": "ca54f7c024297402.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "Oh yes ! Emily in Paris ! I came here because of zis show ! Where is ze boulangerie of Emily ?",
+"nom": "b6e58b0974aec3a1.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "Yes yes, take ! Take ! French people, always ze cigarette !",
+"nom": "11dd3fda79f55b9a.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "Sorry, no fire. Only map. Wrong map.",
+"nom": "e4a60a77149ac9a5.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "Oh... zis is ze famous French rudeness ! Very authentic !",
+"nom": "d1d2e52eb7e61aab.wav"
+},
+{
+"persona": "touriste_M_0",
+"texte": "OUCH ! Zis is NOT in ze guide !",
+"nom": "06194f5da71f68ad.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "Excuse me, ze Tour Eiffel, it is where ?",
+"nom": "7926c3a3910dcd47.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "In my country, ze bars close at 9 PM.",
+"nom": "8f312e1700a87d19.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "Ze French are so... how you say... grumpy !",
+"nom": "28c208473d6ed246.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "I take photo of ze poubelle. Very authentic.",
+"nom": "b6ee3fba3c6d96f3.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "Bonjour ! Baguette ! Hmm... Croissant !",
+"nom": "2f9e779370ad5e21.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "Hello ! You are local ? Very good ! Photo ?",
+"nom": "efd985ebc7372a52.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "Oh yes ! Emily in Paris ! I came here because of zis show ! Where is ze boulangerie of Emily ?",
+"nom": "94cc6583df1b4a1a.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "Yes yes, take ! Take ! French people, always ze cigarette !",
+"nom": "4ba288bb778cb260.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "Sorry, no fire. Only map. Wrong map.",
+"nom": "03fc10aca52059a5.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "Oh... zis is ze famous French rudeness ! Very authentic !",
+"nom": "2262445fd05b409b.wav"
+},
+{
+"persona": "touriste_M_1",
+"texte": "OUCH ! Zis is NOT in ze guide !",
+"nom": "ca1949813c9547a3.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "Excuse me, ze Tour Eiffel, it is where ?",
+"nom": "e0d3510eb9a82858.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "In my country, ze bars close at 9 PM.",
+"nom": "8df4c12753ef9e91.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "Ze French are so... how you say... grumpy !",
+"nom": "8f7f31e91c259d15.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "I take photo of ze poubelle. Very authentic.",
+"nom": "cab9d47aec136784.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "Bonjour ! Baguette ! Hmm... Croissant !",
+"nom": "3721fc6283567254.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "Hello ! You are local ? Very good ! Photo ?",
+"nom": "aa6f1ea95c043845.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "Oh yes ! Emily in Paris ! I came here because of zis show ! Where is ze boulangerie of Emily ?",
+"nom": "75fea40d55457971.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "Yes yes, take ! Take ! French people, always ze cigarette !",
+"nom": "6d4cbff1e8c4151f.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "Sorry, no fire. Only map. Wrong map.",
+"nom": "3ee32d790531376e.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "Oh... zis is ze famous French rudeness ! Very authentic !",
+"nom": "5cd9a5b38f35529e.wav"
+},
+{
+"persona": "touriste_F_0",
+"texte": "OUCH ! Zis is NOT in ze guide !",
+"nom": "ba452c6d89870a76.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "Excuse me, ze Tour Eiffel, it is where ?",
+"nom": "56543f48e716a1e8.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "In my country, ze bars close at 9 PM.",
+"nom": "c7eab9926039b06d.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "Ze French are so... how you say... grumpy !",
+"nom": "c8af5cfdb84e2ebe.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "I take photo of ze poubelle. Very authentic.",
+"nom": "506298b8d9b2f651.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "Bonjour ! Baguette ! Hmm... Croissant !",
+"nom": "3834b7ccd03b3cd1.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "Hello ! You are local ? Very good ! Photo ?",
+"nom": "d79cc456ea49e689.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "Oh yes ! Emily in Paris ! I came here because of zis show ! Where is ze boulangerie of Emily ?",
+"nom": "06c930e34627d972.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "Yes yes, take ! Take ! French people, always ze cigarette !",
+"nom": "277dd1e9e20e69be.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "Sorry, no fire. Only map. Wrong map.",
+"nom": "b384d45a1be48400.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "Oh... zis is ze famous French rudeness ! Very authentic !",
+"nom": "e45d6aa9bacb5a8e.wav"
+},
+{
+"persona": "touriste_F_1",
+"texte": "OUCH ! Zis is NOT in ze guide !",
+"nom": "c7ff534b0ee47288.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "Anarchie ! ... T'aurais pas 2 balles ?",
+"nom": "7ca008042d22ea60.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "Le système nous ment. Et le Pakpak aussi, sur les prix.",
+"nom": "3977a7f926d6f6ce.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "Mon chien s'appelle Prolétaire.",
+"nom": "00df76ced0a0ad8b.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "No future ! Bon, rendez-vous demain à 14h quand même.",
+"nom": "771a87fd6d989577.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "Ouais ? Tu veux quoi, toi ?",
+"nom": "b1046d1b0d57d140.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "Salut camarade. T'as une tête de rebelle. Un peu.",
+"nom": "3201af37aee2b6fd.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "LE SYSTÈME, mec ! Ils veulent qu'on bosse, qu'on consomme, qu'on paye la Vody 2 € 50...",
+"nom": "915c43f080d745f9.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "Tiens. Le feu, c'est la révolution. Rends-le quand même.",
+"nom": "ce23a87fd45ecb37.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "Je l'ai donné à un camarade. Partage des moyens de production.",
+"nom": "d43d01bb3267e73f.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "Toi t'es un vendu du système !",
+"nom": "fd8aaee4451fd42d.wav"
+},
+{
+"persona": "punk_M_0",
+"texte": "AH OUAIS ?! TU VEUX LA GUERRE ?!",
+"nom": "151059c6fa7d0754.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "Anarchie ! ... T'aurais pas 2 balles ?",
+"nom": "e47b6c6ce12ab4c8.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "Le système nous ment. Et le Pakpak aussi, sur les prix.",
+"nom": "a84dd766d3a8d340.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "Mon chien s'appelle Prolétaire.",
+"nom": "908dbb734a46451b.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "No future ! Bon, rendez-vous demain à 14h quand même.",
+"nom": "1b7442d25d1a1353.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "Ouais ? Tu veux quoi, toi ?",
+"nom": "7267c04ce442729b.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "Salut camarade. T'as une tête de rebelle. Un peu.",
+"nom": "e5419aa10fb05c09.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "LE SYSTÈME, mec ! Ils veulent qu'on bosse, qu'on consomme, qu'on paye la Vody 2 € 50...",
+"nom": "04bbb873fd4e77a4.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "Tiens. Le feu, c'est la révolution. Rends-le quand même.",
+"nom": "dbad1f203b54ce5f.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "Je l'ai donné à un camarade. Partage des moyens de production.",
+"nom": "8fa3afa650fd26b5.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "Toi t'es un vendu du système !",
+"nom": "d46f3a15e6802468.wav"
+},
+{
+"persona": "punk_M_1",
+"texte": "AH OUAIS ?! TU VEUX LA GUERRE ?!",
+"nom": "c6c3422ab53228c1.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "Anarchie ! ... T'aurais pas 2 balles ?",
+"nom": "3904bcd2cb7b77e5.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "Le système nous ment. Et le Pakpak aussi, sur les prix.",
+"nom": "b8a396c5217fe191.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "Mon chien s'appelle Prolétaire.",
+"nom": "9ed7d7486f312305.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "No future ! Bon, rendez-vous demain à 14h quand même.",
+"nom": "2ca5031556946d68.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "Ouais ? Tu veux quoi, toi ?",
+"nom": "78a95b784f8ab4bd.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "Salut camarade. T'as une tête de rebelle. Un peu.",
+"nom": "23c2b24b12b9b829.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "LE SYSTÈME, mec ! Ils veulent qu'on bosse, qu'on consomme, qu'on paye la Vody 2 € 50...",
+"nom": "2abd969a85f64cb7.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "Tiens. Le feu, c'est la révolution. Rends-le quand même.",
+"nom": "d805f6b3c62cb784.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "Je l'ai donné à un camarade. Partage des moyens de production.",
+"nom": "ee732bc13c7eeab5.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "Toi t'es un vendu du système !",
+"nom": "4e26fcb467c579fd.wav"
+},
+{
+"persona": "punk_F_0",
+"texte": "AH OUAIS ?! TU VEUX LA GUERRE ?!",
+"nom": "54bfd9ead76b9788.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "Anarchie ! ... T'aurais pas 2 balles ?",
+"nom": "89afa09b2955b0e2.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "Le système nous ment. Et le Pakpak aussi, sur les prix.",
+"nom": "5719c8786e1a031f.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "Mon chien s'appelle Prolétaire.",
+"nom": "6cbd68ceface4da8.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "No future ! Bon, rendez-vous demain à 14h quand même.",
+"nom": "a8708a9ec642d36d.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "Ouais ? Tu veux quoi, toi ?",
+"nom": "50916f4578a3561a.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "Salut camarade. T'as une tête de rebelle. Un peu.",
+"nom": "af5c71ec685b0526.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "LE SYSTÈME, mec ! Ils veulent qu'on bosse, qu'on consomme, qu'on paye la Vody 2 € 50...",
+"nom": "4a52656cf917f05d.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "Tiens. Le feu, c'est la révolution. Rends-le quand même.",
+"nom": "78f26166564923bd.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "Je l'ai donné à un camarade. Partage des moyens de production.",
+"nom": "01411dc1327d94c5.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "Toi t'es un vendu du système !",
+"nom": "fb97e4e72e15a0aa.wav"
+},
+{
+"persona": "punk_F_1",
+"texte": "AH OUAIS ?! TU VEUX LA GUERRE ?!",
+"nom": "3d23d591d8b42476.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "C'est sans gluten, ta Vody ?",
+"nom": "7229de04a4177f8e.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "Mon vélo cargo, c'est ma voiture. Mais en mieux.",
+"nom": "200b86d9e3810773.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "Je bois que du vin nature. Ça a un goût de cidre raté, mais c'est NATURE.",
+"nom": "4ef5bd6d24ebbab1.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "On a un compost collectif dans l'immeuble. On l'a appelé Pierre.",
+"nom": "8da9022fb7ff2e38.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "Hello ! Tu es à vélo ? Non ? Ah... d'accord.",
+"nom": "31fcc9d076835581.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "Coucou ! T'as une énergie... solaire. J'adore.",
+"nom": "37db4212b4c011d9.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "Le compost, c'est la vie ! Enfin, c'est la mort, puis la vie. Le cycle, tu vois ?",
+"nom": "d0e61a07ad0cf891.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "Oui tiens, mais c'est un briquet rechargeable, hein. Zéro déchet.",
+"nom": "34f6f640c1e4a4fd.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "Je fume pas, je fais du yoga. Bon, je fume en yoga parfois.",
+"nom": "0c898fde48fb57c5.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "Wow. Je vais méditer là-dessus. Négativement.",
+"nom": "98b3adab5152fb25.wav"
+},
+{
+"persona": "bobo_M_0",
+"texte": "AÏE ! C'est pas très bienveillant, ça !",
+"nom": "b7476b2a5213b411.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "C'est sans gluten, ta Vody ?",
+"nom": "a7bf081adb22dfb2.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "Mon vélo cargo, c'est ma voiture. Mais en mieux.",
+"nom": "f9486aa933bbb7d4.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "Je bois que du vin nature. Ça a un goût de cidre raté, mais c'est NATURE.",
+"nom": "90f219a8a1563301.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "On a un compost collectif dans l'immeuble. On l'a appelé Pierre.",
+"nom": "0b980bfe76bce91e.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "Hello ! Tu es à vélo ? Non ? Ah... d'accord.",
+"nom": "39d4ef257566ad08.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "Coucou ! T'as une énergie... solaire. J'adore.",
+"nom": "142bc275a57c858f.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "Le compost, c'est la vie ! Enfin, c'est la mort, puis la vie. Le cycle, tu vois ?",
+"nom": "cc680421cb2c0a95.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "Oui tiens, mais c'est un briquet rechargeable, hein. Zéro déchet.",
+"nom": "8a69b2c47702aaf9.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "Je fume pas, je fais du yoga. Bon, je fume en yoga parfois.",
+"nom": "2d14ed22d53925c7.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "Wow. Je vais méditer là-dessus. Négativement.",
+"nom": "a9d6cdb8074759eb.wav"
+},
+{
+"persona": "bobo_M_1",
+"texte": "AÏE ! C'est pas très bienveillant, ça !",
+"nom": "544d65a8abea46a5.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "C'est sans gluten, ta Vody ?",
+"nom": "99552b9b2cec6c33.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "Mon vélo cargo, c'est ma voiture. Mais en mieux.",
+"nom": "5f43e6d03c2db759.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "Je bois que du vin nature. Ça a un goût de cidre raté, mais c'est NATURE.",
+"nom": "365fd8638ffea62b.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "On a un compost collectif dans l'immeuble. On l'a appelé Pierre.",
+"nom": "e19604abaa05636c.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "Hello ! Tu es à vélo ? Non ? Ah... d'accord.",
+"nom": "6c32f3a19a6fc62c.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "Coucou ! T'as une énergie... solaire. J'adore.",
+"nom": "2f9143cdfdba2cf0.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "Le compost, c'est la vie ! Enfin, c'est la mort, puis la vie. Le cycle, tu vois ?",
+"nom": "8c358df4460dbf47.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "Oui tiens, mais c'est un briquet rechargeable, hein. Zéro déchet.",
+"nom": "1a9e8c1a39e2fce8.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "Je fume pas, je fais du yoga. Bon, je fume en yoga parfois.",
+"nom": "e0334b979a3aed66.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "Wow. Je vais méditer là-dessus. Négativement.",
+"nom": "890b5dbcc1a21966.wav"
+},
+{
+"persona": "bobo_F_0",
+"texte": "AÏE ! C'est pas très bienveillant, ça !",
+"nom": "f1ee5c8afb338475.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "C'est sans gluten, ta Vody ?",
+"nom": "a0ba0bbbc8b53dec.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "Mon vélo cargo, c'est ma voiture. Mais en mieux.",
+"nom": "b06b804903648536.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "Je bois que du vin nature. Ça a un goût de cidre raté, mais c'est NATURE.",
+"nom": "dfcb3af0f17c8a6c.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "On a un compost collectif dans l'immeuble. On l'a appelé Pierre.",
+"nom": "6a53c84ec54f6363.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "Hello ! Tu es à vélo ? Non ? Ah... d'accord.",
+"nom": "9e6abde4b96fc036.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "Coucou ! T'as une énergie... solaire. J'adore.",
+"nom": "ef45c691b540a89f.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "Le compost, c'est la vie ! Enfin, c'est la mort, puis la vie. Le cycle, tu vois ?",
+"nom": "9dd19676ed9ff651.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "Oui tiens, mais c'est un briquet rechargeable, hein. Zéro déchet.",
+"nom": "f4a59d6e50debc8c.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "Je fume pas, je fais du yoga. Bon, je fume en yoga parfois.",
+"nom": "376b44801074c199.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "Wow. Je vais méditer là-dessus. Négativement.",
+"nom": "d0149de7ca7a39fc.wav"
+},
+{
+"persona": "bobo_F_1",
+"texte": "AÏE ! C'est pas très bienveillant, ça !",
+"nom": "4b3f4d0d10d4461a.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "J'ai plaqué mon kickflip. Dans ma tête, mais je l'ai plaqué.",
+"nom": "9a9f4c1b16212265.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "Le half-pipe, c'est ma maison.",
+"nom": "b2f91576443218e1.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "On boit un coup ici avant la boîte, c'est moins cher qu'à l'intérieur.",
+"nom": "c97cac6510f52399.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "Mes Vans ont 6 ans. Elles ont plus de vécu que moi.",
+"nom": "9a7acbc96b73df1d.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "Tu skates ? Non ? Prends ma planche, vas-y.",
+"nom": "73477a6902ee8822.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "Yo ! Bienvenue au spot.",
+"nom": "77facf70cdc59939.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "Wesh, t'as vu mon 360 tout à l'heure ? Non ? Dommage, c'était le seul.",
+"nom": "48aa633c3152211a.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "Alors le kickflip, c'est tout dans la cheville, tu vois ? Tu flick, et là... BAM.",
+"nom": "bda70f841962b8c7.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "Tiens, mon briquet. Il a survécu à 400 chutes.",
+"nom": "9e3097a86d8c78c9.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "J'ai perdu mon briquet dans le bowl.",
+"nom": "453eb15c62d0a2f0.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "Ok boomer.",
+"nom": "3cd69b90c971f940.wav"
+},
+{
+"persona": "skateur_M_0",
+"texte": "AÏE ! Même le béton tape moins fort !",
+"nom": "5fbda262ecf9972b.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "J'ai plaqué mon kickflip. Dans ma tête, mais je l'ai plaqué.",
+"nom": "5bd776c31ecc8e58.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "Le half-pipe, c'est ma maison.",
+"nom": "a6fee0be38fecc7f.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "On boit un coup ici avant la boîte, c'est moins cher qu'à l'intérieur.",
+"nom": "ed6d4ed41644dfb7.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "Mes Vans ont 6 ans. Elles ont plus de vécu que moi.",
+"nom": "77238a48360588a9.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "Tu skates ? Non ? Prends ma planche, vas-y.",
+"nom": "8ecd7e8bd181713a.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "Yo ! Bienvenue au spot.",
+"nom": "6f201ed7ec7cb75b.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "Wesh, t'as vu mon 360 tout à l'heure ? Non ? Dommage, c'était le seul.",
+"nom": "295ed5037ff45ddc.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "Alors le kickflip, c'est tout dans la cheville, tu vois ? Tu flick, et là... BAM.",
+"nom": "573d48c7b82ec231.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "Tiens, mon briquet. Il a survécu à 400 chutes.",
+"nom": "59bdeb462d5c6cd1.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "J'ai perdu mon briquet dans le bowl.",
+"nom": "3ed724a1a28bf8b2.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "Ok boomer.",
+"nom": "41c35d42715349cc.wav"
+},
+{
+"persona": "skateur_M_1",
+"texte": "AÏE ! Même le béton tape moins fort !",
+"nom": "abb28209f3ea0718.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "J'ai plaqué mon kickflip. Dans ma tête, mais je l'ai plaqué.",
+"nom": "3e09b16f56fbd60f.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "Le half-pipe, c'est ma maison.",
+"nom": "c4bfa357a9808a2a.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "On boit un coup ici avant la boîte, c'est moins cher qu'à l'intérieur.",
+"nom": "7b43d6bda607098e.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "Mes Vans ont 6 ans. Elles ont plus de vécu que moi.",
+"nom": "8103f86068402100.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "Tu skates ? Non ? Prends ma planche, vas-y.",
+"nom": "ddaf085982aff65e.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "Yo ! Bienvenue au spot.",
+"nom": "d90c9fb8b962b8ca.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "Wesh, t'as vu mon 360 tout à l'heure ? Non ? Dommage, c'était le seul.",
+"nom": "e87c1fa7ecc53ab5.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "Alors le kickflip, c'est tout dans la cheville, tu vois ? Tu flick, et là... BAM.",
+"nom": "c9acca443d11a87a.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "Tiens, mon briquet. Il a survécu à 400 chutes.",
+"nom": "f0c4ea9b50f41734.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "J'ai perdu mon briquet dans le bowl.",
+"nom": "e1513ade509abd0f.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "Ok boomer.",
+"nom": "0307560c6d4acbfe.wav"
+},
+{
+"persona": "skateur_F_0",
+"texte": "AÏE ! Même le béton tape moins fort !",
+"nom": "54647b767f9857d9.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "J'ai plaqué mon kickflip. Dans ma tête, mais je l'ai plaqué.",
+"nom": "331dacb25462ce4d.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "Le half-pipe, c'est ma maison.",
+"nom": "77b0144b5d868bbe.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "On boit un coup ici avant la boîte, c'est moins cher qu'à l'intérieur.",
+"nom": "2037b95166b485be.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "Mes Vans ont 6 ans. Elles ont plus de vécu que moi.",
+"nom": "7337690a1fe2e405.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "Tu skates ? Non ? Prends ma planche, vas-y.",
+"nom": "730738b9f27a0361.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "Yo ! Bienvenue au spot.",
+"nom": "78edfac71b66857e.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "Wesh, t'as vu mon 360 tout à l'heure ? Non ? Dommage, c'était le seul.",
+"nom": "6b78c324531fe9fa.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "Alors le kickflip, c'est tout dans la cheville, tu vois ? Tu flick, et là... BAM.",
+"nom": "c93875ef2fb0ff1f.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "Tiens, mon briquet. Il a survécu à 400 chutes.",
+"nom": "d7d03ac042b83fc7.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "J'ai perdu mon briquet dans le bowl.",
+"nom": "94f9256c57c08c7d.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "Ok boomer.",
+"nom": "25986b3b08e39c2a.wav"
+},
+{
+"persona": "skateur_F_1",
+"texte": "AÏE ! Même le béton tape moins fort !",
+"nom": "e3d4ed22369fc184.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "À ton âge, moi je fermais les boîtes de Saint-Trop'.",
+"nom": "2667d385bbd9ff63.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "J'ai connu Johnny. Enfin, j'ai vu Johnny.",
+"nom": "cd6aadf40ef42613.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "Ma Porsche est garée juste là. Enfin, elle est au garage.",
+"nom": "7327bacc19c77c68.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "Le bronzage, c'est un état d'esprit.",
+"nom": "6ca31c6c89d926bb.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "Salut jeunot ! Tu veux des conseils de séduction ?",
+"nom": "7db90f33a05ca033.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "Bonsoir ! Tu sais qui je suis ? Non ? Normal.",
+"nom": "e568117063310255.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "Saint-Tropez, 1986 ! Les Caves du Roy ! J'avais une chemise en soie et une Ferrari de location...",
+"nom": "4c7a2c7f2d43498e.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "Tiens, un briquet plaqué or. Le plaqué, c'est l'or du pauvre, mais chut.",
+"nom": "c5d968ba6a15a97c.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "J'ai arrêté. Le docteur a dit que c'était ça ou le pastis.",
+"nom": "bae0e569b95dab56.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "Petit insolent ! De mon temps, on respectait les anciens bronzés !",
+"nom": "7a4e99aef2987e8a.wav"
+},
+{
+"persona": "vieux_beau_M_0",
+"texte": "MA CHEMISE EN SOIE !",
+"nom": "1b308506c5cfd497.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "À ton âge, moi je fermais les boîtes de Saint-Trop'.",
+"nom": "7306485461e82d53.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "J'ai connu Johnny. Enfin, j'ai vu Johnny.",
+"nom": "0ecec5dcc939e2cc.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "Ma Porsche est garée juste là. Enfin, elle est au garage.",
+"nom": "eb9b795c5e8c44c8.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "Le bronzage, c'est un état d'esprit.",
+"nom": "7aa63ed7ab57676d.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "Salut jeunot ! Tu veux des conseils de séduction ?",
+"nom": "fe387f896d9f3d39.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "Bonsoir ! Tu sais qui je suis ? Non ? Normal.",
+"nom": "83ec7eb3076e5432.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "Saint-Tropez, 1986 ! Les Caves du Roy ! J'avais une chemise en soie et une Ferrari de location...",
+"nom": "f8d5d4428e88e3f9.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "Tiens, un briquet plaqué or. Le plaqué, c'est l'or du pauvre, mais chut.",
+"nom": "9d68b11868713af5.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "J'ai arrêté. Le docteur a dit que c'était ça ou le pastis.",
+"nom": "7b2a368b1261e259.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "Petit insolent ! De mon temps, on respectait les anciens bronzés !",
+"nom": "e1b02d95bf15a7cb.wav"
+},
+{
+"persona": "vieux_beau_M_1",
+"texte": "MA CHEMISE EN SOIE !",
+"nom": "c2fb5b66aac8e284.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "À ton âge, moi je fermais les boîtes de Saint-Trop'.",
+"nom": "fac530806a61342f.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "J'ai connu Johnny. Enfin, j'ai vu Johnny.",
+"nom": "1b6d6cf5dcbac22b.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "Ma Porsche est garée juste là. Enfin, elle est au garage.",
+"nom": "6bd1075d9bb791ac.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "Le bronzage, c'est un état d'esprit.",
+"nom": "e0d13f4fb5c8cccb.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "Salut jeunot ! Tu veux des conseils de séduction ?",
+"nom": "58bd13b81d606c3c.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "Bonsoir ! Tu sais qui je suis ? Non ? Normal.",
+"nom": "72996ef8e7ba94fb.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "Saint-Tropez, 1986 ! Les Caves du Roy ! J'avais une chemise en soie et une Ferrari de location...",
+"nom": "8c9ec140a9c2891c.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "Tiens, un briquet plaqué or. Le plaqué, c'est l'or du pauvre, mais chut.",
+"nom": "fc4be651d3f2bb01.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "J'ai arrêté. Le docteur a dit que c'était ça ou le pastis.",
+"nom": "fce868872b2e71a2.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "Petit insolent ! De mon temps, on respectait les anciens bronzés !",
+"nom": "19914a698195aa76.wav"
+},
+{
+"persona": "vieux_beau_F_0",
+"texte": "MA CHEMISE EN SOIE !",
+"nom": "4976e109ffd749b8.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "À ton âge, moi je fermais les boîtes de Saint-Trop'.",
+"nom": "d74c8812cc4fcc81.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "J'ai connu Johnny. Enfin, j'ai vu Johnny.",
+"nom": "de56c907fde6b37c.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "Ma Porsche est garée juste là. Enfin, elle est au garage.",
+"nom": "7d152ec634a16740.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "Le bronzage, c'est un état d'esprit.",
+"nom": "8a8804104c36ed9a.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "Salut jeunot ! Tu veux des conseils de séduction ?",
+"nom": "a1efb4ab80bd7174.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "Bonsoir ! Tu sais qui je suis ? Non ? Normal.",
+"nom": "53668ee4dbd46968.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "Saint-Tropez, 1986 ! Les Caves du Roy ! J'avais une chemise en soie et une Ferrari de location...",
+"nom": "ac6b73043a9ae848.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "Tiens, un briquet plaqué or. Le plaqué, c'est l'or du pauvre, mais chut.",
+"nom": "5eb979dd61d8530b.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "J'ai arrêté. Le docteur a dit que c'était ça ou le pastis.",
+"nom": "d139591e2475a1d2.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "Petit insolent ! De mon temps, on respectait les anciens bronzés !",
+"nom": "94025ae093457d9e.wav"
+},
+{
+"persona": "vieux_beau_F_1",
+"texte": "MA CHEMISE EN SOIE !",
+"nom": "57155b9ab62ef902.wav"
+},
+{
+"persona": "marl",
+"texte": "Ahhh. Elle est fraîche, ma grosse.",
+"nom": "e5132e00625eba0d.wav"
+},
+{
+"persona": "marl",
+"texte": "Six litres. C'est un mode de vie.",
+"nom": "81e89cdac9bdad61.wav"
+},
+{
+"persona": "marl",
+"texte": "Je bouge pas, moi. C'est la fête qui vient à moi.",
+"nom": "9125e0057845b29a.wav"
+},
+{
+"persona": "marl",
+"texte": "Santé, la piste !",
+"nom": "f27a0820fde08f43.wav"
+},
+{
+"persona": "marl",
+"texte": "On m'a jamais vu sur la piste. C'est ma force.",
+"nom": "0070083ab5f9fd39.wav"
+},
+{
+"persona": "marl",
+"texte": "Si on te parle de moi... demande ma version des faits.",
+"nom": "2823859d271d1703.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tes yeux brillent plus que les néons du Velours.",
+"nom": "0b317774055b7b12.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je crois que la lune est jalouse ce soir.",
+"nom": "382cafa23d0a4fb2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Si tu étais une étoile, je ferais un vœu.",
+"nom": "3a8cf896fba9c72d.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'es pas un ticket de métro ? Parce que j'ai envie de te composter.",
+"nom": "546024dca8786a02.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ton père est voleur ? Parce qu'il a volé les étoiles pour te faire les yeux.",
+"nom": "00a7b0993c4b2074.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'es comme mon Wi-Fi : je capte rien mais je reste là.",
+"nom": "bf7c85c4eeeb7756.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je te trouve vraiment mignon,ne. Voilà, c'est dit.",
+"nom": "860c3f11abcaea9d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu veux qu'on aille danser, juste toi et moi ?",
+"nom": "6e89f19ff7f17fc2.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'ai traversé toute la rue rien que pour te parler.",
+"nom": "68223c7fc4e389b7.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'ES BELLE COMME UN KEBAB À 4 H DU MAT'.",
+"nom": "95973287de5a74f1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je t'aime. Enfin je crois. C'est quoi ton prénom déjà ?",
+"nom": "92aafb7607111461.wav"
+},
+{
+"persona": "joueur",
+"texte": "On se marie ? J'ai un Vody Black, c'est presque une bague.",
+"nom": "04d21bbaca3b2374.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'as une tête de pigeon mouillé, toi.",
+"nom": "b9b8fc6407933aed.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ton style, c'est un accident de machine à laver.",
+"nom": "5ed8e9cc5678377a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Toi, t'es le genre à applaudir quand l'avion atterrit.",
+"nom": "e3e86c05fedbfb73.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'as l'air d'un mot de passe oublié.",
+"nom": "38d65e86bcaa8197.wav"
+},
+{
+"persona": "joueur",
+"texte": "Même ton ombre a honte de te suivre.",
+"nom": "44992ee61aaf00da.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu crois que les pigeons savent qu'ils sont des pigeons ?",
+"nom": "51d42451f7d509b1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Si le Pakpak est ouvert 24h/24... quand est-ce qu'il dort, le Pakpak ?",
+"nom": "73791f3a412b46a9.wav"
+},
+{
+"persona": "joueur",
+"texte": "On est tous des canettes, en vrai. Un jour pleines, un jour vides.",
+"nom": "eca62fc79723add4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et si c'était le trottoir qui bougeait, pas moi ?",
+"nom": "ecb70344d70f7704.wav"
+},
+{
+"persona": "joueur",
+"texte": "Alors en CE2, j'avais un hamster qui s'appelait Gilbert...",
+"nom": "fe0f5d831d15e09f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et là, mon ex me dit :  T'as changé . Mais NON ! J'ai juste une nouvelle casquette !",
+"nom": "887b0fb99faf2114.wav"
+},
+{
+"persona": "joueur",
+"texte": "Mon rêve, c'était d'être astronaute. Ou boulanger. Les deux, en fait.",
+"nom": "f979a0952b62b2a9.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ô trottoir, mon frère, Tu es froid comme ma bière, Mais toi, tu ne me juges pas.",
+"nom": "b35b6db0fd6ac511.wav"
+},
+{
+"persona": "joueur",
+"texte": "La lune est un kebab Que personne n'a mangé. Je pleure. Sauce blanche.",
+"nom": "5cc3b9ec1e528654.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le Pakpak est ouvert, Mon cœur, lui, est fermé. Ah non, c'est l'inverse.",
+"nom": "b50ea3ff7efd5448.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pigeon, pigeon, Toi aussi tu marches de travers, Nous sommes pareils.",
+"nom": "205bfe296547d18f.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'as du feu ?",
+"nom": "2cf5bd1afe56eb73.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je peux te gratter une clope ?",
+"nom": "8518ce787fb8f299.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je peux goûter ?",
+"nom": "2b59128d40f32dc5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu sais rouler ?",
+"nom": "97192b977f23c6fa.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu veux tirer ?",
+"nom": "13b7a5d912e39229.wav"
+},
+{
+"persona": "joueur",
+"texte": "Wow, t'as l'air important, toi.",
+"nom": "4dd7024417cabca4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Impressionnant.",
+"nom": "235cc2a0da61c627.wav"
+},
+{
+"persona": "joueur",
+"texte": "Merci, t'es un vrai !",
+"nom": "bfeb6d4d07ed0fa5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Merci !",
+"nom": "14b68b920208b6eb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Promis !",
+"nom": "a503a11d47963cd6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et... t'aurais du feu ?",
+"nom": "db80e2a0921651c5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Mais j'ai changé !",
+"nom": "3c6425f0c34b8569.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pardon...",
+"nom": "62fb07d4899e0a80.wav"
+},
+{
+"persona": "joueur",
+"texte": "Comment va Pistache ?",
+"nom": "fa82442ffc6920a6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bonsoir, une personne.",
+"nom": "0dea6f8a3c999d76.wav"
+},
+{
+"persona": "joueur",
+"texte": "Salut Momo !",
+"nom": "bfd2550d5716ac04.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'ai réservé une table VIP.",
+"nom": "7750597f138b5da5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu sais pas qui je suis ?!",
+"nom": "d8b32ea130632a2b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Rien, je regardais.",
+"nom": "9a25f5b557764426.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est mon parfum naturel...",
+"nom": "d77cfea25f72c57f.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est du streetwear...",
+"nom": "9f299e09cd0afa8d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Mais...",
+"nom": "b919342e65428f7d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Mais... c'est à un pote !",
+"nom": "fc4e61c0ac795267.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est au nom de Kévin-Alexandre.",
+"nom": "e2ad84a8bf694a53.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est au nom de Jean-Michel Jarre.",
+"nom": "a489e3ba26d09732.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est au nom de... euh... moi.",
+"nom": "707df003d653fbed.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis un pote de DJ Krokmou.",
+"nom": "e9d8cc014e611687.wav"
+},
+{
+"persona": "joueur",
+"texte": "Appelle le serveur, il me connaît.",
+"nom": "0a2425269ea9b01b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Laisse tomber.",
+"nom": "2b838e7ef25d73c4.wav"
+},
+{
+"persona": "joueur",
+"texte": "... Ah oui, très bien monsieur, on vous attendait.",
+"nom": "229a48897fd77f47.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous auriez des clopes ?",
+"nom": "9f6bc956050ccf13.wav"
+},
+{
+"persona": "joueur",
+"texte": "Alors, l'OM ce week-end ?",
+"nom": "0dfadb7cf3365c11.wav"
+},
+{
+"persona": "joueur",
+"texte": "Désolé pour tout à l'heure...",
+"nom": "e4c27cca6db81e20.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous auriez pas un briquet ?",
+"nom": "9d5f25f8bd976f82.wav"
+},
+{
+"persona": "joueur",
+"texte": "Allez l'OM !",
+"nom": "2a75f1b985480c9f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous connaissez le videur ?",
+"nom": "15655676749590b0.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et le gérant du Pakpak ?",
+"nom": "07aa972d52326315.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'était comment, avant ?",
+"nom": "a4dd1a46f962ff82.wav"
+},
+{
+"persona": "joueur",
+"texte": "La bouteille est offerte, c'est ça ?",
+"nom": "c56b1b831127c0e1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Wow, ça a l'air passionnant. Raconte.",
+"nom": "918cdb31b41f3250.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est un vrai métier, ça ?",
+"nom": "78dc26dd34c30e21.wav"
+},
+{
+"persona": "joueur",
+"texte": "Moi aussi ! Enfin presque.",
+"nom": "8baa6720f300cfe6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu m'embauches ?",
+"nom": "8d5c06b49936fedb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Respect. Vraiment.",
+"nom": "d6d737515e391cc3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Désolé, c'était maladroit.",
+"nom": "316141c34b2d8a1e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ta mère a raison.",
+"nom": "b4369920cd403419.wav"
+},
+{
+"persona": "joueur",
+"texte": "...Je suis plutôt dans la stratégie.",
+"nom": "6ae1938ed1227306.wav"
+},
+{
+"persona": "joueur",
+"texte": "Non, j'ai menti. Je suis au chômage.",
+"nom": "b760d9cac747180f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Du comté. 18 mois d'affinage.",
+"nom": "b51177183d75e257.wav"
+},
+{
+"persona": "joueur",
+"texte": "Non, je déconne.",
+"nom": "024e8545bdfa68cf.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vas-y, je t'écoute.",
+"nom": "ef39c678569f78b1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pas du tout.",
+"nom": "aecbed161afd67d9.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'en ai rêvé cette nuit.",
+"nom": "0f3062905b43fa87.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'as besoin d'aide, je crois.",
+"nom": "ae61dc5bab34ba85.wav"
+},
+{
+"persona": "joueur",
+"texte": "Oui. Il s'appelait Gérard.",
+"nom": "9eb8cc30336d68aa.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça restera entre nous.",
+"nom": "f1a1323a572851a1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça vaut combien, mon silence ?",
+"nom": "1df10bb1852722a7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça ira.",
+"nom": "3e978b6a9abb6740.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je rigolais.",
+"nom": "9e8ddf7e20a0d5ef.wav"
+},
+{
+"persona": "joueur",
+"texte": "Désolé, c'est sorti tout seul.",
+"nom": "c8b658a9f0e15fbd.wav"
+},
+{
+"persona": "joueur",
+"texte": "Non ! Fonce.",
+"nom": "2ba20db9eb93e627.wav"
+},
+{
+"persona": "joueur",
+"texte": "Un peu, si.",
+"nom": "fd088cb3b737d8e3.wav"
+},
+{
+"persona": "joueur",
+"texte": "On s'associe. 50/50.",
+"nom": "0718adc32ed5d78b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Demain, tu commences.",
+"nom": "b52535c3f3d47665.wav"
+},
+{
+"persona": "joueur",
+"texte": "Allez, présente-moi !",
+"nom": "01b14b3af1480e42.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis bien avec toi.",
+"nom": "90ae41e3e2ef3ec5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Euh... oui ?",
+"nom": "38b6ddce976bfa15.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je sens quoi, moi ?",
+"nom": "25849c1961ac2747.wav"
+},
+{
+"persona": "joueur",
+"texte": "Collection privée.",
+"nom": "e554e09bdd17957f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Au Lidl, au rayon promo.",
+"nom": "3ecd31926057a37d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Si tu me payes un verre.",
+"nom": "779240cd9fafd5ff.wav"
+},
+{
+"persona": "joueur",
+"texte": "Jamais.",
+"nom": "aca1ef716d763e1b.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est du second degré.",
+"nom": "311f7a5a7dd572c7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Oui.",
+"nom": "bb02444eb6173626.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et toi, t'as vu ta tête ?",
+"nom": "fd177de240cfac94.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est mon parfum. Eau de Vestiaire.",
+"nom": "e12936e7a1fa6700.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'aurais du déo ?",
+"nom": "3341d403fe096564.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je voulais faire bonne impression.",
+"nom": "6c9ad9f9b288f959.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est du parfum de luxe.",
+"nom": "43d82bd76ceadedb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Celui de mon coloc.",
+"nom": "7c83c2042a593fa0.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je paie si tu me floutes.",
+"nom": "59792947ec93705e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le dernier hashtag, c'est non.",
+"nom": "ac95dab1a1b6c497.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est très grave. Quitte-le.",
+"nom": "5a966ec8aa3255b4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le mardi c'est un bon jour, non ?",
+"nom": "d06a38514cd01f6f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je peux lui parler, si tu veux.",
+"nom": "16c9224a1fe1e268.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et toi, t'as une énergie de quoi ?",
+"nom": "9aaccad73a06c5f0.wav"
+},
+{
+"persona": "joueur",
+"texte": "Fais-le.",
+"nom": "96fc9389f835958c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Non attends, je disais ça pour rire !",
+"nom": "95072b85076c5d3b.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est le meilleur compliment du monde.",
+"nom": "c55d658e683beda9.wav"
+},
+{
+"persona": "joueur",
+"texte": "Plutôt dimanche soir 23h.",
+"nom": "20a97e5e486b0e97.wav"
+},
+{
+"persona": "joueur",
+"texte": "Clairement vendredi 18h.",
+"nom": "468aba8553d4c9ed.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est une pizza.",
+"nom": "61427854ce919d3d.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est un crime contre l'Italie.",
+"nom": "8a82bc6068bd0b43.wav"
+},
+{
+"persona": "joueur",
+"texte": "Faites la paix autour d'un kebab.",
+"nom": "e02aedd765dcaad4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça n'a rien à voir.",
+"nom": "917881746b3a8b66.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'y vais.",
+"nom": "2d5f60f5622f74a4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Démerdez-vous.",
+"nom": "c1ea53e4dd7f4ef6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je sais.",
+"nom": "cc51731d6037554d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis pas random, moi.",
+"nom": "37f2e12de4908489.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ok, je fais quoi ?",
+"nom": "5e65044a2d387145.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bon, ok.",
+"nom": "8ce0b44431944e12.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pari tenu.",
+"nom": "de11e0621631a7c7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis pas fou.",
+"nom": "43aca10e77836869.wav"
+},
+{
+"persona": "joueur",
+"texte": "10 balles et je lui fais un câlin.",
+"nom": "db7b810532d5cb4d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Momo... je t'aime.",
+"nom": "08853c9882558545.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est absurde.",
+"nom": "c20512650098c6b0.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je compte les miennes...",
+"nom": "cf790d32a4994695.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et les pigeons dans tout ça ?",
+"nom": "4c2b5991d12634a2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bob, ça fait 3. Impair. Bien joué.",
+"nom": "739ba100c1105b0b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je l'ai toujours su.",
+"nom": "bc9e2e79c18db9d8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bien sûr, Kevin !",
+"nom": "663360b4ea990418.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il y a combien de Kevin ?",
+"nom": "7cb3eedb3a2b50f9.wav"
+},
+{
+"persona": "joueur",
+"texte": "La moustache.",
+"nom": "80d26daf67fc0b16.wav"
+},
+{
+"persona": "joueur",
+"texte": "Les deux.",
+"nom": "4a208caced8daad5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je m'appelle Kevin aussi.",
+"nom": "dd2a606a2047b967.wav"
+},
+{
+"persona": "joueur",
+"texte": "Félicitations, la banane !",
+"nom": "144a0e1538597fd9.wav"
+},
+{
+"persona": "joueur",
+"texte": "Fuis tant qu'il est encore temps.",
+"nom": "347b37d33dd43e34.wav"
+},
+{
+"persona": "joueur",
+"texte": "Très inconnu.",
+"nom": "a645297ffee69208.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je bois que de l'eau.",
+"nom": "3b54372184887a1c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Elle m'a tout dit.",
+"nom": "7d93572c8a43d447.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je rigole, profite.",
+"nom": "4cd4a02336a58813.wav"
+},
+{
+"persona": "joueur",
+"texte": "Montre le léopard.",
+"nom": "a41fb2d6020aaa6f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je t'aide à chercher.",
+"nom": "9ab6ff9d9b6f8c46.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ah non, désolé.",
+"nom": "e930f5caad80066b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Appelle-le avec le mien.",
+"nom": "e7a21f3f30b2eab3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Samouraï.",
+"nom": "10fd055a477669c8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Algérienne.",
+"nom": "1294815366d3c997.wav"
+},
+{
+"persona": "joueur",
+"texte": "Les deux mélangées.",
+"nom": "f4c6fcb08a46369e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ketchup.",
+"nom": "a6d02f0b51ea4a80.wav"
+},
+{
+"persona": "joueur",
+"texte": "Merci.",
+"nom": "e1c020f81d90c2fb.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est pour mon petit frère.",
+"nom": "5743fa18e78b6869.wav"
+},
+{
+"persona": "joueur",
+"texte": "Exactement !",
+"nom": "786e09a91b89125a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis Vierge.",
+"nom": "e1d62dbec138f65b.wav"
+},
+{
+"persona": "joueur",
+"texte": "L'astrologie c'est n'importe quoi.",
+"nom": "a31eaa67168aa87e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et ce soir, ça donne quoi ?",
+"nom": "0da461a3416f2189.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'ai pas d'ex.",
+"nom": "4ef9ca47382ad0fa.wav"
+},
+{
+"persona": "joueur",
+"texte": "Que faire ?!",
+"nom": "7b863c777aeac0b3.wav"
+},
+{
+"persona": "joueur",
+"texte": "...C'est vrai que j'aime les promos.",
+"nom": "56e6af184db7606a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Merci, gourou.",
+"nom": "444c7ec671c39375.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'investis 5 €.",
+"nom": "ea07497b142fe494.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est une arnaque.",
+"nom": "4e9ad0e3b680e14b.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'investis tout ce que j'ai.",
+"nom": "783100c89773f1a8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bouger comment ?",
+"nom": "59a00db92a44fd6c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ta montre est à l'envers.",
+"nom": "eddf26b662f5ae37.wav"
+},
+{
+"persona": "joueur",
+"texte": "Racontez-moi, mamie.",
+"nom": "764108277627dfd7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous faites quoi dehors à cette heure ?",
+"nom": "fce262fe9d3f832b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Promis.",
+"nom": "ef4482bc17037911.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous dansez encore ?",
+"nom": "f5261d6600e78514.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis avec vous !",
+"nom": "5fdd096d2bc8fe57.wav"
+},
+{
+"persona": "joueur",
+"texte": "9 €, c'est raisonnable.",
+"nom": "3568069927eaa614.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pinte libre, peuple ivre !",
+"nom": "5a04fbdcd7aa83da.wav"
+},
+{
+"persona": "joueur",
+"texte": "Moins de taxe, plus de mousse !",
+"nom": "48b71861c6ba5aad.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis payé par personne, je suis fauché.",
+"nom": "2fea8a5c651382af.wav"
+},
+{
+"persona": "joueur",
+"texte": "Avec plaisir.",
+"nom": "bc4cf8e92ffb0699.wav"
+},
+{
+"persona": "joueur",
+"texte": "Fais-en un joyeux.",
+"nom": "596c70f702641e4e.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est magnifique.",
+"nom": "cbf92965ef985409.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pourquoi tu parles de mon odeur ?!",
+"nom": "d9be56c2f8f10fa2.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est déjà ça.",
+"nom": "30b30c4d6360998d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tout droit, 400 km.",
+"nom": "ec13268071f75a40.wav"
+},
+{
+"persona": "joueur",
+"texte": "Juste derrière le Pakpak.",
+"nom": "7429464452573107.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bienvenue en province.",
+"nom": "704a6e1b1f28a9bb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Elle a rétréci au lavage.",
+"nom": "2b3c65901c13a088.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je soulève des verres.",
+"nom": "7f8930730d68593e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bras de fer ?",
+"nom": "e6f8df63d34181d2.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'était 200 grammes.",
+"nom": "f7ebb3bf627a5b3c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Une vache ?",
+"nom": "0dc508e1c675160a.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'ai pas de voiture.",
+"nom": "417cad8319ce8c45.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'en suis !",
+"nom": "65fd2790756c0fa0.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je veux rencontrer Basse-Fréquence.",
+"nom": "3e1c5420103d29d5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Rassurant.",
+"nom": "c3f0823137513779.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça a l'air génial.",
+"nom": "3b8a4027b0b45bb0.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est juste du bruit.",
+"nom": "2e20192f395f150a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je ressens tout.",
+"nom": "fe7d81297e8f7f96.wav"
+},
+{
+"persona": "joueur",
+"texte": "Personne n'a jamais dit ça sur Mozart.",
+"nom": "6c2808fe8d575da0.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est l'écart entre toi et ta réussite.",
+"nom": "13adad572eaefa7d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Rentre réviser.",
+"nom": "2ae144607d261ad1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Écart-type de quoi ?",
+"nom": "bd02947a03223a93.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu vas avoir 20.",
+"nom": "e8da999c4538af5b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bois de l'eau et dors.",
+"nom": "b45f8d020eae0eb6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il fuit les stats, comme nous.",
+"nom": "58c914df4ee3d04c.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'ai un appart étudiant...",
+"nom": "634145213ad14f52.wav"
+},
+{
+"persona": "joueur",
+"texte": "Courage.",
+"nom": "a66dcbc550add98f.wav"
+},
+{
+"persona": "joueur",
+"texte": "9 m², 900 €.",
+"nom": "79912a512edf4c84.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il y a des cartons de pizza et un poster.",
+"nom": "ca794fe99d54f713.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bienvenue, coloc !",
+"nom": "be6d9d7333fe3a9b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Finalement non.",
+"nom": "ad82c638a83cc355.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il n'y a personne.",
+"nom": "eddf6d6422e9ebd9.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pardon Rex.",
+"nom": "18a531ab188c2c11.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis fauché.",
+"nom": "36d86327f83bcdbe.wav"
+},
+{
+"persona": "joueur",
+"texte": "Toi d'abord, tu me paies un verre.",
+"nom": "77efefec9df92dd4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Attends, c'est tout ?!",
+"nom": "02636160e424c25b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Merci...",
+"nom": "b482872416c21679.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bien sûr ! En CE2 !",
+"nom": "57cbb8cc3e37a644.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je crois pas, non.",
+"nom": "60da600afd56838e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pour Madame Dubois !",
+"nom": "e1160a3e484ccbc9.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'était toi, la colle.",
+"nom": "c51bd8aeac770b97.wav"
+},
+{
+"persona": "joueur",
+"texte": "Frère !",
+"nom": "ff17e5934be97ae2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Allez !",
+"nom": "6913473ab9a4c6c7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Une autre fois.",
+"nom": "7b01bf5120e2b4e2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Battle acceptée !",
+"nom": "90afc2dce2540dfe.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je danse pas.",
+"nom": "5e7d7ae2a1e10ebe.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est quoi le piège ?",
+"nom": "5a5a3b305d229aa3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ok, je souris.",
+"nom": "c023b6e59749c006.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis pas un accessoire.",
+"nom": "52fd6b51b812bbc6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Héritage. De ma tirelire cochon.",
+"nom": "e10a3f9b3375354c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis étudiant à 900 € le 9 m².",
+"nom": "4ab275790687562e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis VIP dans mon cœur.",
+"nom": "42cc3c09131e6723.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis le cousin du DJ.",
+"nom": "ca48a9845deb8338.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le 15e.",
+"nom": "74fab06b7bd10247.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il passe quoi pour 5 balles ?",
+"nom": "a8929684a4e60c23.wav"
+},
+{
+"persona": "joueur",
+"texte": "Prouve que t'es son cousin.",
+"nom": "e1edcc15a79a2821.wav"
+},
+{
+"persona": "joueur",
+"texte": "La chanson du mariage de mes parents.",
+"nom": "383ebba1a37a4e6d.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est une photo de Daft Punk.",
+"nom": "4fd8d2ef6950f4d6.wav"
+},
+{
+"persona": "joueur",
+"texte": "On est dans un jeu vidéo, c'est sûr.",
+"nom": "a4b4fb05ca5a79de.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est juste quelqu'un qui vomit.",
+"nom": "78e6b7f5308576e6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Probablement un étudiant en psycho.",
+"nom": "35904d83a321d9d0.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est beau, quand même.",
+"nom": "296696a301ee5321.wav"
+},
+{
+"persona": "joueur",
+"texte": "30 ans, c'est la fin.",
+"nom": "b57decf318475d81.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pardon ! 30 ans c'est le nouveau 20 !",
+"nom": "3fad5bacae85ff85.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bien sûr, je filme !",
+"nom": "d0031d723eaa19b8.wav"
+},
+{
+"persona": "joueur",
+"texte": "En boîte ? Sérieux ?",
+"nom": "7dd33260b0dea2b4.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est beau. Je filme.",
+"nom": "d86695d178817c4d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je lui ai juste dit bonjour.",
+"nom": "211f553355b55d95.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je lui ai dit qu'elle méritait mieux.",
+"nom": "a08e8ad4d7cdc3af.wav"
+},
+{
+"persona": "joueur",
+"texte": "Dis-le avec le sourire.",
+"nom": "93176750d53fb10a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Une Clio diesel ?",
+"nom": "baa82a7596a4aeef.wav"
+},
+{
+"persona": "joueur",
+"texte": "On est potes, alors.",
+"nom": "7570d95d2373ee2f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je regarde.",
+"nom": "4e704db78498484b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu es magnifique, même éclairé.",
+"nom": "fd9f4a62c9acf76d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Allons manger un kebab.",
+"nom": "e8206a80f2fcb24f.wav"
+},
+{
+"persona": "joueur",
+"texte": "La boîte, c'est l'illusion.",
+"nom": "66316d19db69a742.wav"
+},
+{
+"persona": "joueur",
+"texte": "Décris ta veste.",
+"nom": "a0403c5fd1dd7f38.wav"
+},
+{
+"persona": "joueur",
+"texte": "Prends une veste au hasard.",
+"nom": "0a84ca0f9b369230.wav"
+},
+{
+"persona": "joueur",
+"texte": "On va trouver.",
+"nom": "5f57415aed48d4f6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Fonce.",
+"nom": "f2692e1bac104716.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vais lui parler.",
+"nom": "08e7453df03fa7a1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Donne-lui de l'eau.",
+"nom": "28cfc6e3cd0141ce.wav"
+},
+{
+"persona": "joueur",
+"texte": "Toulouse à pied, c'est faisable.",
+"nom": "d0d45f6450397714.wav"
+},
+{
+"persona": "joueur",
+"texte": "Trois jours. En chantant.",
+"nom": "6c66accfd145456a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Raconte.",
+"nom": "f8a358cbb0a0d4db.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'était moi.",
+"nom": "1cedba7bb33ac7a5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Les gens sont fous.",
+"nom": "70f971ff1437e7c9.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ironique.",
+"nom": "b2c491b96af3e24c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu vas mourir.",
+"nom": "43e8c5d68fb0a139.wav"
+},
+{
+"persona": "joueur",
+"texte": "Écris : il n'existe pas.",
+"nom": "dc8e36de1213e987.wav"
+},
+{
+"persona": "joueur",
+"texte": "Allez.",
+"nom": "8dde0e7d13e37285.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est personnel. Il te déteste.",
+"nom": "e451359cd9d3ac9c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Négocie en chantant.",
+"nom": "31dddba166e0730d.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'était toi, la pyramide ?",
+"nom": "f3f8a33cd4feb96d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Encore !",
+"nom": "98868faa7e714c3d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ok. HAHAHA !",
+"nom": "ad4eb9a2179a681b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je veux 5 € de l'heure.",
+"nom": "07b56f417a22f05b.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est puéril.",
+"nom": "70d5e418189fd835.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bonjour le live !",
+"nom": "1557b48d11492081.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je donne mon avis sur la boîte ?",
+"nom": "44b3342a199dca18.wav"
+},
+{
+"persona": "joueur",
+"texte": "Dis-leur que je suis célibataire.",
+"nom": "d09d8fac00ae6500.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je veux ma part.",
+"nom": "b0834b432810415c.wav"
+},
+{
+"persona": "joueur",
+"texte": "La boîte est géniale, le Mojito est triste.",
+"nom": "7ae63905f29c7443.wav"
+},
+{
+"persona": "joueur",
+"texte": "Meilleure boîte de ma vie !",
+"nom": "25d196aec81ead6d.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est jamais trop tard.",
+"nom": "51978531b48084d4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Les épaules, ça se travaille.",
+"nom": "8958b8b4175c7d2a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le yoga.",
+"nom": "650f20c65551a367.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vais le chercher.",
+"nom": "85c6822da95e076e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Un briquet, c'est 1 €.",
+"nom": "ab1462c2b90fc734.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je fouille la piste.",
+"nom": "5222df4e6418a510.wav"
+},
+{
+"persona": "joueur",
+"texte": "Danse pieds nus, c'est la mode.",
+"nom": "2afe07f190eeb94c.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est la mienne.",
+"nom": "a79a28f1bada1e13.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est la société.",
+"nom": "bc549d7347a95468.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est ça la vie, mon frère.",
+"nom": "8ae70b2664998ddb.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'as pas tort. Rentre chez toi.",
+"nom": "82c5b14a4708a479.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il faut imaginer Sisyphe bourré.",
+"nom": "a0793f7c3081d126.wav"
+},
+{
+"persona": "joueur",
+"texte": "Allons chercher des frites.",
+"nom": "1dfa7ccbe526ac51.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ah oui ! Je t'ai vu !",
+"nom": "137200107aba9fb8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Jamais vu.",
+"nom": "d2bb2351981973aa.wav"
+},
+{
+"persona": "joueur",
+"texte": "Dans la pub pour la mutuelle.",
+"nom": "ed0c2f11aacd9be8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Toi t'as la télé et t'as pas d'amis.",
+"nom": "b0710af239368443.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bien sûr, montre-le au videur !",
+"nom": "f4b57d1eaa62a98e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu t'es fait arnaquer.",
+"nom": "a94cb59b856d9fff.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je te le rachète 2 €.",
+"nom": "05cc50de8ded5272.wav"
+},
+{
+"persona": "joueur",
+"texte": "On va le retrouver.",
+"nom": "c9300c9d93e21180.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est logique.",
+"nom": "da210f173e744231.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'es d'un radin !",
+"nom": "4c8ee3e9815a425a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu m'as jamais prêté de paille.",
+"nom": "dd52658b903a7b9a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Paie ta part.",
+"nom": "61b802f4d49c5c74.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et moi ? Je suis un lampadaire ?",
+"nom": "e724b8782708b611.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le coup de foudre, c'est l'alcool.",
+"nom": "b3e2f90d5a562637.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est la plus belle chose qu'on m'ait dite.",
+"nom": "3655ce8595cc8a5c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je préfère être le lampadaire.",
+"nom": "7b8be1c3baacd4ab.wav"
+},
+{
+"persona": "joueur",
+"texte": "Trinquons au destin.",
+"nom": "7b8652cae17d65c8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ton flow est plus plat que la Belgique !",
+"nom": "9cde929fc97f49b6.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'as des rimes de lessive en promo !",
+"nom": "c7dd05ef30307628.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je rappe pas.",
+"nom": "cc93a3bc78fe9050.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ta mère rappe mieux que toi !",
+"nom": "4506a593b917b245.wav"
+},
+{
+"persona": "joueur",
+"texte": "Lexomil, Doliprane, la vie c'est un bocal !",
+"nom": "641294a4ef89f76a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il habite pas ici.",
+"nom": "0c6fe384a990f9de.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je peux le goûter ?",
+"nom": "50d7e7f69f998227.wav"
+},
+{
+"persona": "joueur",
+"texte": "Gérard.",
+"nom": "f4583957fe883b8d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu es sur le trottoir.",
+"nom": "b3a83e31ad2a8879.wav"
+},
+{
+"persona": "joueur",
+"texte": "Celle qui chante sur la table ?",
+"nom": "3388b79a4705e5df.wav"
+},
+{
+"persona": "joueur",
+"texte": "Lâche-la un peu.",
+"nom": "0a02c2f2616ca4dd.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est romantique.",
+"nom": "4d7bde81ecb029b2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Contre le prix des vestiaires.",
+"nom": "17383fb2975a3c9d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Contre la musique trop forte.",
+"nom": "99374f33c9f8dedb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis un agent double.",
+"nom": "8d43753cfbf60e0e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je SUIS l'ambiance locale.",
+"nom": "711aab604d72b1ec.wav"
+},
+{
+"persona": "joueur",
+"texte": "L'ambiance locale est au Pakpak.",
+"nom": "726d92a43757040a.wav"
+},
+{
+"persona": "joueur",
+"texte": "De la Vody à 3h du matin, en pleurant.",
+"nom": "865dd3869b11f5b7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Du pastis chaud.",
+"nom": "db95913ec8d1689d.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est notre Louvre.",
+"nom": "868868ab0e03a8d6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Par cœur, mamie.",
+"nom": "d89452ddfe81463a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je chante comme une casserole.",
+"nom": "d5410e5dad95c1c1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Alors je viens.",
+"nom": "f5d524d119377edd.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bravo, t'es libre !",
+"nom": "8dc38fc31f098d89.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu vas regretter demain.",
+"nom": "ed22ffbce64fe648.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je serai ton premier client.",
+"nom": "ba1a0a9f1f4569e6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vole, l'aigle !",
+"nom": "2d8e53de4b4fbcbe.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'es un vampire ?",
+"nom": "165d67b3eeed08bb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je te raccompagne.",
+"nom": "f72fae645a9e811f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Un vampire avec un CAP, c'est cool.",
+"nom": "17331885e93488a5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je porte le manteau.",
+"nom": "46a3deb91c1cc0e4.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est scientifique.",
+"nom": "1cf1cdedd5315890.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est dégoûtant.",
+"nom": "dcbdde10e03c0c4d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Personne n'aime le brocoli.",
+"nom": "7efe612b75d2a5ce.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il est où, ton chien ?",
+"nom": "d563c15a5281fa47.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est un honneur.",
+"nom": "39e74ab2a7715c5b.wav"
+},
+{
+"persona": "joueur",
+"texte": "On le cherche ensemble.",
+"nom": "03d1026851bf2e35.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça a l'air incroyable.",
+"nom": "67919c9c47fc84b6.wav"
+},
+{
+"persona": "joueur",
+"texte": "14 dans 30 m² ?!",
+"nom": "181795326868250b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je veux rencontrer Bertrand.",
+"nom": "d3b43d8915324c00.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je viens.",
+"nom": "940cff61e4b05628.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est révolutionnaire.",
+"nom": "9400516a6849b76d.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est un Flunch fermé.",
+"nom": "d2cf58cf399e2206.wav"
+},
+{
+"persona": "joueur",
+"texte": "Franchise ?",
+"nom": "5d881bb23780b046.wav"
+},
+{
+"persona": "joueur",
+"texte": "Montre-moi.",
+"nom": "c73e59d218317267.wav"
+},
+{
+"persona": "joueur",
+"texte": "Non, surtout pas.",
+"nom": "7413f5de2787c624.wav"
+},
+{
+"persona": "joueur",
+"texte": "Trois !",
+"nom": "4219b7279168a413.wav"
+},
+{
+"persona": "joueur",
+"texte": "Attends, non !",
+"nom": "56555d782d414221.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bois de l'eau.",
+"nom": "97a5ff258176c329.wav"
+},
+{
+"persona": "joueur",
+"texte": "Félicitations !",
+"nom": "107cb4660ee50723.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu peux encore t'enfuir.",
+"nom": "222d83a1b307bb49.wav"
+},
+{
+"persona": "joueur",
+"texte": "TCHOU TCHOU !",
+"nom": "a46ec41d7496596e.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'ai mal au genou.",
+"nom": "97b9e439140ea4dd.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est beau, l'amour.",
+"nom": "68da6f1432612b36.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'oublie aussi les anniversaires, je comprends.",
+"nom": "8d1c128088ea8a8a.wav"
+},
+{
+"persona": "joueur",
+"texte": "JOYEUX ANNIVERSAIRE !!!",
+"nom": "273668bc9f34a295.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est pas si grave.",
+"nom": "29dfcf98f7af7147.wav"
+},
+{
+"persona": "joueur",
+"texte": "Lance-la !",
+"nom": "1902cbdc1201c339.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu vas te faire virer.",
+"nom": "c560b4f739dea25d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Alors libère-toi.",
+"nom": "c4b000c2ae4242a6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Les boutons rouges, c'est jamais une bonne idée.",
+"nom": "5d7cd733958dd0b1.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est la meilleure idée du monde.",
+"nom": "a0a87b5c76bb68fe.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est une catastrophe annoncée.",
+"nom": "3972bf3a1bb51ef9.wav"
+},
+{
+"persona": "joueur",
+"texte": "Fonce !",
+"nom": "a3b831b575a02fcd.wav"
+},
+{
+"persona": "joueur",
+"texte": "Commence par un poisson rouge.",
+"nom": "0c0e966c7e2ad6ce.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vais lui demander pour toi.",
+"nom": "3e32a102c70941e7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ici, c'est que de la musique actuelle.",
+"nom": "fb07b92d18a336c0.wav"
+},
+{
+"persona": "joueur",
+"texte": "Racontez-moi l'accordéon.",
+"nom": "78177b0e48b960e1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il te cherche, c'est sûr.",
+"nom": "917d703179f4fea1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il est juste myope.",
+"nom": "565ffd68109c9dae.wav"
+},
+{
+"persona": "joueur",
+"texte": "Attends, je rigolais !",
+"nom": "ca72f13f42dea2fd.wav"
+},
+{
+"persona": "joueur",
+"texte": "Va lui prêter tes lunettes.",
+"nom": "d626ed4bd8c6cd28.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vais le convaincre.",
+"nom": "1954295f64322fc8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le slow est mort en 2003.",
+"nom": "9c353f2c128406c6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il me devait un service.",
+"nom": "a6c00b41a0526858.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je peux te marcher sur les pieds aussi.",
+"nom": "f0cb08cb00997de8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Une nounou bio ?",
+"nom": "c6bfa7aefb48c1d8.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'as un vélo cargo en boîte de nuit ?",
+"nom": "d7a318c06bb6cce6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ils parlent latin ?",
+"nom": "80271c500dafa329.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je peux être votre nounou pour 30 € ?",
+"nom": "15aa7bd39ffbeacd.wav"
+},
+{
+"persona": "joueur",
+"texte": "L'écologie, c'est important.",
+"nom": "61bace686d9494a2.wav"
+},
+{
+"persona": "joueur",
+"texte": "De grange ?",
+"nom": "a98d3bef33fb3c00.wav"
+},
+{
+"persona": "joueur",
+"texte": "Moi je bois du Pakpak tiède.",
+"nom": "1b2a8eb9a456138f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis un puriste.",
+"nom": "73a88fad3c5c8dd1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Refais-le, je filme.",
+"nom": "4c205381e3cb0f94.wav"
+},
+{
+"persona": "joueur",
+"texte": "Les vrais savent.",
+"nom": "0356768867539077.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'ai filmé la planche.",
+"nom": "46f0680a7ff98a40.wav"
+},
+{
+"persona": "joueur",
+"texte": "Elles ont vu des choses.",
+"nom": "731a12fb0ec7bd41.wav"
+},
+{
+"persona": "joueur",
+"texte": "PIZZA !",
+"nom": "b18d4f36f8c283b8.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est pas cool pour les gens en fauteuil.",
+"nom": "9092cb5667fdefd4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je voulais juste une pizza.",
+"nom": "a9865f464e77f0cb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Va rider avec lui.",
+"nom": "3f4cd252e2603be8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Racontez-moi 1987.",
+"nom": "8ad39080ba5a1e6d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous êtes bronzé en décembre ?",
+"nom": "42fab82a07a171f2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous étiez une légende.",
+"nom": "2314249fe315666c.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est un style.",
+"nom": "2063c432643a3fc1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vous écoute, maître.",
+"nom": "4e67a511e0f66972.wav"
+},
+{
+"persona": "joueur",
+"texte": "Trois divorces, c'est pas un CV.",
+"nom": "65b5d8b9acfe4898.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et la règle numéro trois ?",
+"nom": "b10a23b3329a3cff.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous m'invitez à Biarritz ?",
+"nom": "af3b5b23163116cd.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je livre de la classe.",
+"nom": "c6c66080d260bfe3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis le propriétaire.",
+"nom": "8cd4d324bd67f0b6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et toi tu livres du mépris ?",
+"nom": "7c412a662185e735.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le reste arrive en Chronopost.",
+"nom": "707c3495da8bc7bb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je plaisantais.",
+"nom": "e61f57507a62d9b5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vous offre la carte VIP.",
+"nom": "d871f9bc1818cafd.wav"
+},
+{
+"persona": "joueur",
+"texte": "Respect.",
+"nom": "d77b3d0bc65b7065.wav"
+},
+{
+"persona": "joueur",
+"texte": "Elle est très bien, ta tête.",
+"nom": "04e975342bf1029a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je regardais derrière toi.",
+"nom": "fb74ddaf4ef6c727.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il y a un truc sur ton nez.",
+"nom": "98cc342e87efe40e.wav"
+},
+{
+"persona": "joueur",
+"texte": "MAGNIFIQUE !",
+"nom": "03285c501ab7a78f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Non, c'était un mur.",
+"nom": "2d32a3c414b713b6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pardon.",
+"nom": "ceb5bd9b8de49824.wav"
+},
+{
+"persona": "joueur",
+"texte": "Qui quoi ?",
+"nom": "ebfa63f35c95f942.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et le chien va bien ?",
+"nom": "48004befa60adedd.wav"
+},
+{
+"persona": "joueur",
+"texte": "Plus que moi, c'est sûr.",
+"nom": "5e2d94d90f7e6229.wav"
+},
+{
+"persona": "joueur",
+"texte": "Qui nous surveille ?",
+"nom": "f878809279a06ab7.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est juste des miroirs.",
+"nom": "cbbe8401ffc9dd1c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il faut récupérer nos manteaux.",
+"nom": "2bbd9517928af0e3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis de ton côté.",
+"nom": "17fdb268b1f22319.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je t'aide à tenir le mur.",
+"nom": "b92dbf4509683b6a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Viens danser.",
+"nom": "f57e2e083af36f42.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le mur est solide grâce à nous.",
+"nom": "7a2b19cbaf05ae1e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pourquoi tu viens en boîte alors ?",
+"nom": "9872d73754963788.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est un sport.",
+"nom": "e29ca81cfb1d703e.wav"
+},
+{
+"persona": "joueur",
+"texte": "T'es un saint.",
+"nom": "ff25cc0f71d519c0.wav"
+},
+{
+"persona": "joueur",
+"texte": "Garde ton argent, voyons.",
+"nom": "7bc440e6fc5dda8a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Alors paie-moi un verre.",
+"nom": "3afb29242b202f73.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je paie pour toi.",
+"nom": "cd2f6c8dad5dd30e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Essaie en soufflant dessus.",
+"nom": "78e4e40c134ba13e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Repose les chips.",
+"nom": "c9761059c2f7da5a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pas de quoi.",
+"nom": "82f4db72d7a13013.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis un génie de l'informatique.",
+"nom": "75f8de7dcd10e2f3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le gérant ment.",
+"nom": "b4e53ea9f3afd60a.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est beau ce que tu dis.",
+"nom": "2c374980a005852c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Moi je viens pour les canettes.",
+"nom": "c50185b970ca0e8c.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est ça, la vraie sagesse.",
+"nom": "25bfa7a643455362.wav"
+},
+{
+"persona": "joueur",
+"texte": "Merci, maître.",
+"nom": "6cb7cae408f9448f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu viens de lire ton prénom sur ton téléphone ?",
+"nom": "b4164a8353ccd7c2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Moi aussi je suis Kévin-Alexandre.",
+"nom": "8f66b6bd7c047cef.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bien sûr.",
+"nom": "11b7b5391c07465c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vais le dire au videur.",
+"nom": "fde8dbd1b3b4b188.wav"
+},
+{
+"persona": "joueur",
+"texte": "On entre ensemble, en jumeaux.",
+"nom": "cea85126902d5dec.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est quoi le défi 7 ?",
+"nom": "da03fc60340f03c3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je refuse d'être un défi.",
+"nom": "72085b0a905ec7e7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je ne chante qu'en dauphin.",
+"nom": "8e730ce2641d8609.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bon, d'accord...",
+"nom": "c6a861df8df913bc.wav"
+},
+{
+"persona": "joueur",
+"texte": "Non, je ne l'ai pas volé.",
+"nom": "2800f1f1db7a55bf.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il était moche, ton vélo.",
+"nom": "6d0ba096181b0daa.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il est là, derrière toi.",
+"nom": "5843f9c8ae5bc138.wav"
+},
+{
+"persona": "joueur",
+"texte": "Merci ?",
+"nom": "d7523fffc52c132b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il a peut-être été revolé.",
+"nom": "02ad83e194cdf414.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça arrive à tout le monde.",
+"nom": "8c863a4240d06ec6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Joue un tube de l'été.",
+"nom": "3e2750039e0d04ce.wav"
+},
+{
+"persona": "joueur",
+"texte": "Joue du métal.",
+"nom": "77ff44d8219c5918.wav"
+},
+{
+"persona": "joueur",
+"texte": "Joue quelque chose de triste.",
+"nom": "cb941c2bbf5d41de.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je savais. C'est un complot.",
+"nom": "f7dc30ff8273112f.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'était puissant.",
+"nom": "d41b58f3aa58e24a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vas-y.",
+"nom": "b35f6015a3f71e70.wav"
+},
+{
+"persona": "joueur",
+"texte": "Fais-le gratuit, pour voir.",
+"nom": "146338cac471d415.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je n'ai pas de sweat orange.",
+"nom": "8c4e393a5325386d.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est magnifique, et culpabilisant.",
+"nom": "4aa01346996205ef.wav"
+},
+{
+"persona": "joueur",
+"texte": "Montrez-moi.",
+"nom": "598fda2353560db8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous êtes sûre de vouloir ça ?",
+"nom": "149337fbb2b76dcd.wav"
+},
+{
+"persona": "joueur",
+"texte": "Glissez à droite, Bernard a l'air bien.",
+"nom": "d14afce4603942c6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Glissez à gauche, il a une tête à surprises.",
+"nom": "65793e040d51abeb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Alors allons-y.",
+"nom": "a3dcdfeec6f0c05e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ici, innocemment.",
+"nom": "98d7251f9ff9c3bc.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'ai vu un pigeon suspect.",
+"nom": "d34adac9635051a6.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est moi. Il était excellent.",
+"nom": "75b1d22b3d160534.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est du dentifrice.",
+"nom": "ddcbbf833d4d871e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le gros, là, avec la frite dans le bec.",
+"nom": "0e54b659405531c9.wav"
+},
+{
+"persona": "joueur",
+"texte": "Trop de sauce samouraï.",
+"nom": "e9d994b3a31f539a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Oui, c'est moi, Bébou.",
+"nom": "50c48da83ada3ad3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je rigolais, je ne suis pas Bébou.",
+"nom": "62e9ccb555397ba8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Au Pakpak, s'il vous plaît.",
+"nom": "8a3073b10219f5a3.wav"
+},
+{
+"persona": "joueur",
+"texte": "On fait une belle équipe.",
+"nom": "9b4b69f8b7ce4e9b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Allez, un tour !",
+"nom": "37c1d7fa4a84af36.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu cours vers le kebab, avoue.",
+"nom": "8e2609a64ca5f040.wav"
+},
+{
+"persona": "joueur",
+"texte": "Moi aussi.",
+"nom": "4263e239c3285098.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est ça, la discipline.",
+"nom": "bae07effc7be358f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bonsoir, Monsieur Moustache.",
+"nom": "20a87c10541901a2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Un chat en laisse ?!",
+"nom": "a4104ba19db1ec02.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il a une autre famille.",
+"nom": "09b9649097661b42.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est grave, docteur ?",
+"nom": "e8017ba6de7cbe4e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Diagnostique-toi toi-même.",
+"nom": "7e0efcb1a256278c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le pantalon, c'est non négociable.",
+"nom": "3a0b91f6ddef7be3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bienvenue au club.",
+"nom": "8c3ee0e39a30bb39.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vous apprends le ollie.",
+"nom": "cf4f1aeb13e8196f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Commencez par rester debout dessus.",
+"nom": "4074cb346642fea1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ouais, donne.",
+"nom": "fea55e7bff9dd7d3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ton boss t'exploite.",
+"nom": "3b1f2e3a4820fad5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pétillance, la soif de mourir.",
+"nom": "69f57a90cf398e39.wav"
+},
+{
+"persona": "joueur",
+"texte": "Démissionne. Ce soir.",
+"nom": "bf862d8938c5c551.wav"
+},
+{
+"persona": "joueur",
+"texte": "JE N'AI RIEN DIT !",
+"nom": "c429d8704187631b.wav"
+},
+{
+"persona": "joueur",
+"texte": "NON ! J'AI DIT QUE JE N'AVAIS RIEN DIT !",
+"nom": "d913359f516d255e.wav"
+},
+{
+"persona": "joueur",
+"texte": "...OUI, D'ACCORD.",
+"nom": "a0e36120164d9bce.wav"
+},
+{
+"persona": "joueur",
+"texte": "TRENTE SECONDES !",
+"nom": "04ad1f9312846a87.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu as gagné un hamster.",
+"nom": "4f1bfa038849d39e.wav"
+},
+{
+"persona": "joueur",
+"texte": "On cherche le propriétaire.",
+"nom": "4fc317538766bbc7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Jean-Michel.",
+"nom": "91144cb4e84ff689.wav"
+},
+{
+"persona": "joueur",
+"texte": "VIP.",
+"nom": "4a507e5559be09ad.wav"
+},
+{
+"persona": "joueur",
+"texte": "Rends-lui, mais devant tout le monde.",
+"nom": "23e2a450229617d6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Montre-moi ton meilleur son.",
+"nom": "b5a9106036af22fc.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pourquoi seulement deux personnes ?",
+"nom": "9a64ccb63c1bd24d.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est un chef-d'œuvre méconnu.",
+"nom": "26cb91e8f3e56b41.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça compte énormément.",
+"nom": "898ecf0772f2f617.wav"
+},
+{
+"persona": "joueur",
+"texte": "Parfaitement symétrique.",
+"nom": "e4ab1a13ca0d5251.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il y en a un qui monte vers le front.",
+"nom": "ec67d3f74880f9e3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il fait des ailes de papillon.",
+"nom": "9ec11f213456c1fc.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est un style. Assume.",
+"nom": "47b13a423de70b4b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Prenez un taxi, tous les deux.",
+"nom": "628d95ce76dcd38f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Moi j'ai bu le plus.",
+"nom": "9751eed19cd9848f.wav"
+},
+{
+"persona": "joueur",
+"texte": "La sagesse de la nuit.",
+"nom": "f94f9785109940e1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le stroboscope ne juge pas.",
+"nom": "8b395a0c4e622ebc.wav"
+},
+{
+"persona": "joueur",
+"texte": "Enlève-les, pour voir.",
+"nom": "2bd3b75fe38827a6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il clignote pour tout le monde.",
+"nom": "45e078a6c894e747.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je ne joue pas avec ma vie.",
+"nom": "e6b8cb039838c4e7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Respect pour lui.",
+"nom": "9709425ff9920412.wav"
+},
+{
+"persona": "joueur",
+"texte": "Écris-lui, on n'est pas ta mère.",
+"nom": "04d4f15e175296f5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il est 3 h 12. Et non.",
+"nom": "8fc307fafd5d1c48.wav"
+},
+{
+"persona": "joueur",
+"texte": "Au moins, ton tatouage a tort.",
+"nom": "f624adbc5a7b2807.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu peux rajouter le t en tout petit.",
+"nom": "daf4276af6606e60.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça se voit.",
+"nom": "df3aa867e1a31282.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'était comment, l'espace ?",
+"nom": "e00f30d7bb51e4d4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu marches comme un mec bourré.",
+"nom": "badd9a28386b10df.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le Pakpak se voit de l'espace, c'est connu.",
+"nom": "1c56a8fe2ad40666.wav"
+},
+{
+"persona": "joueur",
+"texte": "L'espace intérieur, c'est le plus grand.",
+"nom": "59b66cbc1fdfa65d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bonsoir, Didier.",
+"nom": "420a68048af9975f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Les pigeons sont des rats volants.",
+"nom": "14881345dfc4f211.wav"
+},
+{
+"persona": "joueur",
+"texte": "Didier n'a pas de pantalon, lui.",
+"nom": "d7040905e08b2dc1.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pardon, les pigeons.",
+"nom": "6d85c3538fad6c4c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Dis-lui juste que tu dois partir.",
+"nom": "40fe8f921caf04e3.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le chat du voisin, alors !",
+"nom": "007d58e4dc67c448.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu ne sens plus ton visage ?",
+"nom": "6cffe321ec0c3820.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça te va bien, ce sourire figé.",
+"nom": "589da3c50d8b95cd.wav"
+},
+{
+"persona": "joueur",
+"texte": "Chante-lui un air.",
+"nom": "bc22a9c7efd1382c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il aime surtout qu'on se taise.",
+"nom": "e27d04ce597da0cb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Fais-moi l'annonce du métro.",
+"nom": "cb715318902e7c18.wav"
+},
+{
+"persona": "joueur",
+"texte": "Avec plaisir, Votre Altesse.",
+"nom": "574e73c4d4ac19bf.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est quoi, votre principauté ?",
+"nom": "859dd1fc4aa781d0.wav"
+},
+{
+"persona": "joueur",
+"texte": "Sire Pakpak.",
+"nom": "424131b4e2498cb6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je demande la nationalité.",
+"nom": "25eca29ddf3d26d7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pain au chocolat.",
+"nom": "a4aa7fbea032b71c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Chocolatine.",
+"nom": "949a0aae363f957e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Croissant au chocolat.",
+"nom": "3369368b235bc983.wav"
+},
+{
+"persona": "joueur",
+"texte": "On est une grande famille.",
+"nom": "8bde153d58ce45d4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu m'aimes à combien, du coup ?",
+"nom": "1f4a3ea69897bc58.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis libre.",
+"nom": "8fc3df97ade8749e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Divinement mauvais ?",
+"nom": "ef28d2b756bcd70e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous mangez quoi, chez vous ?",
+"nom": "eaae3385b318fe6d.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est de la poésie.",
+"nom": "a653a608d867ccf7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Venez manger des pâtes chez moi.",
+"nom": "0e73d18b72d7db9c.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vous me confondez.",
+"nom": "450e9758ae3ff1a2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et vous, monsieur, vous êtes en boîte ?",
+"nom": "7cf9267bcda16d10.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ça va tomber au partiel, le mi bémol ?",
+"nom": "e7aebaa9c04da4c5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vous offre un verre, monsieur.",
+"nom": "17157df285d153c2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Votre secret est bien gardé.",
+"nom": "f04c61a9fe202c6e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Montre-moi le trou.",
+"nom": "d7be7c8673a53aef.wav"
+},
+{
+"persona": "joueur",
+"texte": "Quelqu'un voudrait voler un trou ?",
+"nom": "a243479251fddeab.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bonsoir, Bernard.",
+"nom": "e4e8f723f3b3f7f9.wav"
+},
+{
+"persona": "joueur",
+"texte": "Héros des trous.",
+"nom": "09e3ddbc19baf1d4.wav"
+},
+{
+"persona": "joueur",
+"texte": "Une seule ? Mets l'autre sur le nez.",
+"nom": "4357c842ebb7212f.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu lances une mode.",
+"nom": "3a2f69145a48375b.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'osais pas t'écrire...",
+"nom": "d276973208971609.wav"
+},
+{
+"persona": "joueur",
+"texte": "On s'est embrassés ? Ah oui ! Toi !",
+"nom": "2dc2cc4aed934caf.wav"
+},
+{
+"persona": "joueur",
+"texte": "...C'est un téléphone de secours.",
+"nom": "2bb9a8cc417bfe47.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ok, j'ai menti. Je suis nul.",
+"nom": "06d735d97bb611cb.wav"
+},
+{
+"persona": "joueur",
+"texte": "...Jessica ?",
+"nom": "d2519359882403de.wav"
+},
+{
+"persona": "joueur",
+"texte": "Désolé, j'étais pas moi-même.",
+"nom": "ffe8dfec3e57d2c6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tu veux la revanche ?",
+"nom": "0c87eac785386264.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je me souviens pas. Ça devait pas être important.",
+"nom": "92b3e94c72b19741.wav"
+},
+{
+"persona": "joueur",
+"texte": "Marché conclu.",
+"nom": "60a2e450acf41458.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'ai pas d'argent. Juste des excuses.",
+"nom": "636e540f2173ab06.wav"
+},
+{
+"persona": "joueur",
+"texte": "Moi aussi, je te surveille.",
+"nom": "d2e5cb56ab546370.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ton kiné a raison.",
+"nom": "23d0d1e3e8a4ee85.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bien sûr ! On remet ça ?",
+"nom": "b2fabf8ef7bb72bb.wav"
+},
+{
+"persona": "joueur",
+"texte": "...On se connaît ?",
+"nom": "757978129de72914.wav"
+},
+{
+"persona": "joueur",
+"texte": "Les pigeons nous espionnent. Je l'ai toujours dit.",
+"nom": "4f523463efbf390b.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'ai jamais parlé de pigeons.",
+"nom": "0b8db2599b31e107.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'étais bourré. Mais je le pensais.",
+"nom": "ec80ac0492180840.wav"
+},
+{
+"persona": "joueur",
+"texte": "Les partiels, c'est une construction sociale.",
+"nom": "a8a732adfeebe549.wav"
+},
+{
+"persona": "joueur",
+"texte": "On s'en fiche, c'est jeudi.",
+"nom": "d3b16acdb5aae45e.wav"
+},
+{
+"persona": "joueur",
+"texte": "...Il faut signer en bas.",
+"nom": "30d019ccb5c97c68.wav"
+},
+{
+"persona": "joueur",
+"texte": "Ta mère est une construction sociale aussi.",
+"nom": "93b53cc85035fcf5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Au rattrapage !",
+"nom": "1f2e7603d0e2623a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis champion du monde de beer pong.",
+"nom": "75880ab7187532a7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vise comme un pigeon.",
+"nom": "2a0c0286d399d3d8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Personne ne rit comme ça dans la vraie vie.",
+"nom": "336f559ba34c69cc.wav"
+},
+{
+"persona": "joueur",
+"texte": "Montre le phoque.",
+"nom": "bf8beea792770bd9.wav"
+},
+{
+"persona": "joueur",
+"texte": "150 ? Faible. Moi j'écoute à 200.",
+"nom": "e84f0a783677f57e.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est quoi un BPM ?",
+"nom": "ebe9361700997bc2.wav"
+},
+{
+"persona": "joueur",
+"texte": "En vrai, je suis fatigué.",
+"nom": "0200bfbca7ae89b9.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vas-y, c'est où ?",
+"nom": "8067dcfe95c7e728.wav"
+},
+{
+"persona": "joueur",
+"texte": "Chez un inconnu ? Ça finit mal, ce genre d'histoire.",
+"nom": "de154adb0527cda0.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vous suis.",
+"nom": "f8005b7cb3d0776b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je rentre, je suis mort.",
+"nom": "23a6518ee773b5d6.wav"
+},
+{
+"persona": "joueur",
+"texte": "Philosophie de 4 h du mat'.",
+"nom": "c25458a2f38b2349.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je meurs de faim.",
+"nom": "9ea324beae361297.wav"
+},
+{
+"persona": "joueur",
+"texte": "Le soleil, c'est un projecteur géant.",
+"nom": "533e79471ec4e1c2.wav"
+},
+{
+"persona": "joueur",
+"texte": "On est le spectacle.",
+"nom": "7145ec0d955eadcb.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tiens, 5 €.",
+"nom": "34b4e9d8b2ce174e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Marche. C'est bon pour la santé.",
+"nom": "3878766711404eaf.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est l'intention qui compte.",
+"nom": "771fd5c1f2b37238.wav"
+},
+{
+"persona": "joueur",
+"texte": "Bon courage, marathonien.",
+"nom": "93cd087beda321c2.wav"
+},
+{
+"persona": "joueur",
+"texte": "Pour soigner le mal par le mal.",
+"nom": "91dfb1ca586ca05e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Santé.",
+"nom": "84098429c856dcf4.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est mon style.",
+"nom": "465fe0194ef8ec34.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est quoi ta version des faits ?",
+"nom": "1eab74dfb8906a1d.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je peux boire dans ta 6 L ?",
+"nom": "3d8360be73ee9bed.wav"
+},
+{
+"persona": "joueur",
+"texte": "Et après ?",
+"nom": "f5f55382bf00513e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Respect, Marl.",
+"nom": "47156e90c106fc4a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Santé !",
+"nom": "f712fb13236d47c4.wav"
+},
+{
+"persona": "joueur",
+"texte": "On danse ?",
+"nom": "b102620874e9886b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je peux passer devant toi ?",
+"nom": "dbf8b1b50417c636.wav"
+},
+{
+"persona": "joueur",
+"texte": "C'est offert par la maison, non ?",
+"nom": "69f88c6824a233ee.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je vais au distributeur et je reviens.",
+"nom": "eadfd6838caff284.wav"
+},
+{
+"persona": "joueur",
+"texte": "Euh... c'est une cigarette !",
+"nom": "bd1e836e2e73c773.wav"
+},
+{
+"persona": "joueur",
+"texte": "Calme-toi, c'était gentil.",
+"nom": "8f06b44e76501280.wav"
+},
+{
+"persona": "joueur",
+"texte": "Toi-même.",
+"nom": "4a18b3efca2c257b.wav"
+},
+{
+"persona": "joueur",
+"texte": "...C'était pour rire.",
+"nom": "c9070747fb3f222e.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je suis juste généreux !",
+"nom": "eead035b92cebfc5.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tant pis.",
+"nom": "bb79bf8e79af171b.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tranquille.",
+"nom": "e3de7fa29e934172.wav"
+},
+{
+"persona": "joueur",
+"texte": "Non, désolé.",
+"nom": "0d75186b18c911bd.wav"
+},
+{
+"persona": "joueur",
+"texte": "Vas-y, tire.",
+"nom": "b3dc101ef7e770c7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Non, c'est le mien.",
+"nom": "abceae077626c48a.wav"
+},
+{
+"persona": "joueur",
+"texte": "Il est éteint, désolé.",
+"nom": "f77d2b19dd480f5d.wav"
+},
+{
+"persona": "joueur",
+"texte": "J'en ai pas, désolé.",
+"nom": "c4752d349a308083.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tiens, une feuille.",
+"nom": "fec955de17e9e2b7.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tiens, du feu.",
+"nom": "56a9875fc4e94d69.wav"
+},
+{
+"persona": "joueur",
+"texte": "Tiens, sers-toi.",
+"nom": "d1246e41a60fa0e8.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je l'ai perdue...",
+"nom": "7de896b4c949ab63.wav"
+},
+{
+"persona": "joueur",
+"texte": "Je l'ai oubliée...",
+"nom": "7d45131bdf653013.wav"
+}
+]

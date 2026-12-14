@@ -737,8 +737,9 @@ def s_voix():
     VX.dire(q, texte)
     VX.dire(q, "Une autre phrase pas encore en cache.")
     VX.maj(.016)
-    _LOG.append('voix : backend=%s profil=%s actifs=%d attente=%s' % (VX.ETAT['backend'], (sexe, v, deb, hau),
-                len(VX.ETAT['actifs']), dict(list(VX.ETAT['attente'].items())[:2])))
+    import parole as PA
+    _LOG.append('voix : backend=%s profil=%s lignes=%d file=%d demandes=%d' % (VX.ETAT['backend'], (sexe, v, deb, hau),
+                len(PA.LIGNES), len(PA.FILE), len(VX.DEMANDES)))
     # verif du sexe des voix
     nf = sum(1 for p in NPCS if getattr(p, 'ind', None) and p.ind.get('sexe') == 'F' and VX._profil(p)[1] in VX.VOIX_F)
     nfa = sum(1 for p in NPCS if getattr(p, 'ind', None) and p.ind.get('sexe') == 'F')
@@ -2942,7 +2943,7 @@ def s_v14_objets():
     _LOG.append('V14 groupe au fumoir : %d membres' % (len(grp[0]['membres']) if grp else 0))
     vb = [o.ent.position for o in club.ETAT['bouteilles']]
     _LOG.append('V14 bouteilles VIP : %s' % [(round(p.x, 1), round(p.y, 2), round(p.z, 1)) for p in vb])
-    _LOG.append('V14 lumières : %d / 32' % RD.nb_lights())
+    _LOG.append('V14 lumières : %d / %d' % (RD.nb_lights(), RD.MAX_TOT))
 
 
 def s_v14_fumer():
@@ -3001,6 +3002,8 @@ def s_v14_trace():
     _V13['coke'] = o
     _LOG.append('V14 trace : mini-jeu ouvert %s, surface toilettes %s, témoins %d' % (
         trace_coke.actif(), trace_coke.ETAT['wc'], trace_coke.ETAT['temoins']))
+    if '--guide' in sys.argv:
+        trace_coke.ETAT['etape'] = 'tracer'
 
 
 def s_v14_trace_mi():
@@ -3042,7 +3045,7 @@ def s_v14_cle():
     o = _donner('coke')
     _V13['coke2'] = o
     substances.trace(o)
-    cle_coke.ETAT['souris_test'] = (cle_coke.POCHON[0], cle_coke.POCHON[1])
+    cle_coke.ETAT['souris_test'] = (cle_coke.POCHON[0] - .035, cle_coke.POCHON[1])
     cle_coke.ETAT['touches_test'] = {'space': 1}
     _LOG.append('V14 clé : mini-jeu ouvert %s' % cle_coke.actif())
 
@@ -3051,6 +3054,8 @@ def s_v14_cle2():
     cle_coke.ETAT['touches_test'] = {}
     cle_coke.entree('space up')
     cle_coke.ETAT['souris_test'] = (-.03, 1.43)
+    f = cle_coke.ETAT['fente']
+    _LOG.append('V15 clé : fente remplie %s (charge %.2f)' % (' '.join('%.1f' % v for v in f), cle_coke.ETAT['charge']))
 
 
 def s_v14_cle_fin():
@@ -3084,6 +3089,1022 @@ def s_v14_trace_rate():
             cle_coke.sortir()
     _LOG.append('V14 trace ratée (bourré de travers) : note %s / 20' % note)
     substances.S['trace_jeu_test'] = False
+
+
+def s_v15_paille():
+    _v12_reset()
+    papiers.ETAT['cles'] = True
+    _tp(-36.5, 33.0, 0)
+    substances.S['trace_jeu_test'] = True
+    substances.S['trace_cd'] = 0
+    _donner('paille')
+    o = _donner('coke')
+    magasin.selectionner(len(magasin.INV) - 1)
+    substances.trace(o)
+    _V13['coke3'] = o
+    trace_coke.jouer_auto(True, jusqua='tracer')
+    L, ep, reg = trace_coke.ligne()
+    _LOG.append('V15 paille : mini-jeu %s, paille %s, ligne %.1f cm ép. %.1f mm rég. %.2f, finesse %.2f' % (
+        trace_coke.actif(), trace_coke.ETAT.get('paille'), L * 100, ep * 1000, reg, trace_coke.finesse()))
+    def at(x, z):
+        trace_coke.ETAT['souris_test'] = (x, z)
+        trace_coke.MAIN['x'], trace_coke.MAIN['z'] = x, z
+    at(*trace_coke.HOME['billet'])
+    trace_coke.MAIN['survol'] = 'billet'
+    trace_coke._clic()
+    at(-.045, .016)
+    _LOG.append('V15 paille en main : %s' % trace_coke.MAIN['tient'])
+
+
+def s_v15_paille_fin():
+    trace_coke.ETAT['souris_test'] = trace_coke.HOME['billet']
+    trace_coke.MAIN['x'], trace_coke.MAIN['z'] = trace_coke.HOME['billet']
+    trace_coke._poser('billet_r')
+    note = trace_coke.jouer_auto(True, depuis='tracer')
+    _LOG.append('V15 paille (fin) : note %s / 20, sniffé %.2f' % (note, trace_coke.ETAT['absorbe']))
+    trace_coke.sortir(fini=True)
+    substances.S['trace_jeu_test'] = False
+
+
+def s_v15_guide():
+    trace_coke.ETAT['etape'] = 'tracer'                  # (capture seule : le guide vert de la trace)
+
+
+def s_dbg_ecran():
+    import traceback
+    _LOG.append('DBG ecran_ok %s, lumières %d' % (soiree.ETAT.get('ecran_ok'), RD._state['n']))
+    cp = camera.world_position
+    _LOG.append('DBG cam %s lum %s' % (tuple(round(c, 1) for c in cp), [
+        (tuple(round(float(RD.LAMP_POS[j][c]), 1) for c in range(4)), round(float(RD.LAMP_COL[j][0]), 2)) for j in range(RD.MAX_L)]))
+    try:
+        soiree.ETAT['ecran_ok'] = True
+        vals = {}
+        o0 = camera.set_shader_input
+        camera.set_shader_input = lambda k, v: (vals.__setitem__(k, v), o0(k, v))
+        soiree.appliquer_ecran(0.0)
+        camera.set_shader_input = o0
+        _LOG.append('DBG appliquer_ecran OK %s' % {k: (round(v, 3) if isinstance(v, float) else v) for k, v in vals.items()})
+    except Exception:
+        _LOG.append('DBG ' + traceback.format_exc().replace('\n', ' | '))
+
+
+SCENES_V15_DBG = [(s_dbg_ecran, 3, 'dbg_ecran')]
+
+
+def _marl_cam(pos, cible, fov):
+    G.CAM_TEST[0] = (pos, cible, fov)
+
+
+def s_portrait_marl():
+    _v12_reset()
+    stand_up() if JS['sitting'] else None
+    JS['in_club'] = True
+    _tp(-23.0, 12.5, 200)
+    m = club.MARL['p']
+    club.MARL['phase'] = 'repos'
+    club.MARL['boire_t'] = 99
+    _marl_cam((m.x + .9, 2.55, m.z + 3.2), (m.x + .2, 1.7, m.z), 40)
+    _LOG.append('V15 Marl : %s à (%.1f, %.1f) y %.2f, assis %s, coiffure %s, tenue %s, patch %s, acc %s' % (
+        m.nom_pnj, m.x, m.z, m.y, m.assis, m.ind['L']['coiffure'], m.ind['L']['tenue'], m.ind['L'].get('patch'),
+        sorted(m.ind['L']['acc'])))
+
+
+def s_portrait_marl_tete():
+    m = club.MARL['p']
+    _marl_cam((m.x + .25, 2.42, m.z + 1.9), (m.x, 2.33, m.z), 16)
+
+
+def s_portrait_marl_patch():
+    m = club.MARL['p']
+    _marl_cam((m.x - 1.6, 2.2, m.z + .5), (m.x - .25, 2.02, m.z), 14)
+
+
+def s_portrait_marl_boit():
+    m = club.MARL['p']
+    club._prendre_bouteille()
+    m.rig.prop_goulot = .72
+    club.MARL['phase'], club.MARL['phase_t'] = 'boit', .5
+    m.geste, m.gt, m.geste_dur = 'boire_gros', 0.0, 60.0
+    _marl_cam((m.x + 1.3, 2.6, m.z + 3.2), (m.x + .15, 2.0, m.z + .2), 38)
+
+
+def s_portrait_marl_boit2():
+    e = club.MARL['bouteille']
+    m = club.MARL['p']
+    _LOG.append('V15 Marl boit : phase %s, geste %s, bouteille %s parent %s caché %s, main %s, prop %s' % (
+        club.MARL['phase'], m.geste, tuple(round(v, 2) for v in e.getPos(render)), e.getParent().getName(),
+        e.isHidden(), tuple(round(v, 2) for v in m.rig.main_d), m.rig.prop is e))
+    m.geste_dur = 1.0
+
+
+def s_v15_marl_dialogue():
+    import ivresse as IVM
+    m = club.MARL['p']
+    vu = []
+    o0 = dialogues.ouvrir
+    dialogues.ouvrir = lambda p, t, ch, **kw: vu.append((t, [c[0] for c in ch]))
+    try:
+        dialogues.menu(m, 'Salut')
+        _LOG.append('V15 Marl menu : %s' % vu[-1][1])
+        soiree.IV.bac = .1
+        club.boire_marl(m)
+        _LOG.append('V15 Marl (frais) : %s' % vu[-1][0])
+        soiree.IV.bac = IVM.ETATS[8][0] + .05
+        club.boire_marl(m)
+        _LOG.append('V15 Marl (niveau %d, sans version) : %s' % (club.niveau_ivresse(), vu[-1][0]))
+        for k in range(4):
+            club.version_faits(m, k)
+        _LOG.append('V15 Marl version des faits : %d pages, version %s' % (len(club.VERSION_FAITS), club.MARL['version']))
+        club.boire_marl(m)
+        _LOG.append('V15 Marl (niveau %d, avec version) : %s' % (club.niveau_ivresse(), vu[-1][0]))
+    finally:
+        dialogues.ouvrir = o0
+    n0 = len(IVM.ETATS)
+    club._faire_boire(m)
+    _LOG.append('V15 Marl a fait boire : bac %.2f, niveau %d (%s), stades %d -> %d, coma à %.2f, segments jauge %d' % (
+        soiree.IV.bac, club.niveau_ivresse(), IVM.ETATS[soiree.IV.etat][1], n0, len(IVM.ETATS), IVM.COMA,
+        len(UI.iv_segs)))
+    for b in (3.7, 4.0, 4.3):
+        _LOG.append('V15 stade à %.2f g/L : %d %s' % (b, IVM.etat(b) + 1, IVM.ETATS[IVM.etat(b)][1]))
+    soiree.IV.bac = .5
+
+
+def s_v15_inventaire():
+    _v12_reset()
+    JS['in_club'] = False
+    _tp(-5.0, 20.0, 0)
+    for k in ('coke', 'taz', 'chewing', 'paille', 'briquet'):
+        _donner(k)
+    inventaire.ouvrir()
+    n0 = len(magasin.INV)
+    inventaire.clic('barre', 0)
+    inventaire.clic('calecon', None)          # la coke dans le caleçon
+    inventaire.clic('barre', 0)
+    inventaire.clic('poches', None)           # le taz dans les poches
+    inventaire.clic('barre', 0)
+    inventaire.clic('poches', 0)              # le chewing-gum aussi
+    _LOG.append('V15 inventaire : barre %d -> %d, caleçon %s, poches %s' % (
+        n0, len(magasin.INV), [o.p.key for o in substances.CALECON], [o.p.key for o in inventaire.POCHES]))
+    b = _donner('vodka') if 'vodka' in BO.PAR_KEY else None
+    if b is not None:
+        inventaire.clic('barre', len(magasin.INV) - 1)
+        inventaire.clic('calecon', None)
+        _LOG.append('V15 inventaire : bouteille dans le caleçon refusée %s' % (b in magasin.INV))
+    inventaire.clic('barre', 0)               # sélection affichée
+
+
+def s_v15_inventaire_fouille():
+    UI.fermer()
+    game['paused'] = False
+    r = substances.fouille()
+    _LOG.append('V15 fouille du videur : %s | caleçon gardé %s, poches %s' % (
+        r, [o.p.key for o in substances.CALECON], [o.p.key for o in inventaire.POCHES]))
+    import reglages as RG_
+    import json, tempfile, os
+    f0 = RG_.FICHIER
+    d = tempfile.mkdtemp()
+    RG_.FICHIER = os.path.join(d, 'r.json')
+    json.dump({'version': 6, 'touches': {'crier': ['r', ''], 'sauter': ['space', ''], 'danser': ['u', '']}},
+              open(RG_.FICHIER, 'w'))
+    r6 = RG_.charger()
+    RG_.FICHIER = f0
+    _LOG.append('V15 réglages v6 -> v7 : crier %s, inventaire %s, danser gardé %s' % (
+        r6['touches']['crier'], r6['touches']['inventaire'], r6['touches']['danser']))
+    for o in list(substances.CALECON):
+        substances.CALECON.remove(o)
+        o.detruire()
+    for o in list(inventaire.POCHES):
+        inventaire.POCHES.remove(o)
+        o.detruire()
+
+
+def s_v15_taz():
+    _v12_reset()
+    JS['in_club'] = True
+    stand_up() if JS['sitting'] else None
+    _tp(-20.0, 24.0, 0)
+    taz.reinit()
+    substances.S['taz_jeu_test'] = True
+    for o in list(magasin.INV):
+        magasin.retirer(o)
+        o.detruire()
+    _donner('eau')
+    o = _donner('taz', 4)
+    magasin.selectionner(len(magasin.INV) - 1)
+    substances.avaler_taz(o)
+    _V13['taz'] = o
+    _LOG.append('V15 fx : %s | corps %s' % ({k: round(v, 2) for k, v in soiree.fx().items() if isinstance(v, float) and v > .01},
+                                          {k: (round(v, 2) if isinstance(v, float) else v) for k, v in corps.S.items()
+                                           if k in ('temp', 'eau', 'na', 'coeur', 'ce')}))
+    _LOG.append('V15 taz : mini-jeu ouvert %s, morceaux %s, boisson %s' % (
+        taz_jeu.actif(), [round(p['frac'], 2) for p in taz_jeu.ETAT['pieces']],
+        taz_jeu.ETAT['boisson'].p.nom if taz_jeu.ETAT['boisson'] else None))
+
+
+def s_v15_taz_coupe():
+    pcs = [p for p in taz_jeu.ETAT['pieces'] if p['entier']]
+    taz_jeu.appuyer(pcs[0])
+    taz_jeu.ETAT['appui']['t'] = .9
+    taz_jeu.relacher()
+    pcs = [p for p in taz_jeu.ETAT['pieces'] if p['entier']]
+    taz_jeu.appuyer(pcs[0])
+    taz_jeu.ETAT['appui']['t'] = .45
+    taz_jeu.relacher()
+    fr = sorted(round(p['frac'], 2) for p in taz_jeu.ETAT['pieces'])
+    _LOG.append('V15 taz coupé (3 puis 2) : %d morceaux %s, total %.2f' % (len(fr), fr, sum(fr)))
+    taz_jeu.ETAT['pieces'][1]['choisi'] = True
+    taz_jeu.ETAT['pieces'][-1]['choisi'] = True
+
+
+def s_v15_taz_avale():
+    d = taz_jeu.dose_choisie()
+    taz_jeu.avaler()
+    for _ in range(56):
+        taz_jeu.maj(1 / 30.0)
+    taz_jeu.ETAT['anim_pause'] = True
+    _LOG.append('V15 taz : en train d\'avaler %s (anim %s, pitch %.0f)' % (round(d, 2), taz_jeu.ETAT['anim'] is not None,
+                                                                         taz_jeu.ETAT['pitch']))
+
+
+def s_v15_taz_fin():
+    taz_jeu.ETAT['anim_pause'] = False
+    for _ in range(80):
+        if taz_jeu.ETAT['anim'] is None:
+            break
+        taz_jeu.maj(1 / 30.0)
+    ok = taz.PRISES[-1]['dose'] if taz.PRISES else 0
+    taz_jeu.sortir()
+    o = _V13['taz']
+    _LOG.append('V15 taz avalé : %.2f, reste dans le pochon %.2f (%d morceaux), eau %.2f, mini-jeu fermé %s' % (
+        ok, o.cl, len(o.morceaux), corps.S['eau'], not taz_jeu.actif()))
+    # sans boisson : impossible d'avaler
+    for b in [x for x in magasin.INV if x.p.key == 'eau']:
+        magasin.retirer(b)
+        b.detruire()
+    substances.avaler_taz(o)
+    taz_jeu.ETAT['pieces'][0]['choisi'] = True
+    taz_jeu.avaler()
+    _LOG.append('V15 taz sans boisson : animation lancée %s (message : %s)' % (taz_jeu.ETAT['anim'] is not None,
+                                                                          taz_jeu.ETAT['verdict'].text))
+    taz_jeu.sortir()
+    # la courbe : latence, montée, plateau, redescente (en secondes de jeu)
+    t0 = game['t']
+    taz.PRISES[:] = [dict(t=t0, dose=1.0, testee=True)]
+    out = []
+    for a in (10, 40, 60, 80, 200, 290, 340):
+        game['t'] = t0 + a
+        out.append('%ds:%s %.2f' % (a, taz.phase()[:4], taz.k_effet()))
+    game['t'] = t0
+    _LOG.append('V15 taz courbe : ' + '  '.join(out))
+    taz.PRISES[:] = [dict(t=t0 - 60, dose=2.0, testee=True)]
+    _LOG.append('V15 taz montée à 2 taz : parole bloquée %s -> « %s »' % (taz.parole_bloquee(),
+                                                                        taz.filtre_parole("Salut, ça va ?", 2)[0]))
+    taz.PRISES[:] = [dict(t=t0 - 120, dose=1.0, testee=True)]
+    _LOG.append('V15 taz plateau : phase %s, câlin auto %s, danse x%.2f, vitesse x%.2f, saut x%.2f' % (
+        taz.phase(), taz.calin_auto(), taz.mult_danse(), substances.mult_vitesse(), substances.mult_saut()))
+
+
+def s_v15_taz_plateau():
+    t0 = game['t']
+    taz.PRISES[:] = [dict(t=t0 - 120, dose=1.2, testee=True)]
+    substances.S['gum_t'] = 0
+    stand_up() if JS['sitting'] else None
+    _tp(-20.0, 24.0, 180)
+    JS['danse'] = True
+    JS['style'] = 'tecktonik'
+    G.CAM_TEST[0] = ((joueur.x + .8, 1.9, joueur.z - 3.6), (joueur.x, 1.2, joueur.z), 34)
+
+
+def s_portrait_taz_visage():
+    _LOG.append('V15 taz visage : pupilles %.2f, mâchoire %.2f, bouche %.2f' % (
+        joueur._expr[7], joueur._expr[8], joueur._expr[4]))
+    JS['danse'] = False
+    import math as _m
+    a = _m.radians(joueur.yaw)
+    fx_, fz_ = _m.sin(a), _m.cos(a)
+    hy = float(G.MONDE.X[joueur.corps.o + 2][1])
+    G.CAM_TEST[0] = ((joueur.x + fx_ * 1.6 + .05, hy + .05, joueur.z + fz_ * 1.6), (joueur.x, hy - .02, joueur.z), 13)
+
+
+def s_v15_taz_excite():
+    t0 = game['t']
+    taz.PRISES[:] = [dict(t=t0 - 120, dose=1.5, testee=True)]
+    JS['danse'] = False
+    G.CAM_TEST[0] = None
+    _LOG.append('V15 taz agitation : %.2f, pose %s' % (taz.excite(), joueur.pose_courante() if hasattr(joueur, 'pose_courante')
+                                                         else '?'))
+
+
+def s_portrait_taz_gum():
+    substances.S['gum_t'] = 100
+    _LOG.append('V15 taz visage (dents serrées) : pupilles %.2f, mâchoire %.2f, bouche %.2f' % (
+        joueur._expr[7], joueur._expr[8], joueur._expr[4]))
+
+
+def s_v15_taz_syndrome():
+    G.CAM_TEST[0] = None
+    substances.S['gum_t'] = 0
+    t0 = game['t']
+    import random as _r
+    taz.rng.seed(3)
+    taz.PRISES[:] = [dict(t=t0 - 80, dose=4.0, testee=False)]
+    taz._tester_syndrome()
+    _LOG.append('V15 syndrome à 4 taz : déclenché %s (dose active %.2f)' % (taz.syndrome_actif(), taz.dose_active()))
+    m0 = getattr(G, 'TEST_MORTS', 0)
+    for _ in range(int(40 / .1)):
+        taz._maj_syndrome(.1)
+    _LOG.append('V15 syndrome : fini %s, mort %s' % (not taz.syndrome_actif(), getattr(G, 'TEST_MORTS', 0) > m0))
+    combat.PV['mort'] = False
+    combat.PV['pv'] = 100
+    UI.fermer()
+    game['paused'] = False
+    taz.reinit()
+
+
+def s_v15_corps():
+    import corps as C
+    taz.reinit()
+    C.reinit()
+    C.S['sans_crise'] = True
+    t0 = game['t']
+    JS['in_club'] = True
+    # 1) danse 10 min sous taz, bien hydraté (une gorgée d'eau toutes les ~40 s)
+    taz.PRISES[:] = [dict(t=t0 - 100, dose=1.0, testee=True)]
+    JS['danse'] = True
+    mx = 37.0
+    for k in range(600 * 2):
+        game['t'] = t0 + k * .5 - 0
+        taz.PRISES[0]['t'] = game['t'] - 100            # on reste au plateau
+        C.maj(.5)
+        if k % 160 == 0:
+            C.boire(25, 0.0, 'eau')
+        mx = max(mx, C.S['temp'])
+    _LOG.append('V15 corps : 10 min de danse sous taz en buvant 25 cl toutes les 80 s : %.1f °C max, eau %.2f, sodium %.0f' % (
+        mx, C.S['eau'], C.S['na']))
+    C.reinit()
+    tmort = None
+    for k in range(1200 * 2):
+        game['t'] = t0 + k * .5
+        taz.PRISES[0]['t'] = game['t'] - 100
+        C.maj(.5)
+        if C.S['temp'] >= 41.5 and tmort is None:
+            tmort = k * .5
+    _LOG.append('V15 corps : danse sous taz SANS boire : 41,5 °C atteints après %s s (eau %.2f)' % (
+        tmort, C.S['eau']))
+    C.reinit()
+    n = 0
+    while C.S['na'] > 122 and n < 60:
+        C.boire(50, 0.0, 'eau')
+        C.maj(10)
+        n += 1
+    _LOG.append('V15 corps : sous taz, %d bouteilles d\'eau de 50 cl (en ~%d s) pour tomber à 122 de sodium' % (
+        n, n * 10))
+    C.reinit()
+    C.S['sans_crise'] = False
+    JS['danse'] = False
+    game['t'] = t0
+    taz.reinit()
+    # mélanges
+    soiree.IV.bac = 1.4
+    substances.S['coke_t'] = 80
+    substances.S['coke_monte'] = 0
+    for _ in range(120):
+        C.maj(1.0)
+    noms = [k for k, v, _, _ in C.S['inter']]
+    _LOG.append('V15 mélange alcool + coke : cocaéthylène %.2f, interactions %s, seuil OD %.1f traces, pouls %.0f' % (
+        C.S['ce'], noms, C.seuil_od_coke(), C.S['coeur']))
+    substances.S['tafs'] = 15
+    _LOG.append('V15 mélange alcool + joint : joint x%.2f, %s' % (C.mult_cannabis(),
+                                                               [k for k, v, _, _ in C.interactions()]))
+    substances.S['tafs'] = 0
+    substances.S['coke_t'] = 0
+    soiree.IV.bac = 0
+    C.reinit()
+
+
+def _cam_face(dist=1.6, dh=.0, fov=24, dx=0.0):
+    import math as _m
+    a = _m.radians(joueur.yaw)
+    fx_, fz_ = _m.sin(a), _m.cos(a)
+    hy = float(G.MONDE.X[joueur.corps.o + 2][1])
+    G.CAM_TEST[0] = ((joueur.x + fx_ * dist + fz_ * dx, hy + dh, joueur.z + fz_ * dist - fx_ * dx),
+                     (joueur.x, hy - .05, joueur.z), fov)
+
+
+def s_v15_vitrine():
+    _v12_reset()
+    JS['in_club'] = False
+    stand_up() if JS['sitting'] else None
+    _tp(19.8, 28.1, 0)
+    for o in list(magasin.INV):
+        magasin.retirer(o)
+        o.detruire()
+    it = [c[1] for c in nearest_interaction_list()] if 'nearest_interaction_list' in globals() else []
+    ni = nearest_interaction()
+    _LOG.append('V15 vitrine : interaction la plus proche « %s »' % (ni[0] if ni else None))
+    magasin.ouvrir_vitrine()
+    _LOG.append('V15 vitrine : %d produits (%s)' % (len(BO.par_cat(['vitrine'])),
+                                                    ', '.join(p.nom for p in BO.par_cat(['vitrine'])[:4])))
+    G.CAM_TEST[0] = None
+
+
+def s_v15_vitrine_3d():
+    UI.fermer()
+    game['paused'] = False
+    _tp(23.5, 26.5, 0)
+    G.CAM_TEST[0] = ((19.85, 1.8, 27.55), (19.85, .95, 29.15), 42)
+
+
+def s_v15_snus():
+    G.CAM_TEST[0] = None
+    _tp(10.0, 26.0, 90)
+    competences.NIC['sang'] = 0.0
+    soiree.IV.nausee = 0.0
+    o = _donner('snus_50')
+    magasin.selectionner(len(magasin.INV) - 1)
+    nicotine.snus(o)
+    nicotine.snus(o)
+    nicotine.snus(o)
+    for _ in range(40):
+        nicotine.maj(1 / 30.0)
+    _LOG.append('V15 snus 50 mg x3 : sous la lèvre %d, boîte %d, geste %s' % (nicotine.sous_levre(), o.cl, joueur.geste))
+    joueur.geste, joueur.gt, joueur.geste_dur = 'snus', .5, 60.0
+    _cam_face(1.5, .02, 22, dx=.5)
+
+
+def s_portrait_snus():
+    v0 = soiree.ETAT.get('vomi_t', 0)
+    t = 0.0
+    tv = None
+    for k in range(int(60 / .1)):
+        nicotine.maj(.1)
+        soiree.IV.maj(.1)
+        t += .1
+        if soiree.IV.nausee >= 1.0 and tv is None:
+            tv = t
+    _LOG.append('V15 snus 50 mg x3 : nicotine %.2f, nausée %.2f, vomi possible après %s s' % (
+        competences.NIC['sang'], soiree.IV.nausee, None if tv is None else round(tv)))
+    competences.NIC['sang'] = 0.0
+    soiree.IV.nausee = 0.0
+    nicotine.ETAT['levre'] = []
+    o = _donner('snus_4')
+    nicotine.snus(o)
+    for _ in range(40):
+        nicotine.maj(1 / 30.0)
+    for k in range(int(60 / .1)):
+        nicotine.maj(.1)
+        soiree.IV.maj(.1)
+    _LOG.append('V15 snus 4 mg x1 : nicotine %.2f, nausée %.2f' % (competences.NIC['sang'], soiree.IV.nausee))
+    competences.NIC['sang'] = 0.0
+    soiree.IV.nausee = 0.0
+    joueur.geste_dur = 1.0
+
+
+def s_v15_puff():
+    G.CAM_TEST[0] = None
+    o = _donner('puff_myrtille')
+    magasin.selectionner(len(magasin.INV) - 1)
+    soiree.ETAT['fume_cd'] = 0
+    nicotine.puff(o)
+    for _ in range(30):
+        nicotine.maj(1 / 30.0)
+    _LOG.append('V15 puff : %d taffes restantes, nicotine %.2f, vapeur %s' % (o.cl, competences.NIC['sang'], o.p.vapeur))
+    _cam_face(2.2, .1, 34, dx=.8)
+
+
+def s_portrait_wc_h():
+    _v12_reset()
+    stand_up() if JS['sitting'] else None
+    JS['in_club'] = True
+    JS['allowed'] = True
+    _tp(-34.0, 33.5, 270)
+    G.CAM_TEST[0] = ((-32.6, 2.6, 32.0), (-40.5, .9, 33.6), 62)
+    _LOG.append('V15 toilettes : %d portes, zone %s, interactions %s' % (
+        len(toilettes.PORTES), D.zone_club(joueur.x, joueur.z), [c[1] for c in toilettes.interactions(joueur)]))
+
+
+def s_portrait_wc_f():
+    _tp(-31.0, 36.6, 270)
+    G.CAM_TEST[0] = ((-33.0, 2.1, 35.75), (-42.5, .9, 37.0), 70)
+
+
+def s_v15_wc_actions():
+    G.CAM_TEST[0] = None
+    _tp(-34.0, 33.5, 270)
+    p = [q for q in toilettes.PORTES if q['zone'] == 'wc_h' and not q['occupee']][0]
+    cx = (p['x0'] + p['x1']) / 2
+    toilettes.ouvrir_porte(p)
+    _tp(cx, p['z0'] + .6, 0)
+    toilettes.fermer_porte(p)
+    toilettes.verrouiller(p, True)
+    cache = toilettes.cache()
+    toilettes.ETAT['intestins'] = .8
+    toilettes.caca(p)
+    ok_assis = bool(JS['sitting'])
+    for _ in range(int(8 / .1)):
+        toilettes.maj(.1)
+    toilettes.chasse(p)
+    toilettes.verrouiller(p, False)
+    toilettes.ouvrir_porte(p)
+    _LOG.append('V15 toilettes cabine : caché %s, assis %s, intestins après %.2f, mains sales %s, porte ouverte %s' % (
+        cache, ok_assis, toilettes.ETAT['intestins'], toilettes.ETAT['mains_sales'], p['ouverte']))
+    lv = D.DATA['lavabos']['wc_h'][0]
+    _tp(lv[0], lv[1] + .45, 180)
+    toilettes.laver_mains(lv)
+    _LOG.append('V15 toilettes lavabo : mains sales %s' % toilettes.ETAT['mains_sales'])
+    occ = [q for q in toilettes.PORTES if q['occupee']][0]
+    toilettes.frapper(occ)
+    # diarrhée de coke
+    substances.S['coke_traces'] = 7.0
+    toilettes.rng.seed(1)
+    for _ in range(int(120 / .5)):
+        toilettes._maj_intestins(.5)
+        if toilettes.ETAT['diarrhee']:
+            break
+    _LOG.append('V15 coke x7 : diarrhée %s' % toilettes.ETAT['diarrhee'])
+    toilettes.ETAT.update(diarrhee=False, intestins=0.0, urgence_t=-1.0)
+    substances.S['coke_traces'] = 0.0
+
+
+def s_v15_wc_femmes():
+    _tp(-36.0, 36.2, 270)
+    toilettes.ETAT['avert'] = 0
+    out = []
+    ej0 = getattr(G, 'TEST_EJECT', 0)
+    for k in range(4):
+        toilettes.ETAT['avert_t'] = 0
+        _tp(-36.0, 36.2, 270)
+        JS['in_club'] = True
+        for _ in range(20):
+            toilettes._maj_femmes(.1)
+        out.append(toilettes.ETAT['avert'])
+    _LOG.append('V15 toilettes femmes : avertissements %s, encore dans la boîte %s' % (out, JS['in_club']))
+
+
+def s_v15_paquet():
+    _v12_reset()
+    stand_up() if JS['sitting'] else None
+    JS['in_club'] = False
+    _tp(-5.0, 20.0, 0)
+    for o in list(magasin.INV):
+        magasin.retirer(o)
+        o.detruire()
+    pk = _donner('marlbourg')
+    magasin.selectionner(len(magasin.INV) - 1)
+    soiree.sortir_clope(pk)
+    page = UI.page
+    ch = [c[0] for c in UI._choix] if getattr(UI, '_choix', None) else []
+    UI._choix[0][1]() if ch else None
+    _V13['pk'] = pk
+    _LOG.append('V15 paquet neuf : %s %s, bonheur %s, alu %d, geste %s' % (page, ch, getattr(pk, 'bonheur', None),
+                                                                      len(soiree.ETAT.get('alus', [])), joueur.geste))
+    _cam_face(1.5, -.25, 26, dx=.6)
+
+
+def s_portrait_paquet2():
+    pk = _V13['pk']
+    n = 0
+    bon = []
+    while pk.cl >= 1 and n < 30:
+        soiree.sortir_clope(pk)
+        c = magasin.INV[-1]
+        bon.append(bool(getattr(c, 'bonheur', False)))
+        if c.p.key == 'cigarette':
+            magasin.retirer(c)
+            c.detruire()
+        n += 1
+    _LOG.append('V15 clope du bonheur : %d clopes, la dernière est la bonne %s, avant : %s' % (n, bon[-1], any(bon[:-1])))
+    c = magasin.Objet(BO.PAR_KEY['cigarette'], (joueur.x, 1, joueur.z), paye=True)
+    c.bonheur = True
+    c.allumee = True
+    c.bouffees = 1
+    magasin.ajouter(c)
+    soiree.IV.bac = 1.2
+    soiree.ETAT['fume_cd'] = 0
+    soiree.fumer(c)
+    _LOG.append('V15 clope du bonheur fumée bourré : %s' % (joueur.bul.text if joueur.bul else None))
+    soiree.IV.bac = 0.0
+    joueur.geste, joueur.gt, joueur.geste_dur = 'sortir_clope', .7, 60
+    _cam_face(1.5, -.25, 26, dx=.6)
+
+
+def _cam_main(dist=.7, fov=30, dy=.05):
+    import math as _m
+    m = joueur.rig.main_d
+    a = _m.radians(joueur.yaw + 50)
+    G.CAM_TEST[0] = ((m[0] + _m.sin(a) * dist, m[1] + dy, m[2] + _m.cos(a) * dist), (m[0], m[1], m[2]), fov)
+
+
+_TENUS = ['heinikan', 'vody_lemon', 'eau', 'cigarette', 'marlbourg', 'puff_mangue', 'snus_12', 'briquet', 'coke', 'champagne']
+
+
+def s_portrait_tenu():
+    _v12_reset()
+    stand_up() if JS['sitting'] else None
+    JS['in_club'] = False
+    _tp(-5.0, 20.0, 0)
+    for o in list(magasin.INV):
+        magasin.retirer(o)
+        o.detruire()
+    _V13['tenus'] = list(k for k in _TENUS if k in BO.PAR_KEY)
+    _V13['ti'] = 0
+    k = _V13['tenus'][0]
+    o = _donner(k)
+    magasin.selectionner(len(magasin.INV) - 1)
+    _cam_main()
+
+
+def _tenu_suivant():
+    for o in list(magasin.INV):
+        magasin.retirer(o)
+        o.detruire()
+    _V13['ti'] += 1
+    k = _V13['tenus'][_V13['ti'] % len(_V13['tenus'])]
+    _donner(k)
+    magasin.selectionner(len(magasin.INV) - 1)
+    _cam_main()
+
+
+def portrait_visages_v15():
+    """V15 : visages façon animé, 2 femmes et 2 hommes côte à côte (on doit les distinguer au premier coup d'oeil)."""
+    _v12_reset()
+    f, m = [], []
+    for q in NPCS:
+        ind = getattr(q, 'ind', None)
+        if not ind or not isinstance(q.rig, PS.SkinRig) or q.role in ('danseur', 'dj', 'rider'):
+            continue
+        if 'lunettes_soleil' in q.L['acc']:
+            continue
+        (f if ind['sexe'] == 'F' else m).append(q)
+    choix = f[:2] + m[:2]
+    _V13['v15vis'] = choix
+    for k, q in enumerate(choix):
+        q.fige = 120.0
+        q.x, q.z, q.yaw = -1.05 + k * .7, -12.0, 0.0
+        q.vx = q.vz = 0.0
+        q.corps.placer((q.x, 0, q.z), 0.0)
+        q.home = (q.x, q.z, 0.0)
+    _tp(0.0, -8.0, 180)
+    hy = float(MONDE.X[choix[0].corps.o + Ph.TETE][1])
+    G.CAM_TEST[0] = ((0.0, hy + .02, -12.0 + 3.4), (0.0, hy - .02, -12.0), 24)
+    for q, h in zip(choix, ('neutre', 'joie', 'neutre', 'colere')):
+        expressions.humeur(q, h, 30)
+    _LOG.append('V15 visages : %s' % [(q.ind['sexe'], q.L['coiffure'], q.ind['prenom']) for q in choix])
+
+
+def portrait_visages_v15b():
+    for q, h in zip(_V13['v15vis'], ('ko', 'surprise', 'triste', 'ivre')):
+        expressions.humeur(q, h, 30)
+
+
+def portrait_visages_v15c():
+    q = _V13['v15vis'][0]
+    expressions.humeur(q, 'seduit', 30)
+    hy = float(MONDE.X[q.corps.o + Ph.TETE][1])
+    G.CAM_TEST[0] = ((q.x + .35, hy + .03, -12.0 + 1.1), (q.x, hy - .02, -12.0), 22)
+
+
+def portrait_visages_v15d():
+    q = _V13['v15vis'][2]
+    hy = float(MONDE.X[q.corps.o + Ph.TETE][1])
+    G.CAM_TEST[0] = ((q.x - .3, hy + .03, -12.0 + 1.1), (q.x, hy - .02, -12.0), 22)
+
+
+def portrait_visage_joueur():
+    """V15 : le visage du perso qu'on joue, de face (mêmes yeux d'animé que les PNJ)."""
+    _v12_reset()
+    _tp(0.0, -6.0, 0.0)
+    expressions.humeur(joueur, 'joie', 20) if hasattr(expressions, 'humeur') else None
+    hy = float(MONDE.X[joueur.corps.o + Ph.TETE][1])
+    a = math.radians(joueur.yaw)
+    fx, fz = math.sin(a), math.cos(a)
+    G.CAM_TEST[0] = ((fx * 1.2, hy + .03, -6.0 + fz * 1.2), (0.0, hy - .02, -6.0), 24)
+
+
+def portrait_tenues_v15():
+    """V15 : les vêtements de près (tenues différentes côte à côte) pour vérifier qu'ils collent au corps."""
+    _v12_reset()
+    vus, choix = set(), []
+    for q in NPCS:
+        ind = getattr(q, 'ind', None)
+        if not ind or not isinstance(q.rig, PS.SkinRig) or q.role in ('danseur', 'dj', 'rider') or q.L['tenue'] in vus:
+            continue
+        vus.add(q.L['tenue'])
+        choix.append(q)
+    choix = choix[:12]
+    _V13['v15ten'] = choix
+    for k, q in enumerate(choix):
+        q.fige = 200.0
+        q.x, q.z, q.yaw = -5.5 + k * 1.0, -12.0, 0.0
+        q.vx = q.vz = 0.0
+        q.corps.placer((q.x, 0, q.z), 0.0)
+        q.home = (q.x, q.z, 0.0)
+    _tp(0.0, -6.0, 180)
+    G.CAM_TEST[0] = ((-4.5, 1.1, -12.0 + 3.3), (-4.5, .95, -12.0), 38)
+    _LOG.append('V15 tenues : %s' % [(q.L['tenue'], q.ind['sexe']) for q in choix])
+
+
+def portrait_tenues_v15b():
+    G.CAM_TEST[0] = ((-1.5, 1.1, -12.0 + 3.3), (-1.5, .95, -12.0), 38)
+
+
+def portrait_tenues_v15c():
+    G.CAM_TEST[0] = ((1.5, 1.1, -12.0 + 3.3), (1.5, .95, -12.0), 38)
+
+
+def portrait_tenues_v15d():
+    G.CAM_TEST[0] = ((4.5, 1.1, -12.0 + 3.3), (4.5, .95, -12.0), 38)
+
+
+def portrait_tenues_v15e():
+    G.CAM_TEST[0] = ((-3.0, 1.15, -12.0 - 3.6), (-3.0, .95, -12.0), 38)
+
+
+def portrait_tenues_v15_fin():
+    for q in _V13['v15ten']:
+        q.fige = 0.0
+    G.CAM_TEST[0] = None
+
+
+def portrait_visages_v15_fin():
+    for q in _V13['v15vis']:
+        q.fige = 0.0
+    G.CAM_TEST[0] = None
+
+
+_GESTES_V15 = ['attrape', 'boire', 'boire_gros', 'bras_croises', 'briquet', 'calin', 'comptoir', 'coup', 'culsec',
+               'danse_ivre', 'dechirer', 'fume', 'gratte', 'hausse', 'lance', 'laver', 'menottes', 'mobile', 'montre',
+               'parle', 'payer', 'platines', 'poches', 'pousse', 'rire', 'roule', 'selfie', 'snus', 'snus_boite',
+               'sortir_clope', 'sursaut', 'table_d', 'telephone', 'tient', 'mou', 'excite']
+
+
+def _scene_gestes(grp):
+    def f():
+        _aligner(180.0, grp)
+        _cam_gestes()
+        _LOG.append('V15 gestes : %s' % grp)
+    return f
+
+
+SCENES_V15_GESTES = [(_scene_gestes(_GESTES_V15[i:i + 4]), 14, 'v15_gestes_%d' % (i // 4)) for i in range(0, len(_GESTES_V15), 4)]
+
+# ------------------------------------------------------------------ V16 : audit des paramètres
+_P16 = {}
+
+
+def s_v16_param_a():
+    """chaque onglet, chaque réglage : on le change comme le ferait la souris, on vérifie qu'il est pris en compte."""
+    import copy
+    import traceback
+    _P16['avant'] = copy.deepcopy(CFG)
+    res = []
+    try:
+        for tab in ('controles', 'camera', 'affichage', 'qualite', 'son', 'touches'):
+            UI.parametres('pause', tab)
+            res.append('%s:%d' % (tab, len(UI.widgets)))
+            for w in list(UI.widgets):
+                k = getattr(w, 'key', None)
+                if hasattr(w, 'flip'):
+                    v0 = CFG[k]
+                    w.flip()
+                    ok = CFG[k] == (not v0)
+                    w.flip()
+                    res.append('T %s %s' % (k, 'ok' if ok and CFG[k] == v0 else 'KO'))
+                elif hasattr(w, 'drag_to'):
+                    v0 = CFG[k]
+                    b = w.bar
+                    p = b.get_position(camera.ui)
+                    sx = b.get_scale(camera.ui)[0]
+                    w.drag_to(p[0] - sx * .6, p[1])
+                    lo = CFG[k]
+                    w.drag_to(p[0] + sx * .6, p[1])
+                    hi = CFG[k]
+                    w.drag_to(p[0], p[1])
+                    mid = CFG[k]
+                    UI.set(k, v0)
+                    res.append('S %s min %.3g/%.3g max %.3g/%.3g mid %.3g %s' % (
+                        k, lo, w.vmin, hi, w.vmax, mid,
+                        'ok' if abs(lo - w.vmin) < 1e-6 and abs(hi - w.vmax) < 1e-6 and w.vmin < mid < w.vmax else 'KO'))
+                elif hasattr(w, 'suivant'):
+                    v0 = CFG[k]
+                    vus = []
+                    for _ in range(8):
+                        w.suivant()
+                        vus.append(CFG[k])
+                        if CFG[k] == v0:
+                            break
+                    res.append('C %s %s' % (k, vus))
+        # réassigner une touche comme à la souris : clic sur le bouton, puis la touche (et un bouton de souris en plus)
+        UI.parametres('pause', 'touches')
+        UI._capturer('danser', 1)
+        UI.capture_t = 1.0
+        UI.input('o')
+        UI._capturer('frapper', 1)
+        UI.capture_t = 1.0
+        UI.input('mouse5')
+        res.append('capture danser %s frapper %s' % (CFG['touches']['danser'], CFG['touches']['frapper']))
+        CFG['touches']['danser'][1] = ''
+        CFG['touches']['frapper'][1] = ''
+        # les effets, à vérifier une image plus tard
+        UI.set('fov', 91)
+        UI.set('distance_camera', 11.0)
+        UI.set('afficher_fps', True)
+        UI.set('style_bd', False)
+        UI.set('taille_ui', 1.2)
+        UI.set('limite_fps', '60')
+        UI.set('volume_effets', .25)
+        UI.set('premiere_personne', False)
+        UI.set('detail_persos', 'proche')
+        _P16['lod'] = PS.LOD_DIST
+        # une touche réassignée doit marcher tout de suite
+        CFG['touches']['danser'] = ['p', '']
+        _P16['danse_avant'] = JS['danse']
+        UI.fermer()
+        game['paused'] = False
+        G.input('p')
+        _P16['danse_apres'] = JS['danse']
+        CFG['touches']['danser'] = ['b', '']
+    except Exception:
+        res.append('ERREUR ' + traceback.format_exc().replace('\n', ' | '))
+    _LOG.append('V16 paramètres : ' + ' ; '.join(res))
+
+
+def s_v16_param_b():
+    from panda3d.core import ClockObject
+    import json
+    import reglages as RG_
+    clk = ClockObject.get_global_clock()
+    lus = json.load(open(RG_.FICHIER, encoding='utf-8'))
+    _LOG.append('V16 effets : fov cam %.1f (réglé 91), dist %.1f (11), fps visible %s, trame %s, échelle UI %.2f, '
+                'horloge %s %.0f, son effets %.2f, touche P danse %s -> %s, fichier %s' % (
+                    camera.fov, cam_state['dist'], UI.fps_t.enabled, render.get_shader_input('trame'),
+                    UI.menu_e.scale_x if hasattr(UI, 'menu_e') else -1, clk.get_mode(), -1,
+                    G.son._vol('volume_effets'), _P16['danse_avant'], _P16['danse_apres'],
+                    {k: lus.get(k) for k in ('fov', 'distance_camera', 'style_bd', 'limite_fps', 'volume_effets')}))
+    # chargement d'un vieux fichier (version 6, celui d'Enzo) : ses touches à lui doivent rester
+    vieux = {'version': 6, 'fov': 57, 'volume_voix': 0.0, 'touches': {'frapper': ['mouse5', ''], 'courir': ['shift', ''],
+                                                                     'crier': ['r', ''], 'danser': ['b', '']}}
+    f0 = RG_.FICHIER
+    RG_.FICHIER = '/tmp/reglages_v6_test.json'
+    json.dump(vieux, open(RG_.FICHIER, 'w'))
+    r = RG_.charger()
+    RG_.FICHIER = f0
+    _LOG.append('V16 détail persos proche : LOD %.0f m' % _P16['lod'])
+    _LOG.append('V16 migration v6 : frapper %s courir %s crier %s inventaire %s fov %s voix %s' % (
+        r['touches']['frapper'], r['touches']['courir'], r['touches']['crier'], r['touches']['inventaire'], r['fov'],
+        r['volume_voix']))
+
+
+def s_v16_param_fin():
+    av = _P16['avant']
+    for k, v in av.items():
+        CFG[k] = v
+    import reglages as RG_
+    RG_.sauver(CFG)
+    G.on_change('limite_fps')
+    G.on_change('style_bd')
+    G.on_change('distance_camera')
+    if JS['danse']:
+        G.input('b')
+
+
+def s_v16_sauvegarde():
+    """la sauvegarde (dans un fichier de test) : gagner de l'XP et de la madness, sauver, tout perdre, recharger."""
+    import json
+    import os
+    import sauvegarde as SV
+    C = G.competences
+    f0, d0 = SV.FICHIER, SV.ETAT['desactive']
+    SV.FICHIER, SV.ETAT['desactive'], SV.ETAT['ok'] = '/tmp/sauvegarde_test.json', False, True
+    for p in (SV.FICHIER, SV.FICHIER + '.abimee', SV.FICHIER + '.ancienne'):
+        if os.path.exists(p):
+            os.remove(p)
+    res = []
+    C.gagner_xp('alcool', 400)
+    C.gagner_xp('taz', 120)
+    nid = [k for k in C.NOEUDS if C.ARBRE_DE[k] == 'alcool'][0]
+    C.ameliorer(nid)
+    G.combat.madness(1500, 'Test de sauvegarde')
+    SV.debut_soiree()
+    avant = (C.PTS['alcool']['niv'], C.PTS['taz']['niv'], C.RANGS[nid], SV.STATS['record_madness'], SV.STATS['soirees'])
+    ok = SV.sauver(force=True)
+    for k in C.PTS:
+        C.PTS[k].update(xp=0.0, niv=1, pts=0, total=0.0)
+    C.RANGS[nid] = 0
+    SV.STATS.update(record_madness=0, soirees=0, titres=[], exploits=[])
+    SV.charger()
+    apres = (C.PTS['alcool']['niv'], C.PTS['taz']['niv'], C.RANGS[nid], SV.STATS['record_madness'], SV.STATS['soirees'])
+    res.append('sauvé %s, avant %s, rechargé %s, titres %s' % (ok, avant, apres, SV.STATS['titres'][-1:]))
+    open(SV.FICHIER, 'w').write('{ pas du json')
+    SV.charger()
+    res.append('fichier abîmé : mis de côté %s, jeu continue %s' % (os.path.exists(SV.FICHIER + '.abimee'), SV.ETAT['ok']))
+    SV.sauver(force=True)
+    SV.effacer()
+    res.append('effacé : alcool niv %d, ancienne gardée %s, fichier neuf %s' % (
+        C.PTS['alcool']['niv'], os.path.exists(SV.FICHIER + '.ancienne'), json.load(open(SV.FICHIER))['stats']['soirees']))
+    SV.FICHIER, SV.ETAT['desactive'] = f0, d0
+    _LOG.append('V16 sauvegarde : ' + ' ; '.join(res))
+
+
+def s_v16_dessins():
+    """combien d'objets sont VRAIMENT dessinés (visibles et dans le champ de la caméra), par famille."""
+    from collections import Counter
+    from panda3d.core import BoundingBox, BoundingHexahedron
+    import builtins
+    b = builtins.base
+    lb = b.camLens.make_bounds()
+    lb.xform(b.cam.get_net_transform().get_mat())
+    vis, tot = Counter(), 0
+    nv = 0
+    gn = render.find_all_matches('**/+GeomNode')
+    for i in range(gn.get_num_paths()):
+        p = gn.get_path(i)
+        if p.is_hidden() or p.is_stashed():
+            continue
+        tot += 1
+        tb = p.get_tight_bounds(render)
+        if not tb:
+            continue
+        bb = BoundingBox(tb[0], tb[1])
+        if lb.contains(bb):
+            anc = p
+            while anc.get_parent() != render and not anc.get_parent().is_empty() and anc.get_parent().get_name() != 'scene':
+                anc = anc.get_parent()
+            vis[anc.get_name()[:14] + '/' + p.get_name()[:10]] += 1
+            nv += p.node().get_num_geoms()
+    _LOG.append('V16 dessins : %d nœuds affichés, %d dans le champ (%d geoms) : %s' % (
+        tot, sum(vis.values()), nv, ', '.join('%s=%d' % kv for kv in vis.most_common(30))))
+
+
+def s_v16_collisions():
+    """la grille de collision donne exactement le même résultat que l'ancien calcul (10 000 points au hasard)."""
+    import random
+    import time as _t
+    rr = random.Random(7)
+    diff, n = 0, 10000
+    pts = [(rr.uniform(-60, 60), rr.uniform(-30, 55), rr.choice((.3, .36, .4))) for _ in range(n)]
+    t0 = _t.perf_counter()
+    a = [G.resolve(x, z, r) for x, z, r in pts]
+    t1 = _t.perf_counter()
+    b = [G._resolve_complet(x, z, r) for x, z, r in pts]
+    t2 = _t.perf_counter()
+    reel = 0
+    for (x0, z0, _r), (x1, z1), (x2, z2) in zip(pts, a, b):
+        if abs(x2 - x0) + abs(z2 - z0) > .5:          # point tiré au milieu d'un mur : impossible en jeu
+            continue
+        reel += 1
+        if abs(x1 - x2) > 1e-9 or abs(z1 - z2) > 1e-9:
+            diff += 1
+    n = reel
+    _LOG.append('V16 collisions : %d différences sur %d positions réalistes, grille %.1f µs, ancien %.1f µs par appel, %d murs, %d cercles' % (
+        diff, n, (t1 - t0) / n * 1e6, (t2 - t1) / n * 1e6, len(G.SOLIDS), len(G.CIRCLES)))
+
+
+def _onglet(t):
+    def f():
+        UI.parametres('pause', t)
+    return f
+
+
+def _dessins_a(x, z, yaw, club=False):
+    def f():
+        _v12_reset()
+        JS['in_club'] = club
+        _tp(x, z, yaw)
+    return f
+
+
+SCENES_V16 = [(s_v16_sauvegarde, 3, 'v16_sauvegarde'), (s_v16_collisions, 2, 'v16_collisions'),
+              (_dessins_a(14.0, 22.0, 200), 20, 'v16_vue_rue'), (s_v16_dessins, 2, 'v16_dessins_rue'),
+              (_dessins_a(-22.0, 24.0, 90, True), 20, 'v16_vue_club'), (s_v16_dessins, 2, 'v16_dessins_club')] + [(_onglet(t), 3, 'portrait_v16_onglet_' + t) for t in ('controles', 'camera', 'affichage', 'qualite', 'son', 'touches')] + [(s_v16_param_a, 6, 'v16_param_a'), (s_v16_param_b, 3, 'v16_param_b'), (s_v16_param_fin, 2, 'v16_param_fin')]
+
+SCENES_V15_VIS = [(portrait_visages_v15, 30, 'portrait_visages_v15'), (portrait_visages_v15b, 12, 'portrait_visages_v15b'),
+                  (portrait_visages_v15c, 10, 'portrait_visages_v15c'), (portrait_visages_v15d, 8, 'portrait_visages_v15d'),
+                  (portrait_visage_joueur, 10, 'portrait_visage_joueur'),
+                  (portrait_tenues_v15, 30, 'portrait_tenues_v15'), (portrait_tenues_v15b, 4, 'portrait_tenues_v15b'),
+                  (portrait_tenues_v15c, 4, 'portrait_tenues_v15c'), (portrait_tenues_v15d, 4, 'portrait_tenues_v15d'),
+                  (portrait_tenues_v15e, 4, 'portrait_tenues_v15e'), (portrait_tenues_v15_fin, 1, 'portrait_tenues_v15_fin'),
+                  (portrait_visages_v15_fin, 1, 'portrait_visages_v15_fin')]
+
+SCENES_V15_TENUS = [(s_portrait_tenu, 12, 'portrait_tenu_0')] + [
+    (_tenu_suivant, 10, 'portrait_tenu_%d' % i) for i in range(1, len(_TENUS))]
+
+
+SCENES_V15 = [(s_v15_paquet, 10, 'portrait_v15_paquet'), (s_portrait_paquet2, 10, 'portrait_paquet2'),
+              (s_portrait_wc_h, 30, 'portrait_wc_h'), (s_portrait_wc_f, 12, 'portrait_wc_f'),
+              (s_v15_wc_actions, 6, 'v15_wc_actions'), (s_v15_wc_femmes, 6, 'v15_wc_femmes'),
+              (s_v15_vitrine, 10, 'v15_vitrine'), (s_v15_vitrine_3d, 10, 'portrait_v15_vitrine_3d'),
+              (s_v15_snus, 10, 'portrait_v15_snus'), (s_portrait_snus, 6, 'portrait_snus'), (s_v15_puff, 8, 'portrait_v15_puff'),
+              (s_v15_taz, 14, 'v15_taz'), (s_v15_taz_coupe, 8, 'v15_taz_coupe'), (s_v15_taz_avale, 8, 'v15_taz_avale'),
+              (s_v15_taz_fin, 4, 'v15_taz_fin'), (s_v15_taz_plateau, 40, 'v15_taz_plateau'),
+              (s_portrait_taz_visage, 30, 'portrait_taz_visage'), (s_portrait_taz_gum, 30, 'portrait_taz_gum'),
+              (s_v15_taz_excite, 20, 'v15_taz_excite'),
+              (s_v15_taz_syndrome, 4, 'v15_taz_syndrome'), (s_v15_corps, 4, 'v15_corps'),
+              (s_v15_inventaire, 12, 'v15_inventaire'), (s_v15_inventaire_fouille, 4, 'v15_inventaire_fouille'),
+              (s_v15_paille, 14, 'v15_paille'), (s_v15_paille_fin, 6, 'v15_paille_fin'),
+              (s_portrait_marl, 30, 'portrait_marl'), (s_portrait_marl_tete, 8, 'portrait_marl_tete'),
+              (s_portrait_marl_patch, 8, 'portrait_marl_patch'), (s_portrait_marl_boit, 20, 'portrait_marl_boit'),
+              (s_portrait_marl_boit2, 4, 'portrait_marl_boit2'), (s_v15_marl_dialogue, 20, 'v15_marl_dialogue')]
 
 
 SCENES_V14 = [(s_v14_trace, 20, 'v14_trace'), (s_v14_trace_mi, 10, 'v14_trace_mi'), (s_v14_trace_fin, 10, 'v14_trace_fin'),
@@ -3127,6 +4148,1354 @@ SCENES_V4 = [
     (s_megot, 15, 'megot'), (s_megot2, 15, 'megot2'),
 ]
 
+# ------------------------------------------------------------------ V19 : la nuit, sa fin, le lendemain
+def s_v19_horloge():
+    _v12_reset()
+    JS['in_club'] = False
+    _tp(-4.0, 20.0, 180)
+    _cam(180, 12, 7)
+    _LOG.append('V19 heure : %s, phase %s, entrée fermée %s' % (nuit.heure_txt(), nuit.phase(), nuit.entree_fermee()))
+
+
+def _v19_heure(m, club, foule=False, pos=(-19.5, 17.0, 20.0), cam=(20, 14, 8)):
+    def f():
+        _v12_reset()
+        nuit.NUIT['foule_test'] = foule
+        nuit.regler_heure(m)
+        JS['in_club'] = club
+        JS['allowed'] = club
+        _tp(*pos)
+        _cam(*cam)
+    return f
+
+
+def s_v19_compte():
+    act = sum(1 for p in dancers if p.actif)
+    _LOG.append('V19 %s : %d danseurs sur %d, musique x%.2f, phase %s' % (
+        nuit.heure_txt(), act, len(dancers), son.MUS.get('mult_nuit', 1.0), nuit.phase()))
+
+
+def s_v19_debut():
+    s_v19_compte()
+    JS['in_club'] = True
+    JS['allowed'] = True
+    _tp(-19.5, 17.0, 20)
+    _cam(20, 14, 8)
+
+
+def s_v19_aube(m, look_y):
+    def f():
+        _v12_reset()
+        nuit.regler_heure(m)
+        JS['in_club'] = False
+        _tp(-4.0, 6.0, 0)
+        G.CAM_TEST[0] = ((-4.0, 1.7, 2.0), (-4.0, look_y, 40.0), 75)
+        _LOG.append('V19 aube %s : %.2f, dehors %s' % (nuit.heure_txt(), nuit.NUIT['aube'], not JS['in_club']))
+    return f
+
+
+def s_v19_lendemain():
+    import lendemain
+    _v12_reset()
+    G.CAM_TEST[0] = None
+    nuit.NUIT['foule_test'] = False
+    nuit.regler_heure(25 * 60)
+    _tp(-4.0, 20.0, 180)
+    _cam(180, 12, 7)
+    _rendu_actif(True)
+    N = nuit.NUIT
+    N['pellicule'] = []
+    for lab, (x, z, yaw) in (('Gagner une bagarre', (-4.0, 20.0, 180)), ('Bisou', (-19.5, 17.0, 20)),
+                             ('Pisser dans le Pakpak', (3.0, -22.0, 0)), ('Vomir sur la piste de danse', (-22.0, 21.0, 0))):
+        JS['in_club'] = z > 15 and x < -12
+        _tp(x, z, yaw)
+        _cam(yaw, 12, 6)
+        maj_camera(.1)
+        N['pellicule'].append((nuit.capturer_sans_interface(), lab, False, N['m']))
+        N['m'] += 37
+    N['pellicule'].insert(1, (nuit.capturer_sans_interface(), 'Ta photo', True, 24 * 60 + 50))
+    N['journal'] = [(25 * 60 + 10 * i, lab, pts) for i, (lab, pts) in enumerate(
+        (('Gagner une bagarre', 120), ('Bisou', 150), ('Arnaquer son daron avec une photo du rayon', 200),
+         ('Pisser dans le Pakpak', 150), ('Vomir sur la piste de danse', 150), ('Boire à la 6 L de Marl', 150)))]
+    N['deja'] = {'Bisou'}
+    N['bac_max'] = 1.62
+    N['dist'] = 4200.0
+    N['piste'] = 760.0
+    N['gens'] = set(range(14))
+    N['argent0'] = 60.0
+    magasin.ETAT['argent'] = 7.5
+    soiree.IV.total_g = 74.0
+    N['test_ui'] = True
+    _tp(-4.0, 20.0, 180)
+    nuit.regler_heure(28 * 60 + 12)
+    nuit.finir('lit')
+    _LOG.append('V19 lendemain : fin %s, gueule %d, %d photos, %d messages' % (
+        N['fin'], nuit.calcul_gueule('lit'), len(N['pellicule']), len(lendemain.messages(nuit.bilan()))))
+
+
+def s_v19_lendemain_aube():
+    import lendemain
+    lendemain.fermer()
+    N = nuit.NUIT
+    N['fin'] = None
+    N['rentre_m'] = None
+    N['pellicule'] = []
+    N['journal'] = [(27 * 60, 'Se faire mettre K.O.', 100), (27 * 60 + 20, 'Se faire sortir de la boîte par le videur', 150)]
+    N['bac_max'] = 2.6
+    corps.S['eau'] = .4
+    nuit.regler_heure(30 * 60 - 1)
+    nuit.finir('aube')
+
+
+def s_v19_lendemain_fin():
+    import lendemain
+    lendemain.fermer()
+    N = nuit.NUIT
+    _LOG.append('V19 fins notées : %s, touches bloquées pendant le lendemain : %s' % (N['fin'], nuit.bloque()))
+    N.update(fin=None, fin_m=None, rentre_m=None, test_ui=False, pellicule=[], journal=[], bac_max=0.0, dist=0.0,
+             piste=0.0, gens=set())
+    corps.S['eau'] = 1.0
+    soiree.IV.total_g = 0.0
+    nuit.regler_heure(24 * 60 + 45)
+    game['paused'] = False
+    UI.fermer()
+    UI.hud(True)
+    _v12_reset()
+
+
+def s_v19_appart_retour():
+    _v12_reset()
+    nuit.regler_heure(27 * 60 + 40)
+    appart.ETAT['onglet'] = 'prepa'
+    appart.entrer(retour=True)
+
+
+def s_v19_appart_gueule():
+    appart.sortir()
+    nuit.NUIT['gueule'] = 3
+    nuit.NUIT['gueule_soin'] = 0
+    appart.ETAT['gueule_vue'] = False
+    appart.ETAT['onglet'] = 'prepa'
+    nuit.regler_heure(22 * 60 + 35)
+    appart.entrer()
+    _LOG.append('V19 gueule 3 : PV max %d' % combat.PV['max'])
+
+
+def s_v19_appart_soin():
+    appart._prepa('eau')
+    appart._prepa('cafe')
+    _LOG.append('V19 après eau + café : gueule restante %d, PV max %d' % (nuit.gueule_restante(), combat.PV['max']))
+
+
+def s_v19_appart_fin():
+    appart.sortir()
+    nuit.NUIT['gueule'] = 0
+    nuit.NUIT['gueule_soin'] = 0
+    combat.PV['max'] = 100.0
+    combat.PV['pv'] = 100.0
+    nuit.regler_heure(24 * 60 + 45)
+    _v12_reset()
+
+
+def s_v19_fin_onglet():
+    UI.fermer()
+    game['paused'] = False
+    UI.hud(True)
+
+
+SCENES_V19 = [(s_v19_horloge, 8, 'v19_horloge'),
+              (_v19_heure(22 * 60 + 50, False, True, (-4.0, 20.0, 180), (180, 12, 7)), 14, 'v19_debut_dehors'),
+              (s_v19_debut, 10, 'v19_debut_club'),
+              (_v19_heure(25 * 60 + 30, False, True, (-4.0, 20.0, 180), (180, 12, 7)), 14, 'v19_pleine_dehors'),
+              (s_v19_debut, 10, 'v19_pleine_club'),
+              (_v19_heure(28 * 60 + 46, True, True), 12, 'v19_dernier_morceau'),
+              (_v19_heure(29 * 60 + 2, True, True), 16, 'v19_fermeture'),
+              (s_v19_compte, 2, 'v19_fermeture_compte'),
+              (_v19_heure(29 * 60 + 7, True, True), 12, 'v19_dehors'),
+              (s_v19_aube(29 * 60 + 25, 9.0), 6, 'v19_aube_a'), (s_v19_aube(29 * 60 + 58, 9.0), 6, 'v19_aube_b'),
+              (s_v19_lendemain, 30, 'v19_lendemain'), (s_v19_lendemain_aube, 30, 'v19_lendemain_aube'),
+              (s_v19_lendemain_fin, 3, 'v19_lendemain_fin'),
+              (s_v19_appart_retour, 8, 'v19_appart_retour'), (s_v19_appart_gueule, 8, 'v19_appart_gueule'),
+              (s_v19_appart_soin, 4, 'v19_appart_soin'), (s_v19_appart_fin, 4, 'v19_appart_fin'),
+              (_onglet('controles'), 3, 'portrait_v19_onglet_controles'), (s_v19_fin_onglet, 2, 'v19_fin_onglet')]
+
+# ------------------------------------------------------------------ V20 : soirées différentes, déblocages, mémoire
+_P20 = {}
+
+
+def s_v20_programme():
+    import programme as PR
+    a = ' '.join(PR.type_de_la_nuit(n, set())['cle'][:4] for n in range(1, 10))
+    b = ' '.join(PR.type_de_la_nuit(n, {'techno'})['cle'][:4] for n in range(1, 10))
+    _LOG.append('V20 programme sans techno : %s | avec : %s | ce soir : %s, %d danseurs, prix x%.1f' % (
+        a, b, PR.soir()['nom'], len(dancers), PR.soir()['prix']))
+
+
+def s_v20_memoire_fin():
+    import memoire as ME
+    _v12_reset()
+    p = gens.GROUPES[0]['membres'][0]
+    d = dancers[1]
+    _P20.update(p=p, d=d)
+    ME.lien(p, 'bisou')
+    p.ind['relation'] = 2
+    ME.lien(d, 'danse')
+    ME.lien(d, 'verre')
+    ME.noter('Se faire sortir de la boîte par le videur', 150)
+    ME.noter('Boire à la 6 L de Marl', 150)
+    res = ME.fin_de_nuit(dict(n=1, jour='jeudi'))
+    _LOG.append('V20 souvenirs : %s ; videur %s ; Marl %s' % (
+        ', '.join('%s (%s, %s)' % (r['prenom'], r['role'], ME.resume_souvenir(r)) for r in res),
+        ME.MEM['videur'].get('tags'), ME.MEM['marl'].get('tags')))
+
+
+def s_v20_memoire_retour():
+    import memoire as ME
+    p, d = _P20['p'], _P20['d']
+    p.souvenir = None
+    d.souvenir = None
+    ME.NUIT.update(n=2, souv=[], salues=set(), marl_vu=False)
+    ME.init(G)
+    _LOG.append('V20 nuit suivante : %d personnes reconnues, relation de %s : %s, videur banni avant 0 h 30 : %s' % (
+        len(ME.NUIT['souv']), p.ind['prenom'], p.ind.get('relation'), dialogues.ETAT['videur'].get('banni_nuit')))
+    JS['in_club'] = False
+    _tp(p.x + 1.6, p.z + .6, 0)
+    _cam(200, 14, 5)
+
+
+def s_v20_videur():
+    _v12_reset()
+    nuit.regler_heure(24 * 60 + 5)
+    JS['in_club'] = False
+    JS['allowed'] = False
+    _tp(-10.0, 25.0, 90)
+    _cam(90, 12, 5)
+    dialogues.parler_videur()
+
+
+def s_v20_marl():
+    UI.fermer()
+    dialogues.ETAT['videur']['banni_nuit'] = False
+    nuit.regler_heure(24 * 60 + 45)
+    m = club.MARL['p']
+    JS['in_club'] = True
+    JS['allowed'] = True
+    _tp(m.x + 1.8, m.z + 1.2, 200)
+    _cam(200, 14, 5)
+
+
+def s_v20_appart():
+    import programme as PR
+    import apparence as AP_
+    _v12_reset()
+    PR.ETAT['debloques'] |= {'tshirt_techno'}
+    _P20['haut'] = AP_.ETAT['haut']
+    AP_.ETAT['haut'] = 'tshirt_techno'
+    appart.ETAT['onglet'] = 'fringues'
+    appart.entrer()
+
+
+def s_v20_appart_fin():
+    import apparence as AP_
+    appart.sortir()
+    AP_.ETAT['haut'] = _P20.get('haut', 'sweat_orange')
+    changer_look_joueur(AP_.look_joueur(JOUEUR_LOOK))
+    _v12_reset()
+
+
+def s_v20_lendemain():
+    _v12_reset()
+    sauvegarde.STATS['soirees'] = 5
+    N = nuit.NUIT
+    N['journal'] = [(25 * 60, 'Bisou', 150), (26 * 60, 'Danser avec %s' % _P20['d'].ind['prenom'], 40)]
+    N['test_ui'] = True
+    N['bac_max'] = .9
+    nuit.regler_heure(28 * 60 + 2)
+    nuit.finir('lit')
+
+
+def s_v20_lendemain_fin():
+    import lendemain
+    import programme as PR
+    lendemain.fermer()
+    sauvegarde.STATS['soirees'] = 0
+    PR.ETAT['debloques'] = set()
+    nuit.NUIT.update(fin=None, fin_m=None, rentre_m=None, test_ui=False, pellicule=[], journal=[], bac_max=0.0)
+    nuit.regler_heure(24 * 60 + 45)
+    game['paused'] = False
+    UI.fermer()
+    UI.hud(True)
+    _v12_reset()
+
+
+def portrait_v20_piste():
+    _v12_reset()
+    JS['in_club'] = True
+    JS['allowed'] = True
+    _tp(-15.5, 19.0, 270)
+    G.CAM_TEST[0] = ((-14.5, 5.8, 17.0), (-23.0, .5, 25.0), 72)
+
+
+SCENES_V20 = [(portrait_v20_piste, 16, 'portrait_v20_piste'), (s_v20_programme, 2, 'v20_programme'), (s_v20_memoire_fin, 2, 'v20_memoire_fin'),
+              (s_v20_memoire_retour, 14, 'v20_memoire_retour'), (s_v20_videur, 6, 'v20_videur'),
+              (s_v20_marl, 12, 'v20_marl'), (s_v20_appart, 8, 'v20_appart'), (s_v20_appart_fin, 4, 'v20_appart_fin'),
+              (s_v20_lendemain, 30, 'v20_lendemain'), (s_v20_lendemain_fin, 3, 'v20_lendemain_fin')]
+
+# ------------------------------------------------------------------ V21 : le look (corps, vêtements, mains)
+def portrait_v21_face():
+    _aligner(180.0)
+    _cam_gestes()
+
+
+def portrait_v21_profil():
+    _aligner(125.0)
+    _cam_gestes()
+
+
+def portrait_v21_dos():
+    _aligner(0.0)
+    _cam_gestes()
+
+
+def portrait_v21_mains():
+    _aligner(180.0)
+    gs = _portrait_gens()
+    q = gs[1]
+    G.CAM_TEST[0] = ((q.x + .15, .95, q.z - 1.25), (q.x + .05, .82, q.z), 40)
+
+
+_ACC21 = ('sac_dos', 'sac', 'banane', 'tote', 'echarpe', 'appareil', 'casque', 'noeud', 'badge', 'lunettes',
+          'bagues', 'montre')
+
+
+def portrait_v21_acc():
+    """V21 : les accessoires portés de près (devant), pour traquer ce qui rentre dans le corps."""
+    _v12_reset()
+    choix, vus = [], set()
+    for a in _ACC21:
+        for q in NPCS:
+            ind = getattr(q, 'ind', None)
+            if ind and isinstance(q.rig, PS.SkinRig) and a in q.L.get('acc', ()) and q not in choix \
+                    and q.role not in ('danseur', 'dj', 'rider') and a not in vus:
+                vus.add(a)
+                choix.append(q)
+                break
+    choix = choix[:8]
+    _V13['v21acc'] = choix
+    for k, q in enumerate(choix):
+        q.fige = 200.0
+        q.role, q.retour = 'idle', False
+        q.x, q.z, q.yaw = -3.5 + k * 1.0, -12.0, 0.0
+        q.vx = q.vz = 0.0
+        q.corps.placer((q.x, 0, q.z), 0.0)
+        q.home = (q.x, q.z, 0.0)
+    _tp(0.0, -6.0, 180)
+    G.CAM_TEST[0] = ((-2.0, 1.1, -12.0 + 3.6), (-2.0, .95, -12.0), 40)
+    _LOG.append('V21 accessoires : %s' % [sorted(set(q.L['acc']) & set(_ACC21)) for q in choix])
+
+
+def portrait_v21_acc_b():
+    G.CAM_TEST[0] = ((1.5, 1.1, -12.0 + 3.6), (1.5, .95, -12.0), 40)
+
+
+def portrait_v21_acc_dos():
+    G.CAM_TEST[0] = ((-2.0, 1.15, -12.0 - 3.6), (-2.0, .95, -12.0), 40)
+
+
+def portrait_v21_acc_dos_b():
+    G.CAM_TEST[0] = ((1.5, 1.15, -12.0 - 3.6), (1.5, .95, -12.0), 40)
+
+
+def portrait_v21_acc_fin():
+    for q in _V13.get('v21acc', []):
+        q.fige = 0.0
+    G.CAM_TEST[0] = None
+
+
+def portrait_v22_jambes():
+    _aligner(180.0)
+    gs = _portrait_gens()
+    xm = sum(q.x for q in gs) / len(gs)
+    G.CAM_TEST[0] = ((xm - .3, .55, gs[0].z - 2.4), (xm, .3, gs[0].z), 44)
+
+
+def portrait_v22_pieds():
+    _aligner(150.0)
+    gs = _portrait_gens()
+    q = gs[1]
+    G.CAM_TEST[0] = ((q.x - .55, .35, q.z - .75), (q.x, .08, q.z), 40)
+
+
+def portrait_v22_bras():
+    _aligner(110.0)
+    gs = _portrait_gens()
+    q = gs[2]
+    G.CAM_TEST[0] = ((q.x - .2, 1.2, q.z - 1.6), (q.x, 1.0, q.z), 44)
+
+
+def portrait_v22_marche_debut(course=False):
+    def f():
+        _v12_reset()
+        JS['in_club'] = False
+        _tp(-20.0, 46.0, 90)
+        cam_state.update(yaw=90.0, pitch=-4.0)
+        _keys(z=1)
+        held_keys['left shift'] = 1 if course else 0
+        _P22['course'] = course
+    return f
+
+
+_P22 = {}
+
+
+def portrait_v22_suivre():
+    j = joueur
+    G.CAM_TEST[0] = ((j.x, 1.0, j.z - 3.6), (j.x, .9, j.z), 42)
+
+
+def portrait_v22_marche_fin():
+    _keys(z=0)
+    held_keys['left shift'] = 0
+    G.CAM_TEST[0] = None
+
+
+SCENES_V22_ANIM = ([(portrait_v22_marche_debut(False), 8, 'portrait_v22_marche_go')] +
+                   [(portrait_v22_suivre, 1, 'portrait_v22_marche_%d' % i) for i in range(8)] +
+                   [(portrait_v22_marche_debut(True), 8, 'portrait_v22_course_go')] +
+                   [(portrait_v22_suivre, 1, 'portrait_v22_course_%d' % i) for i in range(8)] +
+                   [(portrait_v22_marche_fin, 2, 'portrait_v22_anim_fin')])
+
+
+def portrait_v22_voiture():
+    _v12_reset()
+    c = CARS[0]
+    x, z = c.cx, c.lane_z
+    G.CAM_TEST[0] = ((x + 4.5, 2.2, z - 5.5), (x, .7, z), 42)
+    _LOG.append('V22 voiture : %s' % type(c).__name__)
+
+
+def portrait_v22_pakpak():
+    _v12_reset()
+    G.CAM_TEST[0] = ((-2.0, 1.7, -25.0), (5.0, 1.6, -22.0), 60)
+
+
+def portrait_v22_rue():
+    _v12_reset()
+    G.CAM_TEST[0] = ((-4.0, 1.6, 10.0), (-7.5, .8, 16.0), 55)
+
+
+def s_v23_hud_jeun():
+    _v12_reset()
+    soiree.IV.bac = 0.0
+    UI._vis['iv'] = 0.0
+    _tp(-4.0, 20.0, 180)
+    _cam(180, 12, 7)
+
+
+def s_v23_hud_ivre():
+    soiree.IV.bac = .9
+
+
+def s_v23_hud_fin():
+    soiree.IV.bac = 0.0
+    _LOG.append('V23 carte d\'ivresse : visible à jeun %s' % UI.g_iv.enabled)
+
+
+SCENES_V21 = [(s_v23_hud_jeun, 50, 'v23_hud_jeun'), (s_v23_hud_ivre, 8, 'v23_hud_ivre'), (s_v23_hud_fin, 2, 'v23_hud_fin'),
+              (portrait_v22_voiture, 3, 'portrait_v22_voiture'), (portrait_v22_pakpak, 6, 'portrait_v22_pakpak'),
+              (portrait_v22_rue, 6, 'portrait_v22_rue'), (portrait_v22_jambes, 12, 'portrait_v22_jambes'), (portrait_v22_pieds, 6, 'portrait_v22_pieds'),
+              (portrait_v22_bras, 6, 'portrait_v22_bras'), (portrait_v21_face, 12, 'portrait_v21_face'), (portrait_v21_profil, 8, 'portrait_v21_profil'),
+              (portrait_v21_dos, 8, 'portrait_v21_dos'), (portrait_v21_mains, 8, 'portrait_v21_mains'),
+              (portrait_v21_acc, 12, 'portrait_v21_acc'), (portrait_v21_acc_b, 4, 'portrait_v21_acc_b'),
+              (portrait_v21_acc_dos, 4, 'portrait_v21_acc_dos'), (portrait_v21_acc_dos_b, 4, 'portrait_v21_acc_dos_b'),
+              (portrait_v21_acc_fin, 1, 'portrait_v21_acc_fin'), (s_v19_fin_onglet, 2, 'v21_fin')]
+
+
+# ---------------------------------------------------------------------------------------------------- V27 physique
+_V27 = {}
+
+
+def s_v27_pousse_debut():
+    """trois PNJ côte à côte, vus de profil : poussée légère, forte, très forte (doit tomber)."""
+    _v12_reset()
+    JS['in_club'] = False
+    CFG['premiere_personne'] = False
+    _tp(-20.0, 40.0, 0)
+    gs = _portrait_gens(3)[:3]
+    _V27['gens'] = gs
+    for i, q in enumerate(gs):
+        q.role, q.retour, q.fige = 'idle', False, 999.0
+        q.x, q.z, q.yaw = -4.5 + i * 4.5, 12.0, 180.0
+        q.home = (q.x, q.z, q.yaw)
+        q.corps.placer((q.x, 0, q.z), q.yaw)
+        q.vx = q.vz = 0.0
+        q.geste = None
+        q.ivre = 0.0
+    _tp(9.0, 1.0, 0)
+    G.CAM_TEST[0] = ((0.0, 1.6, 12.0 - 13.0), (0.0, .7, 12.0), 58)
+
+
+def s_v27_pousse_go():
+    gs = _V27['gens']
+    for q, f in zip(gs, (-9.5, -2.6, 5.0)):
+        q.secouer((f, 0, 0.0))           # à gauche : très fort (doit tomber) ; milieu : léger ; à droite : fort
+    _LOG.append('v27 pousse : ' + ', '.join('%.2f' % math.hypot(*q.pousse) for q in gs if getattr(q, 'pousse', None)))
+
+
+def s_v27_pousse_vue():
+    pass
+
+
+def s_v27_pousse_bilan():
+    gs = _V27['gens']
+    _LOG.append('v27 pousse bilan : etats=%s pas=%s' % ([q.etat for q in gs], [getattr(q, 'pas_rattrapage', 0) for q in gs]))
+
+
+def s_v27_ko_debut():
+    gs = _V27['gens']
+    q = gs[1]
+    q.pousse = None
+    q.ko(1.4, (5.0, 2.5, 0.0))
+    G.CAM_TEST[0] = ((q.x + 1.5, 1.0, q.z - 4.5), (q.x + 1.5, .4, q.z), 50)
+
+
+def s_v27_tourne_debut():
+    _v12_reset()
+    CFG['premiere_personne'] = False
+    _tp(0.0, 4.0, 0)
+    joueur.yaw = 0.0
+    G.CAM_TEST[0] = ((2.2, 1.0, 4.0 - 2.2), (0.0, .5, 4.0), 46)
+
+
+def s_v27_tourne():
+    joueur.yaw += 25.0
+
+
+SCENES_V27 = ([(s_v27_pousse_debut, 20, 'portrait_v27_pousse_debut'), (s_v27_pousse_go, 2, 'portrait_v27_pousse_go')] +
+              [(s_v27_pousse_vue, 3, 'portrait_v27_pousse_%d' % i) for i in range(10)] +
+              [(s_v27_pousse_bilan, 30, 'portrait_v27_pousse_bilan'), (s_v27_ko_debut, 2, 'portrait_v27_ko_go')] +
+              [(s_v27_pousse_vue, 8, 'portrait_v27_ko_%d' % i) for i in range(12)] +
+              [(s_v27_tourne_debut, 10, 'portrait_v27_tourne_go')] +
+              [(s_v27_tourne, 4, 'portrait_v27_tourne_%d' % i) for i in range(6)] +
+              [(portrait_v22_marche_fin, 2, 'portrait_v27_fin')])
+
+# ---------------------------------------------------------------------------------------------------- V28 fringues
+_V28 = {}
+_LOOKS_V28 = [
+    dict(tenue='manteau', haut='#5a4a3a', bas='#3a3a32', coupe='cargo', pompes='rangers', chaussures='#2a2022',
+         acc={'echarpe', 'sac'}, echarpe_col='#b8463a'),
+    dict(tenue='doudoune', haut='#d9433b', bas='#7a7d86', coupe='jogging', pompes='claquette', chaussures='#1d1d26',
+         chaussettes='#efedf2', acc=set()),
+    dict(tenue='bomber', haut='#3f4a34', second='#ff8a2a', bas='#22283a', coupe='slim', pompes='bottine',
+         chaussures='#8a6040', acc={'tote'}),
+    dict(tenue='veste_jean', haut='#3f5f8a', second='#f2f0ea', bas='#3c4a6e', coupe='troue', pompes='basket',
+         chaussures='#f2f0f5', acc={'chaine'}),
+    dict(tenue='maillot', haut='#2a5fb0', second='#f2f0f5', bas='#1d1d26', coupe='short', pompes='basket',
+         chaussures='#d9433b', numero=10, manches='courtes', acc=set()),
+    dict(tenue='robe_soiree', haut='#7a2e5e', second='#f2c94c', pompes='ville', chaussures='#141418', acc={'sac'},
+         sexe='F'),
+    dict(tenue='sweat', haut='#5fb7a0', second='#2a2a36', bas='#c9b48a', coupe='large', pompes='mocassin',
+         chaussures='#6a4028', acc={'sac_dos'}),
+]
+
+
+def _rehabiller(q, **kw):
+    """V28 (tests) : change la tenue d'un PNJ (nouveau modèle, l'ancien et son ombre disparaissent)."""
+    L = dict(q.L)
+    L['acc'] = set(kw.pop('acc', q.L['acc']))
+    L.update(kw)
+    L['_acc14'] = True
+    old = q.rig
+    if isinstance(old, PS.SkinRig):
+        old.np.remove_node()
+        if old.o_i is not None and PS.OMBRES is not None:
+            od = np.asarray(memoryview(PS.OMBRES.data))
+            od[old.o_i] = (0, 0, 0, 0)
+            PS.OMBRES.libres.append(old.o_i) if hasattr(PS.OMBRES, 'libres') else None
+        q.L = L
+        q.rig = PS.SkinRig(G.perso_root, L, q.taille, G.ombre_root, G.RD.MONDE_SKIN)
+    else:
+        old.detruire()
+        q.L = L
+        q.rig = PS.Rig(G.perso_root, L, q.taille, G.ombre_root)
+
+
+def s_v28_defile():
+    """sept PNJ en rang avec les nouvelles pièces, coupes et chaussures."""
+    _v12_reset()
+    JS['in_club'] = False
+    CFG['premiere_personne'] = False
+    gs = []
+    for q in NPCS:
+        if q.role in ('passant', 'groupe', 'idle', 'file') and q.etat == 'ok' and isinstance(q.rig, PS.SkinRig) \
+                and getattr(q, 'ind', None) is not None and q not in gs:
+            gs.append(q)
+        if len(gs) >= len(_LOOKS_V28):
+            break
+    _V28['gens'] = gs
+    for i, (q, lk) in enumerate(zip(gs, _LOOKS_V28)):
+        _rehabiller(q, **dict(lk))
+        q.role, q.retour, q.fige = 'idle', False, 999.0
+        q.x, q.z, q.yaw = -5.4 + i * 1.8, 12.0, 180.0
+        q.home = (q.x, q.z, q.yaw)
+        q.corps.placer((q.x, 0, q.z), q.yaw)
+        q.vx = q.vz = 0.0
+        q.geste = None
+        q.ivre = 0.0
+    _tp(9.0, 1.0, 0)
+    G.CAM_TEST[0] = ((0.0, 1.35, 12.0 - 8.6), (0.0, .85, 12.0), 50)
+    _LOG.append('v28 defile : %s' % [(q.L['tenue'], q.L.get('coupe'), q.L.get('pompes')) for q in gs])
+
+
+def s_v28_dos():
+    for q in _V28['gens']:
+        q.yaw = 0.0
+        q.home = (q.x, q.z, q.yaw)
+        q.corps.placer((q.x, 0, q.z), q.yaw)
+    G.CAM_TEST[0] = ((0.0, 1.35, 12.0 - 8.6), (0.0, .85, 12.0), 50)
+
+
+def s_v28_pieds():
+    for q in _V28['gens']:
+        q.yaw = 180.0 - 35.0
+        q.home = (q.x, q.z, q.yaw)
+        q.corps.placer((q.x, 0, q.z), q.yaw)
+    G.CAM_TEST[0] = ((-.9, .55, 12.0 - 3.4), (-.9, .2, 12.0), 50)
+
+
+def s_v28_pres():
+    q = _V28['gens'][0]
+    G.CAM_TEST[0] = ((q.x + .6, 1.25, q.z - 2.6), (q.x, .9, q.z), 45)
+
+
+def s_v28_perso(i, dos=False, pieds=False):
+    def f():
+        for q in _V28['gens']:
+            q.yaw = 180.0 - 25.0
+            q.home = (q.x, q.z, q.yaw)
+            q.corps.placer((q.x, 0, q.z), q.yaw)
+        q = _V28['gens'][i]
+        if pieds:
+            G.CAM_TEST[0] = ((q.x + .5, .5, q.z - 1.5), (q.x, .12, q.z), 50)
+        elif dos == 'pres':
+            G.CAM_TEST[0] = ((q.x - .3, .9, q.z + 1.5), (q.x, .7, q.z), 50)
+        elif dos:
+            G.CAM_TEST[0] = ((q.x - .7, 1.2, q.z + 2.9), (q.x, .8, q.z), 50)
+        else:
+            G.CAM_TEST[0] = ((q.x + .9, 1.2, q.z - 2.9), (q.x, .8, q.z), 50)
+    return f
+
+
+def s_v28_course_debut(course=True):
+    def f():
+        _v12_reset()
+        JS['in_club'] = False
+        CFG['premiere_personne'] = False
+        import apparence as AP_
+        _V28['look_j'] = AP_.look_joueur(JOUEUR_LOOK)
+        L = dict(_V28['look_j'])
+        L.update(tenue='manteau', haut='#3a3a46', second='#c9c6dc', acc={'echarpe', 'sac'}, echarpe_col='#d9433b',
+                 coiffure='court')
+        changer_look_joueur(L)
+        _tp(-20.0, 46.0, 90)
+        cam_state.update(yaw=90.0, pitch=-4.0)
+        _keys(z=1)
+        held_keys['left shift'] = 1 if course else 0
+    return f
+
+
+def s_v28_suivre():
+    j = joueur
+    G.CAM_TEST[0] = ((j.x - .4, 1.05, j.z - 3.4), (j.x, .85, j.z), 42)
+    t = j.rig.tis
+    _LOG.append('v28 tissu th=%s' % np.round(t.th[:, 0], 2).tolist())
+
+
+def s_v28_stop():
+    _keys(z=0)
+    held_keys['left shift'] = 0
+    s_v28_suivre()
+
+
+def s_v28_course_fin():
+    _keys(z=0)
+    held_keys['left shift'] = 0
+    if 'look_j' in _V28:
+        changer_look_joueur(_V28['look_j'])
+    G.CAM_TEST[0] = None
+
+
+def s_v28_cabine():
+    _v12_reset()
+    G.CAM_TEST[0] = None
+    import apparence as AP_
+    AP_.ETAT.update(haut='sweat_orange', bas='jean_troue', chaussures='baskets_blanches', coiffure='bonnet', acc='rien')
+    appart.ETAT['onglet'] = 'fringues'
+    appart.entrer()
+
+
+def _v28_changer(cle, k):
+    import apparence as AP_
+    table = dict(AP_.CATEGORIES_D)[cle]
+    cles = [c for c in table.keys() if AP_.disponible(c)]
+    appart._changer(cle, cles, cles.index(k))
+    _LOG.append('v28 cabine %s -> %s' % (cle, k))
+
+
+def s_v28_cab_haut():
+    _v28_changer('haut', 'doudoune')
+
+
+def s_v28_cab_pompes():
+    _v28_changer('chaussures', 'rangers')
+
+
+def s_v28_cab_bas():
+    _v28_changer('bas', 'cargo')
+
+
+def s_v28_cab_pif():
+    appart._au_pif()
+
+
+def s_v28_cab_tourne():
+    appart._tourne_toi()
+
+
+def s_v28_cab_rien():
+    pass
+
+
+def s_v28_cab_fin():
+    appart.sortir()
+    _LOG.append('v28 cabine fin : parts=%d' % len(appart.CAB['parts']))
+
+
+SCENES_V28 = ([(s_v28_defile, 30, 'portrait_v28_defile'), (s_v28_dos, 6, 'portrait_v28_dos'),
+               (s_v28_pieds, 6, 'portrait_v28_pieds'), (s_v28_pres, 6, 'portrait_v28_pres')] +
+              [(s_v28_perso(i), 4, 'portrait_v28_perso_%d' % i) for i in range(7)] +
+              [(s_v28_perso(i, pieds=True), 4, 'portrait_v28_pied_%d' % i) for i in range(7)] +
+              [(s_v28_perso(i, dos=True), 4, 'portrait_v28_dos_%d' % i) for i in range(7)] + [(s_v28_perso(5, dos='pres'), 4, 'portrait_v28_dos_robe')] + [
+               (s_v28_course_debut(True), 14, 'portrait_v28_course_go')] +
+              [(s_v28_suivre, 2, 'portrait_v28_course_%d' % i) for i in range(5)] +
+              [(s_v28_stop, 2, 'portrait_v28_stop_0')] +
+              [(s_v28_suivre, 3, 'portrait_v28_stop_%d' % i) for i in range(1, 7)] +
+              [(s_v28_course_fin, 4, 'portrait_v28_course_fin'),
+               (s_v28_cabine, 30, 'portrait_v28_cab_0'), (s_v28_cab_haut, 2, 'portrait_v28_cab_haut_a')] +
+              [(s_v28_cab_rien, n, 'portrait_v28_cab_haut_%s' % c) for n, c in ((2, 'b'), (3, 'c'), (4, 'd'), (10, 'e'), (25, 'f'))] +
+              [(s_v28_cab_pompes, 3, 'portrait_v28_cab_pompes_a'), (s_v28_cab_rien, 30, 'portrait_v28_cab_pompes_b'),
+               (s_v28_cab_bas, 4, 'portrait_v28_cab_bas_a'), (s_v28_cab_rien, 40, 'portrait_v28_cab_bas_b'),
+               (s_v28_cab_rien, 160, 'portrait_v28_cab_plein'),
+               (s_v28_cab_pif, 5, 'portrait_v28_cab_pif_a'), (s_v28_cab_rien, 40, 'portrait_v28_cab_pif_b'),
+               (s_v28_cab_tourne, 30, 'portrait_v28_cab_tourne_a'), (s_v28_cab_rien, 40, 'portrait_v28_cab_tourne_b'),
+               (s_v28_cab_fin, 10, 'portrait_v28_cab_fin')])
+
+
+# ---------------------------------------------------------------------------------------------------- V29 : la parole
+class _FauxSon:
+    """un son qui « joue » pendant L secondes (le bac à sable n'a pas de carte son)."""
+    PLAYING = 2
+
+    def __init__(self, L):
+        self.L, self.t0, self.vol = L, None, 0.0
+
+    def play(self):
+        import parole as PA
+        self.t0 = PA.ETAT['t']
+
+    def status(self):
+        import parole as PA
+        return 2 if self.t0 is not None and PA.ETAT['t'] - self.t0 < self.L else 1
+
+    def stop(self):
+        self.t0 = -99.0
+
+    def setVolume(self, v):
+        self.vol = v
+
+    set_volume = setVolume
+
+    def get_volume(self):
+        return self.vol
+
+    def set3dAttributes(self, *a):
+        pass
+
+    set_3d_attributes = set3dAttributes
+
+    def length(self):
+        return self.L
+
+
+_V29 = dict(orig=None, log=[], ent=None, max_amb=0, max_grp=0, voix_amb=[])
+
+
+def _v29_fausses_voix(on, rtf=1.0):
+    """voix simulées : chaque morceau est « fabriqué » l'un après l'autre (comme la carte graphique), en
+    rtf secondes par seconde de voix (≈ 1 sur la RTX 3060 d'Enzo, mesuré dans serveur_voix.log)."""
+    import voix as VX
+    import parole as PA
+    rtf = float(os.environ.get('NEV_RTF', rtf))
+    if on and _V29['orig'] is None:
+        _V29['orig'] = (VX.actif, VX._demander_un, VX.etat, VX.ouvrir_son)
+        _V29['gpu'] = 0.0
+        _V29['cache'] = {}
+        VX.actif = lambda: True
+
+        _V29['jobs'] = []
+
+        def _sim(now):
+            # une carte graphique : un morceau à la fois, d'abord la conversation (0), puis ce qu'on prépare (1),
+            # puis les bavardages (2), jetés s'ils ont plus de 5 s ou si on parle avec quelqu'un (comme voix.py)
+            while _V29['jobs'] and _V29['gpu'] <= now:
+                cand = []
+                for jb in _V29['jobs']:
+                    if jb['prio'] >= 2 and (now - jb['t0'] > 5.0 or VX._conversation()):
+                        jb['mort'] = True
+                    elif jb['t0'] <= now:
+                        cand.append(jb)
+                _V29['jobs'] = [jb for jb in _V29['jobs'] if not jb.get('mort')]
+                if not cand:
+                    break
+                jb = min(cand, key=lambda x: (x['prio'], x['seq']))
+                _V29['jobs'].remove(jb)
+                debut = max(_V29['gpu'], jb['t0'])
+                jb['m']['pret'] = debut + (.3 + len(jb['m']['texte']) / 14.0) * rtf
+                _V29['gpu'] = jb['m']['pret']
+
+        def _un(p, t, prio, demande=True):
+            now = PA.ETAT['t']
+            _sim(now)
+            cle = (id(p), t)
+            m = _V29['cache'].get(cle)
+            if m is not None and demande and prio == 0:
+                for jb in _V29['jobs']:
+                    if jb['m'] is m:
+                        jb['prio'] = 0                      # (voix.py la fait passer devant)
+            if m is None:
+                if not demande:
+                    return dict(texte=t, etat='attente', pret=1e9)
+                m = _V29['cache'][cle] = dict(texte=t, pret=1e9)
+                _V29['jobs'].append(dict(m=m, prio=prio, t0=now, seq=len(_V29['cache'])))
+                _sim(now)
+            return dict(texte=t, etat='ok' if now >= m['pret'] else 'attente', m=m)
+        VX._demander_un = _un
+
+        def _etat(tk):
+            if tk is None or tk['i'] >= len(tk['morceaux']):
+                return 'echec'
+            _sim(PA.ETAT['t'])
+            m = tk['morceaux'][tk['i']]['m']
+            return 'ok' if PA.ETAT['t'] >= m['pret'] else 'attente'
+        VX.etat = _etat
+
+        def _ouvrir(tk):
+            if tk['i'] >= len(tk['morceaux']):
+                return None
+            m = tk['morceaux'][tk['i']]
+            L = .3 + len(m['texte']) / 14.0
+            import numpy as _np
+            return _FauxSon(L), L, _np.abs(_np.sin(_np.arange(int(L * 40)) * .7))
+        VX.ouvrir_son = _ouvrir
+
+        def _annuler(tk):
+            for m_ in tk['morceaux'][tk['i'] + 1:]:
+                for jb in list(_V29['jobs']):
+                    if jb['m'] is m_.get('m'):
+                        _V29['jobs'].remove(jb)
+                        for k_, v_ in list(_V29['cache'].items()):
+                            if v_ is jb['m']:
+                                del _V29['cache'][k_]
+        _V29['annuler'] = VX.annuler
+        VX.annuler = _annuler
+    elif not on and _V29['orig'] is not None:
+        VX.actif, VX._demander_un, VX.etat, VX.ouvrir_son = _V29['orig']
+        VX.annuler = _V29['annuler']
+        _V29['orig'] = None
+
+
+def _v29_espion():
+    """chaque image : combien de voix d'ambiance, combien de gens d'un même groupe parlent en même temps, et le
+    journal des répliques (qui, quand ça commence vraiment, quand ça finit)."""
+    import parole as PA
+    vus = {}
+    n_amb = 0
+    grp = {}
+    for l in PA.LIGNES:
+        if l.snd is not None and l.cat == 'ambiance' and l.snd.status() == 2:
+            n_amb += 1
+        if l.etat == 'parle':
+            g = PA._groupe(l.p)
+            if g is not None:
+                grp[g] = grp.get(g, 0) + 1
+            if not any(o is l for o in _V29.setdefault('vus_l', [])):
+                _V29['vus_l'].append(l)
+                nom = 'JOUEUR' if l.p is joueur else (l.p.ind['prenom'] if getattr(l.p, 'ind', None) else l.p.role)
+                _V29['log'].append((round(l.t_parle, 2), nom, l.cat, l.texte[:28], round(l.duree, 2),
+                                    'voix' if l.snd is not None else 'texte', l.cible is not None,
+                                    'attente %.2f s' % (l.t_parle - l.t_debut)))
+    _V29['max_amb'] = max(_V29['max_amb'], n_amb)
+    n_tot = sum(1 for l in PA.LIGNES if l.snd is not None and l.snd.status() == 2 and l.p is not joueur)
+    _V29['max_tot'] = max(_V29.get('max_tot', 0), n_tot)
+    if grp:
+        _V29['max_grp'] = max(_V29['max_grp'], max(grp.values()))
+
+
+def s_v29_debut():
+    _v29_fausses_voix(True)
+    # comme chez Enzo : les « salut » et les bavardages des tribus sont déjà préparés (repliques.json)
+    import voix as VX
+    for q_ in NPCS:
+        ind_ = getattr(q_, 'ind', None)
+        if ind_ and ind_.get('arch') in gens.ARCH:
+            A_ = gens.ARCH[ind_['arch']]
+            for t_ in list(A_.get('salut', [])) + list(A_.get('ambiance', [])):
+                _V29['cache'][(id(q_), VX._nettoie(t_))] = dict(texte=VX._nettoie(t_), pret=0.0)
+    _V29.update(log=[], max_amb=0, max_grp=0, vus_l=[])
+    if _V29['ent'] is None:
+        _V29['ent'] = Entity(update=_v29_espion, ignore_paused=True)
+    # quelqu'un qui marche
+    q = [p for p in NPCS if p.actif and p.role == 'passant' and getattr(p, 'ind', None)]
+    q.sort(key=lambda p: abs(p.x) + abs(p.z - 20))
+    q = q[0]
+    _V29['q'] = q
+    q.conv_t = 4.0                                 # (il nous attend : on arrive vers lui)
+    _tp(q.x - math.sin(math.radians(q.yaw)) * 1.6, q.z - math.cos(math.radians(q.yaw)) * 1.6, q.yaw)
+    joueur.yaw = q.yaw
+    _V29['pos0'] = (q.x, q.z)
+    _V29['started'] = G.game['started']
+    G.game['started'] = True                      # (la caméra de dialogue ne marche qu'en partie)
+
+
+def s_v29_parler():
+    q = _V29['q']
+    _LOG.append('v29 en approchant : accueil prepare = %s' % (q.ind.get('accueil_pret'),))
+    dialogues.parler(q)
+    import parole as PA
+    _LOG.append('v29 dialogue ouvert a t=%.2f' % PA.ETAT['t'])
+    _LOG.append('v29 dialogue ouvert : attente=%s choix visibles=%d/%d' % (
+        UI._dlg_attente, sum(1 for r in UI._dlg_rows if r.enabled), len(UI._dlg_rows)))
+
+
+def s_v29_parle():
+    q = _V29['q']
+    x0, z0 = _V29['pos0']
+    _LOG.append('v29 il s\'est arrete : bouge de %.2f m, vit=%.2f conv_t=%.1f, choix visibles=%d/%d attente=%s' % (
+        math.hypot(q.x - x0, q.z - z0), q.vit, getattr(q, 'conv_t', 0), sum(1 for r in UI._dlg_rows if r.enabled),
+        len(UI._dlg_rows), UI._dlg_attente))
+    import parole as PA
+    import camera_jeu as CJ
+    _LOG.append('v29 camera dialogue : k=%.2f avec=%s page=%s ouvert=%s started=%s cam=%s fp=%s' % (
+        CJ.DLG['k'], CJ.DLG['avec'] is not None, UI.page, UI.ouvert, G.game['started'], camera.world_position,
+        CFG.get('premiere_personne')))
+    lab = next((c for c in UI._choix if PA.texte_parle(c[0])), UI._choix[0])
+    _V29['choix'] = lab[0]
+    _LOG.append('v29 choix clique a t=%.2f' % PA.ETAT['t'])
+    if _V29.get('cache') is not None:
+        _LOG.append('v29 sim : gpu libre a %.2f, %d en attente : %s ; joueur : %s' % (
+            _V29['gpu'], len(_V29['jobs']), [(j_['prio'], j_['m']['texte'][:20]) for j_ in _V29['jobs']][:6],
+            [(k[1][:25], round(v['pret'], 2)) for k, v in _V29['cache'].items() if k[0] == id(joueur)]))
+    UI._choisir(lab[1], lab[0])
+
+
+def s_v29_choix_fin():
+    import parole as PA
+    _LOG.append('v29 apres le choix « %s » : parle=%s ; fenetre=%s attente=%s' % (
+        _V29['choix'][:30], PA.texte_parle(_V29['choix']), UI.page, getattr(UI, '_dlg_attente', None)))
+    for e in _V29['log']:
+        _LOG.append('v29 replique %s' % (e,))
+    # qui coupe la parole à qui : deux répliques de la conversation ne doivent jamais se chevaucher
+    conv = sorted([e for e in _V29['log'] if e[2] == 'conv'])
+    chev = sum(1 for a, b in zip(conv, conv[1:]) if b[0] < a[0] + a[4] - .05)
+    _LOG.append('v29 conversation : %d repliques, chevauchements=%d' % (len(conv), chev))
+    if UI.ouvert:
+        dialogues.fermer()
+    G.game['started'] = _V29.get('started', False)
+
+
+def s_v29_brouhaha():
+    """6 personnes parlent en même temps autour : 2 voix au plus, les plus proches."""
+    import parole as PA
+    _V29.update(log=[], max_amb=0, vus_l=[], max_tot=0)
+    j = joueur
+    gens_ = sorted([p for p in NPCS if p.actif and p.etat == 'ok' and getattr(p, 'ind', None) and p.role != 'groupe'],
+                   key=lambda p: math.hypot(p.x - j.x, p.z - j.z))[:6]
+    for k, p in enumerate(gens_):
+        p._voix_amb_t = -99.0
+        p.dire("Phrase de test numéro %d, assez longue pour durer." % k, 3.0)
+    _V29['bru'] = gens_
+    _LOG.append('v29 gains : ' + ', '.join('%gm=%.2f' % (d, PA.REF / max(PA.REF, d) * (1 - max(0, min(1, (d - 7.5) / 7.5)) ** 2 *
+                                                                                    (3 - 2 * max(0, min(1, (d - 7.5) / 7.5)))))
+                                         for d in (1, 2, 4, 8, 12, 15)))
+
+
+def s_v29_brouhaha_fin():
+    j = joueur
+    _LOG.append('v29 brouhaha : max voix d\'ambiance en meme temps = %d, toutes voix de PNJ = %d (6 personnes) ; distances %s' % (
+        _V29['max_amb'], _V29['max_tot'], [round(math.hypot(p.x - j.x, p.z - j.z), 1) for p in _V29['bru']]))
+    for e in _V29['log']:
+        _LOG.append('v29 bru %s' % (e,))
+
+
+def s_v29_groupe():
+    _V29.update(max_grp=0)
+    gr = gens.GROUPES[0]
+    cx, cz = gr['c']
+    _tp(cx + 3.0, cz, -90)
+    for q in gr['membres']:
+        q.act_t = 0.0
+
+
+def s_v29_groupe_fin():
+    _LOG.append('v29 groupe : au plus %d personne(s) d\'un meme groupe parlent en meme temps' % _V29['max_grp'])
+    _v29_fausses_voix(False)
+
+
+SCENES_V29 = [(s_v29_debut, 30, 'v29_approche'), (s_v29_parler, 3, 'v29_dlg_ouvre'), (None, 30, 'v29_dlg_ecrit'), (None, 200, 'v29_dlg_parle'),
+              (s_v29_parle, 3, 'v29_dlg_choix'), (None, 25, 'v29_dlg_joueur'), (None, 120, 'v29_dlg_reponse'),
+              (s_v29_choix_fin, 3, 'v29_dlg_fin'),
+              (s_v29_brouhaha, 3, 'v29_bru_a'), (None, 30, 'v29_bru_b'), (s_v29_brouhaha_fin, 2, 'v29_bru_fin'),
+              (s_v29_groupe, 200, 'v29_groupe'), (s_v29_groupe_fin, 2, 'v29_groupe_fin')]
+
+_GESTES_V29 = [('crie', .5), ('crie_joie', .6), ('insulte', .5), ('pique', .2), ('pique', .6), ('tend', .5),
+               ('renifle', .3), ('renifle', .62), ('mange', .35), ('avale', .6), ('langue', .5), ('drague', .6),
+               ('reflechit', .6), ('reflechit', 1.3), ('raconte', .5), ('declame', .8), ('pointe', .5), ('toque', .3),
+               ('poignee', .5), ('ramasse', .45), ('photo', .5), ('salut', .5), ('degout', .4), ('pointe_rire', .5),
+               ('choc', .4), ('trinque', .35), ('applaudit', .5), ('planque', .5), ('fouille', .3), ('fouille', .8)]
+
+
+def _scene_gestes29(grp, cote=False):
+    def f():
+        _aligner(270.0 if cote else 180.0, [g for g, _ in grp])
+        _cam_gestes()
+        for q, (g, k) in zip(_portrait_gens(), grp):
+            q.gt = k - 14 * .05
+        _LOG.append('V29 gestes : %s' % [g for g, _ in grp])
+    return f
+
+
+SCENES_V29_GESTES = [(_scene_gestes29(_GESTES_V29[i:i + 4]), 14, 'v29_gestes_%d' % (i // 4))
+                     for i in range(0, len(_GESTES_V29), 4)] + \
+                    [(_scene_gestes29(_GESTES_V29[i:i + 4], True), 14, 'v29_gestes_profil_%d' % (i // 4))
+                     for i in range(0, len(_GESTES_V29), 4)]
+
+
+# ------------------------------------------------------------------ V29 : les gens ne se traversent plus
+_C29 = dict(ent=None, mes=False, pen_max=0.0, n_pen=0, n_im=0, duel=None, dmin=9.0, dev=0.0, ko=None, kmin=9.0)
+
+
+def _c29_espion():
+    if _C29['mes']:
+        j = joueur
+        L = [p for p in PERSOS if p.actif and p.etat == 'ok' and p.solide and p.role != 'danseur'
+             and abs(p.x - j.x) + abs(p.z - j.z) < 30]
+        n = 0
+        for i, p in enumerate(L):
+            for q in L[i + 1:]:
+                d = math.hypot(p.x - q.x, p.z - q.z)
+                pen = (p.radius + q.radius) * .92 - d
+                if pen > 0:
+                    _C29['pen_max'] = max(_C29['pen_max'], pen)
+                    if pen > .15:
+                        n += 1
+        _C29['n_pen'] = max(_C29['n_pen'], n)
+        _C29['n_im'] += 1
+    du = _C29['duel']
+    if du:
+        a, b, x0 = du
+        _C29['dmin'] = min(_C29['dmin'], math.hypot(a.x - b.x, a.z - b.z))
+        _C29['dev'] = max(_C29['dev'], abs(a.x - x0), abs(b.x - x0))
+    if _C29['ko']:
+        q, d = _C29['ko']
+        o = q.corps.o
+        P = MONDE.X[o:o + 15]
+        if d.etat == 'ok':
+            for pt in P:
+                if pt[1] < 1.6:
+                    _C29['kmin'] = min(_C29['kmin'], math.hypot(pt[0] - d.x, pt[2] - d.z))
+        else:
+            Q = MONDE.X[d.corps.o:d.corps.o + 15]
+            Dm = np.sqrt(((P[:, None, :] - Q[None, :, :]) ** 2).sum(2))
+            _C29['kk'] = min(_C29.get('kk', 9.0), float(Dm.min()))
+
+
+def s_v29_coll_debut():
+    if _C29['ent'] is None:
+        _C29['ent'] = Entity(update=_c29_espion, ignore_paused=True)
+    _tp(-8.0, 20.0, 0)
+    _C29.update(mes=True, pen_max=0.0, n_pen=0, n_im=0)
+
+
+def s_v29_coll_fin():
+    _C29['mes'] = False
+    _LOG.append('v29 chevauchements autour du joueur (%d images) : pire %.2f m, paires > 15 cm a la fois : %d' % (
+        _C29['n_im'], _C29['pen_max'], _C29['n_pen']))
+
+
+def s_v29_duel():
+    """deux passants qui marchent l'un vers l'autre sur la même ligne : ils doivent s'écarter tôt, sans se toucher."""
+    gs = [p for p in NPCS if p.actif and p.role == 'passant' and getattr(p, 'ind', None)][:2]
+    a, b = gs
+    x0, z0 = 6.0, 44.0
+    _tp(x0 + 6.0, z0, -90)
+    for q, z, zc in ((a, z0 - 6.0, z0 + 8.0), (b, z0 + 6.0, z0 - 8.0)):
+        q.x, q.z = x0, z
+        q.corps.placer((q.x, 0, q.z), 0.0 if zc > z else 180.0)
+        q.yaw = 0.0 if zc > z else 180.0
+        q.path, q.path_i, q.retour = [(x0, zc), (x0, z)], 0, False
+        q.speed = 1.3
+        q.conv_t = 0.0
+    _C29.update(duel=(a, b, x0), dmin=9.0, dev=0.0)
+
+
+def s_v29_duel_fin():
+    a, b, x0 = _C29['duel']
+    _LOG.append('v29 duel : distance mini %.2f m (rayons %.2f + %.2f), ecart de la ligne %.2f m' % (
+        _C29['dmin'], a.radius, b.radius, _C29['dev']))
+    _C29['duel'] = None
+
+
+def s_v29_ko():
+    """un PNJ tombe sur quelqu'un debout : le corps mou ne doit pas lui passer à travers."""
+    gs = [p for p in NPCS if p.actif and p.etat == 'ok' and getattr(p, 'ind', None) and p.role in ('passant', 'idle')][2:4]
+    q, d = gs
+    x0, z0 = 2.0, 40.0
+    _tp(x0 + 4, z0, -90)
+    for p_, z in ((q, z0), (d, z0 + .9)):
+        p_.x, p_.z = x0, z
+        p_.role, p_.retour, p_.fige = 'idle', False, 999.0
+        p_.home = (x0, z, 0.0)
+        p_.corps.placer((x0, 0, z), 0.0)
+        p_.vx = p_.vz = 0.0
+    q.ko(2.5, (0.0, 1.5, 4.0))
+    if _C29['ent'] is None:
+        _C29['ent'] = Entity(update=_c29_espion, ignore_paused=True)
+    _C29.update(ko=(q, d), kmin=9.0, kk=9.0)
+
+
+def s_v29_ko_fin():
+    q, d = _C29['ko']
+    _LOG.append('v29 chute sur quelqu\'un : point du corps qui tombe le plus pres du centre de l\'autre = %.2f m '
+                '(cylindre %.2f m) ; l\'autre : %s ; deux corps par terre, points les plus proches : %.2f m' % (
+                    _C29['kmin'], d.radius * .7, d.etat, _C29.get('kk', 9.0)))
+    _C29['ko'] = None
+
+
+SCENES_V29_COLL = [(s_v29_coll_debut, 200, 'v29_coll_rue'), (s_v29_coll_fin, 2, 'v29_coll_fin'),
+                   (s_v29_duel, 120, 'v29_duel'), (s_v29_duel_fin, 2, 'v29_duel_fin'),
+                   (s_v29_ko, 50, 'v29_ko'), (s_v29_ko_fin, 2, 'v29_ko_fin')]
+
+
+# ------------------------------------------------------------------ V29 : accessoires bien placés ?
+_ACC29 = [('lunettes', 'visage'), ('lunettes_soleil', 'visage'), ('lunettes_soleil', 'profil'), ('chapeau', 'visage'),
+          ('casque_velo', 'visage'), ('bandana', 'visage'), ('chaine', 'buste'), ('echarpe', 'buste'),
+          ('noeud', 'buste'), ('appareil', 'buste'), ('sac', 'buste'), ('sac_dos', 'dos'), ('tote', 'buste'),
+          ('barbe', 'visage'), ('moustache', 'visage')]
+
+
+def _s_acc29(acc, vue):
+    def f():
+        q = next((p for p in NPCS if p.actif and p.etat == 'ok' and getattr(p, 'ind', None)
+                  and acc in p.L.get('acc', ())), None)
+        if q is None:
+            _LOG.append('v29 accessoire %s : personne ne le porte' % acc)
+            return
+        UI.fermer()
+        x0, z0 = -2.0 + 3.0 * (len(_LOG) % 7), 10.2           # chacun sa place (sinon ils s'empilent)
+        q.role, q.retour, q.fige = 'idle', False, 999.0
+        q.x, q.z = x0, z0
+        q.yaw = 180.0 if vue != 'dos' else 0.0
+        q.home = (x0, z0, q.yaw)
+        q.corps.placer((x0, 0, z0), q.yaw)
+        q.vx = q.vz = 0.0
+        q.geste = None
+        _tp(x0 + 3.0, z0 - 3.0, 0)
+        CFG['premiere_personne'] = False
+        if vue == 'visage':
+            _cam_visage(q, cote=.25, dist=.9)
+        elif vue == 'profil':
+            _cam_visage(q, cote=.9, dist=.25)
+        else:
+            a = math.radians(q.yaw)
+            fx, fz = math.sin(a), math.cos(a)
+            G.CAM_TEST[0] = ((q.x + fx * 1.9 + fz * .5, 1.35, q.z + fz * 1.9 - fx * .5), (q.x, 1.05, q.z), 40)
+        _LOG.append('v29 accessoire %s : %s (%s)' % (acc, q.ind['prenom'], q.ind['arch']))
+    return f
+
+
+SCENES_V29_ACC = [(_s_acc29(a, v), 12, 'portrait_v29_acc_%s_%s' % (a, v)) for a, v in _ACC29]
+
+
+def s_v29_bench():
+    import time as _t
+    import parole as PA
+    import collisions as CO
+    w = [p for p in NPCS if p.actif and p.etat == 'ok' and p.role == 'passant']
+    t0 = _t.perf_counter()
+    for _ in range(100):
+        for p in w:
+            CO.evitement(p, p.vx or .5, p.vz or .5)
+    t1 = _t.perf_counter()
+    for _ in range(100):
+        CO._SEP['acc'] = 1.0
+        CO.separer(1 / 15.0)
+    t2 = _t.perf_counter()
+    for _ in range(100):
+        PA.maj(.0001)
+    t3 = _t.perf_counter()
+    _LOG.append('v29 banc : evitement %d marcheurs %.3f ms/image, separation %.3f ms/passage (15/s -> %.3f ms/image), '
+                'parole %.3f ms/image' % (len(w), (t1 - t0) * 10, (t2 - t1) * 10, (t2 - t1) * 10 * 15 / 60,
+                                          (t3 - t2) * 10))
+
+
+SCENES_V29_COLL = [(s_v29_bench, 2, 'v29_banc')] + SCENES_V29_COLL
+
+
+# ------------------------------------------------------------------------------------------------ V30 : le visage
+_V30 = {}
+
+
+def _v30_perso(cle='v30', x0=-6.0, z0=12.0):
+    """un PNJ planté face caméra, pour les gros plans du visage."""
+    q = _V30.get(cle)
+    if q is None or not q.actif:
+        cands = [p for p in NPCS if p.actif and p.etat == 'ok' and getattr(p, 'ind', None) and p.role == 'passant'
+                 and not ({'lunettes_soleil', 'lunettes', 'casque', 'masque'} & set(p.L.get('acc', ())))
+                 and p not in _V30.values()]
+        cands.sort(key=lambda p: -sum(G.F.rgb(p.L['peau'])) + (0 if p.L.get('sexe') == 'M' else .3))
+        q = cands[0] if cands else None
+        _V30[cle] = q
+    UI.fermer()
+    q.role, q.retour, q.fige = 'idle', False, 999.0
+    q.x, q.z = x0, z0
+    q.yaw = 180.0
+    q.home = (x0, z0, q.yaw)
+    q.corps.placer((x0, 0, z0), q.yaw)
+    q.vx = q.vz = 0.0
+    q.geste = None
+    q._hum_t = 0.0
+    q.taz_k = 0.0
+    q.gum = False
+    _tp(x0 + 2.5, z0 - 3.0, 0)
+    CFG['premiere_personne'] = False
+    return q
+
+
+def _s_v30b_forme(sexe, vue):
+    """V30b : la vraie forme de la tête en jeu (avec le cou et le corps) : de face, de 3/4, de profil."""
+    def f():
+        cle = 'v30b_' + sexe
+        q = _V30.get(cle)
+        if q is None or not q.actif:
+            cands = [p for p in NPCS if p.actif and p.etat == 'ok' and getattr(p, 'ind', None) and p.role == 'passant'
+                     and p.L.get('sexe') == sexe and p not in _V30.values()
+                     and not ({'lunettes_soleil', 'casque', 'masque'} & set(p.L.get('acc', ())))
+                     and p.L.get('coiffure') not in ('casquette', 'casquette_inv', 'bonnet', 'kepi', 'gapette')]
+            cands.sort(key=lambda p: -sum(G.F.rgb(p.L['peau'])))
+            _V30[cle] = cands[0] if cands else None
+        x0 = -6.0 if sexe == 'M' else -3.0
+        q = _v30_perso(cle, x0, 12.0)
+        G.expressions.humeur(q, 'neutre', 99.0)
+        cote, dist = {'face': (0.0, 1.05), 'trois': (.62, .85), 'profil': (1.05, .02)}[vue]
+        _cam_visage(q, cote=cote, dist=dist)
+        _LOG.append('v30b forme %s %s : %s (%s)' % (sexe, vue, q.ind['prenom'], q.L.get('coiffure')))
+    return f
+
+
+def _s_v30_humeur(nom):
+    def f():
+        q = _v30_perso()
+        G.expressions.humeur(q, nom, 99.0)
+        _cam_visage(q, cote=.2, dist=1.0)
+        _LOG.append('v30 humeur %s : %s' % (nom, q.ind['prenom']))
+    return f
+
+
+def _s_v30_parle(t_):
+    def f():
+        q = _v30_perso()
+        G.expressions.humeur(q, 'neutre', 99.0)
+        if t_ == 0:
+            G.parole.couper(q) if hasattr(G.parole, 'couper') else None
+            q.dire("Bonjour ! Tu veux une clope ? Moi je fume pas, mais ma copine oui.", 6.0)
+        _cam_visage(q, cote=.12, dist=.95)
+        pr = getattr(q, '_parole', None)
+        _LOG.append('v30 parole t%d : %s, machoire %.2f, etire %.2f, avance %.2f, serre %.2f' % (
+            t_, 'piste' if pr else 'rien', q._expr[G.visage.C_MACHOIRE] if hasattr(q, '_expr') else -1,
+            q._expr[G.visage.C_ETIRE] if hasattr(q, '_expr') else -1,
+            q._expr[G.visage.C_AVANCE] if hasattr(q, '_expr') else -1,
+            q._expr[G.visage.C_SERRE] if hasattr(q, '_expr') else -1))
+    return f
+
+
+def _s_v30_etat(nom):
+    def f():
+        q = _v30_perso()
+        G.expressions.humeur(q, 'neutre', 99.0)
+        if nom == 'taz':
+            q.taz_k = 1.0
+        elif nom == 'taz_gum':
+            q.taz_k, q.gum = 1.0, True
+        elif nom == 'gum':
+            q.gum = True
+            q.taz_k = 0.0
+        elif nom == 'coke':
+            G.expressions.apres_trace(q, False)
+            q.coke_k = .8
+        elif nom == 'fume':
+            G.gens.objet_main(q, 'clope')
+            q.geste, q.gt, q.geste_dur = 'fume_g', .1, 999.0
+        _cam_visage(q, cote=.3 if nom != "fume" else .45, dist=1.0)
+        _LOG.append('v30 etat %s : pupille %.2f, serre_dents %.2f, mach_x %.2f, gum %.2f, poudre %.2f' % (
+            nom, q._expr[G.visage.C_PUPILLE], q._expr[G.visage.C_SERRE_DENTS], q._expr[G.visage.C_MACH_X],
+            q._expr[G.visage.C_GUM], q._expr[G.visage.C_POUDRE]) if hasattr(q, '_expr') else 'v30 etat %s' % nom)
+    return f
+
+
+def _s_v30_fin():
+    for q in _V30.values():
+        if q is not None:
+            q.taz_k = 0.0
+            q.gum = False
+            q.coke_k = 0.0
+            q._snif_reste = 0.0
+            q._poudre_t = 0.0
+            q.fige = 0.0
+            q._hum_t = 0.0
+            G.gens.lacher_main(q)
+    _LOG.append('v30 fin')
+
+
+def s_v30_bench():
+    import time as _t
+    import visage as VS_
+    w = [p for p in NPCS if p.actif and hasattr(p, '_expr')][:30]
+    E = np.array([p._expr for p in w]) if w else np.zeros((20, VS_.NB_EXPR))
+    t0 = _t.perf_counter()
+    for _ in range(50):
+        VS_.expr_locales(E)
+    t1 = _t.perf_counter()
+    for _ in range(20):
+        for p in w:
+            G.expressions._maj_perso(p, joueur, 1 / 30.0)
+    t2 = _t.perf_counter()
+    _LOG.append('v30 bench : expr_locales %d persos %.2f ms ; un visage %.3f ms' % (
+        len(E), (t1 - t0) / 50 * 1000, (t2 - t1) / max(1, 20 * len(w)) * 1000))
+
+
+SCENES_V30 = ([(_s_v30_humeur(n), 14, 'portrait_v30_%s' % n) for n in
+               ('neutre', 'joie', 'rire', 'colere', 'cri', 'surprise', 'triste', 'degout', 'peur', 'douleur')]
+              + [(_s_v30_parle(0), 12, 'portrait_v30_parle_a'), (_s_v30_parle(1), 8, 'portrait_v30_parle_b'),
+                 (_s_v30_parle(2), 9, 'portrait_v30_parle_c'), (_s_v30_parle(3), 7, 'portrait_v30_parle_d')]
+              + [(_s_v30_etat(n), 30, 'portrait_v30_etat_%s' % n) for n in ('taz', 'taz_gum', 'gum', 'coke')]
+              + [(_s_v30_etat('fume'), 7, 'portrait_v30_fume_a'), (lambda: None, 8, 'portrait_v30_fume_b'),
+                 (lambda: _LOG.append('v30 fumee soufflee : %d bouffees' % len(G.gens.FUMEES)), 9,
+                  'portrait_v30_fume_c')]
+              + [(_s_v30b_forme(sx_, v_), 10, 'portrait_v30b_%s_%s' % (sx_, v_)) for sx_ in 'MF'
+                 for v_ in ('face', 'trois', 'profil')]
+              + [(s_v30_bench, 2, 'v30_bench'), (_s_v30_fin, 2, 'v30_fin')])
+
+
 SCENES = [
     (s_titre, 40, 'titre'), (s_rue, 45, 'rue'), (s_rue2, 40, 'rue2'), (s_route_feu, 50, 'feu'),
     (s_boite_bas, 40, 'boite_bas'),
@@ -3140,11 +5509,23 @@ SCENES = [
     (s_bonk, 14, 'bonk'), (s_bonk_fin, 25, 'bonk2'), (s_bouscule, 16, 'bouscule'), (s_bouscule_fin, 20, 'bouscule2'),
     (s_menu_aff, 15, 'menu_affichage'), (s_menu_son, 15, 'menu_son'), (s_menu_touches, 15, 'menu_touches'), (s_fin_menu, 5, 'fin_menu'),
     (s_coma, 60, 'coma'), (None, 120, 'coma2'),
-] + SCENES_V4 + SCENES_V13 + SCENES_V14 + SCENES_V14B + SCENES_V14C + SCENES_V14D + SCENES_V14E + SCENES_V14F + SCENES_V14G
+] + SCENES_V4 + SCENES_V13 + SCENES_V14 + SCENES_V14B + SCENES_V14C + SCENES_V14D + SCENES_V14E + SCENES_V14F + SCENES_V14G + SCENES_V15 + SCENES_V15_DBG + SCENES_V15_TENUS + SCENES_V15_VIS + SCENES_V15_GESTES + SCENES_V16 + SCENES_V19 + SCENES_V20 + SCENES_V21 + SCENES_V22_ANIM + SCENES_V27 + SCENES_V28 + SCENES_V29 + SCENES_V29_GESTES + SCENES_V29_COLL + SCENES_V29_ACC + SCENES_V30
+if '--liste' in sys.argv:
+    print('LISTE', ','.join('%s:%d' % (sc[2], sc[1]) for sc in SCENES), flush=True)
+    os._exit(0)
 if '--scenes' in sys.argv:
     _keep = sys.argv[sys.argv.index('--scenes') + 1].split(',')
     SCENES = [sc for sc in SCENES if sc[2] in _keep]
 _ts = dict(i=0, f=0, frames=0, t0=None)
+
+
+_VITE = '--vite' in sys.argv        # V16 : on ne dessine que l'image de la capture (test complet ~10 fois plus rapide)
+
+
+def _rendu_actif(on):
+    ge = app.graphicsEngine
+    for i in range(ge.get_num_windows()):
+        ge.get_window(i).set_active(on)
 
 
 def _test_tick():
@@ -3171,6 +5552,13 @@ def _test_tick():
                 CFG['premiere_personne'] = False
             fn()
     st['f'] += 1
+    if _VITE:
+        _rendu_actif(st['f'] >= wait - 2)
+        from panda3d.core import ClockObject          # horloge fixe : chaque image vaut 0,15 s, comme en test lent
+        _clk = ClockObject.get_global_clock()
+        if _clk.get_mode() != ClockObject.M_non_real_time:
+            _clk.set_mode(ClockObject.M_non_real_time)
+            _clk.set_dt(.15)
     if st['f'] >= wait:
         ok = app.win.saveScreenshot(Filename.fromOsSpecific(os.path.join(_out, 'shot_%02d_%s.png' % (st['i'], name))))
         print('SHOT', st['i'], name, ok, 'bac=%.2f' % soiree.IV.bac, flush=True)

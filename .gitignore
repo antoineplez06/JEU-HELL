@@ -8,3 +8,15 @@ musique_cache/
 musique/*
 !musique/LISEZ-MOI.txt
 trophees.json
+sauvegarde.json
+sauvegarde.json.*
+cache_modeles/
+souvenirs/
+outils_voix/venv/
+outils_voix/modeles/
+outils_voix/voix_persos/
+outils_voix/serveur_voix.log
+build/
+dist/
+construire_exe.log
+journal.txt

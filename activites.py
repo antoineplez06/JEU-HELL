@@ -380,7 +380,7 @@ def ia(p, dt):
                 sc['n'] = sc.get('n', 0) + 1
                 if sc['n'] % 4 == 0:
                     sc['i'] = (sc['i'] + 1) % len(sc['places'])
-                if math.hypot(j.x - p.x, j.z - p.z) < 6 and rng.random() < .3 and not p.bul:
+                if math.hypot(j.x - p.x, j.z - p.z) < 6 and rng.random() < .3 and not p.bul and not G.minijeu():
                     p.dire(rng.choice(["Excuse me... euh... photo ? S'il vous plaît ?", "Sugoi... la fontaine !",
                                        "Vous pouvez me prendre en photo ?"]), 3.0)
                     sc['demande'] = 12.0
@@ -479,7 +479,8 @@ def ia(p, dt):
         hx, hz = sc['home']
         d = math.hypot(j.x - p.x, j.z - p.z)
         sc['refus'] = max(0.0, sc.get('refus', 0.0) - dt)
-        if d < 9 and sc['refus'] <= 0 and math.hypot(j.x - hx, j.z - hz) < 12 and not G.JS.get('in_club'):
+        if d < 9 and sc['refus'] <= 0 and math.hypot(j.x - hx, j.z - hz) < 12 and not G.JS.get('in_club') \
+                and not G.minijeu():
             if d > 1.4:
                 p.aller_vers(j.x, j.z, 1.3, dt)
                 p.pose_act = None if p.vit > .3 else 'delire:vendre'
@@ -708,6 +709,12 @@ def activite_de(p):
         return lab
     if p is getattr(G, 'papi', None):
         return getattr(p, 'act_lab', '') or 'Assis sur le banc'
+    if getattr(p, 'marl', False):
+        ph = G.club.MARL['phase']
+        if G.club.MARL['debout_t'] > 0:
+            return 'Trinque debout avec sa 6 L'
+        return 'Boit au goulot de sa 6 L de Grey Gouse' if ph in ('prend', 'boit', 'pose') else \
+            'Picole sa 6 L au carré VIP'
     r = p.role
     if p.etat != 'ok':
         return 'Est par terre' if p.etat == 'ko' else 'Se relève'
