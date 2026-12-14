@@ -25,6 +25,17 @@ d'expression : joie, rire, colère, surprise, tristesse, dégoût, ivresse, méf
 Ils clignent des yeux, bougent la bouche quand ils parlent, tournent la tête vers toi quand tu passes,
 fument avec une vraie clope, regardent leur téléphone, font des selfies, mettent les mains dans les poches...
 
+## Pour les collègues : avoir le jeu comme Enzo (avec les voix)
+
+1. Télécharger le dépôt (bouton vert « Code » → « Download ZIP ») et le dézipper.
+2. Lancer **`Lancer le jeu.bat`** : il installe Python et ce qu'il faut, puis lance le jeu.
+3. Les voix : les ~1 200 répliques déjà enregistrées sont dans `voix_cache/` et se jouent tout de suite, avec les
+   mêmes voix que chez Enzo (les voix de référence sont dans `outils_voix/voix_persos/`).
+4. Pour que **toutes** les répliques aient ces voix (celles pas encore enregistrées, et quelques répliques du
+   joueur), lancer une fois **`outils_voix/installer_voix.bat`** : il télécharge le moteur de voix XTTS v2 (~2 Go,
+   licence Coqui : usage non commercial uniquement, à accepter soi-même). Une carte graphique NVIDIA est conseillée.
+   Ensuite le jeu fabrique tout seul les répliques manquantes, avec les mêmes voix.
+
 ## Version 30b : vrai nez, vraies joues, vraie forme de tête (et tout optimisé)
 
 Pour TOUS les personnages (le joueur et tous les PNJ : même système de visage).

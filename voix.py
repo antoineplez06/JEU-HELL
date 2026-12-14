@@ -334,6 +334,14 @@ def _demander_un(p, t, prio, demande=True):
         prm, rate = pid, vitesse(p)
     else:
         sexe, v, deb, hau = _profil(p)
+        # V30b : sans le serveur de voix (moteur pas installé), on joue quand même les répliques déjà fabriquées
+        # par les voix hors ligne (voix_cache) : mêmes voix que chez Enzo pour tout ce qui est préparé
+        pid = persona(p)
+        px = os.path.join(ETAT['dossier'], VP.cle(pid, t, 'xtts'))
+        if os.path.exists(px):
+            tk = dict(path=px, p=p, texte=t, t0=now, prio=prio, rate=vitesse(p), etat='ok')
+            DEMANDES[px] = 'ok'
+            return tk
         if ETAT['backend'] == 'sapi':
             ids = ETAT['sapi'][sexe]
             if not ids:
@@ -444,7 +452,7 @@ def ouvrir_son(tk):
         snd = mgr.get_sound(fn, True) if mgr is not None else builtins.loader.loadSfx(fn)
         if snd is None or snd.length() <= 0:
             raise RuntimeError('son illisible : %s' % tk['path'])
-        rate = tk['rate'] if tk['path'].endswith('.wav') and ETAT['backend'] == 'qwen' else 1.0
+        rate = tk['rate'] if tk['path'].endswith('.wav') else 1.0
         snd.setPlayRate(rate)
         snd.setVolume(0.0)
         return snd, snd.length() / max(.5, rate), _enveloppe(tk['path'], rate)

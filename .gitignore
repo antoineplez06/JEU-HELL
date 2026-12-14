@@ -3,7 +3,6 @@ __pycache__/
 shot_*.png
 reglages.json
 perf.txt
-voix_cache/
 musique_cache/
 musique/*
 !musique/LISEZ-MOI.txt
@@ -14,9 +13,10 @@ cache_modeles/
 souvenirs/
 outils_voix/venv/
 outils_voix/modeles/
-outils_voix/voix_persos/
 outils_voix/serveur_voix.log
 build/
 dist/
 construire_exe.log
 journal.txt
+voix_cache/*.mp3
+voix_cache/*.part
